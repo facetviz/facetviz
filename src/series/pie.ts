@@ -367,7 +367,8 @@ export class PieSeries extends BaseSeries {
     innerR: number,
   ): CenterReadout | undefined {
     const options = this.options.centerLabel;
-    if (innerR <= 0 || options?.enabled === false) return undefined;
+    // A hole too small to write in has no readout (app BUG-655).
+    if (innerR < 18 || options?.enabled === false) return undefined;
     const size = parseFloat(options?.fontSize ?? '') || Math.max(12, Math.min(24, innerR * 0.38));
     const captionSize = Math.max(10, Math.round(size * 0.5));
     const base = {
@@ -392,13 +393,30 @@ export class PieSeries extends BaseSeries {
       'font-weight': '400',
       opacity: 0.75,
     }, g);
+    // Each line fits the hole: its font size a maximum, shrunk to the
+    // hole's width, then cut with "…" (app BUG-655).
+    const room = innerR * 2 * 0.82;
+    const fit = (el: SVGElement, text: string, max: number, min: number): number => {
+      const attrs = { ...base, 'font-size': `${max}px` } as Record<string, string>;
+      const w = ctx.renderer.measureText(text, attrs).width;
+      let px = w > room ? Math.max(min, (max * room) / w) : max;
+      let shown = text;
+      if (w * (px / max) > room) {
+        while (shown.length > 1 && ctx.renderer.measureText(`${shown}…`, { ...attrs, 'font-size': `${px}px` }).width > room) shown = shown.slice(0, -1);
+        shown = `${shown}…`;
+      }
+      el.textContent = shown;
+      el.setAttribute('font-size', `${px}px`);
+      return px;
+    };
     const set = (text: string) => {
       const [first, ...rest] = text.split('\n');
       const second = rest.join(' ');
-      value.textContent = first ?? '';
-      caption.textContent = second;
+      const valueSize = fit(value, first ?? '', size, 10);
+      const capSize = second ? fit(caption, second, captionSize, 8) : captionSize;
+      if (!second) caption.textContent = '';
       // Two lines sit either side of the centre.
-      const gap = second ? (size + captionSize) / 2 * 0.55 : 0;
+      const gap = second ? (valueSize + capSize) / 2 * 0.55 : 0;
       value.setAttribute('y', String(c.cy - gap));
       caption.setAttribute('y', String(c.cy + gap + 2));
     };
@@ -517,9 +535,9 @@ export class PieSeries extends BaseSeries {
     const rimX = c.cx + rimR * Math.cos(mid);
     const rimY = c.cy + rimR * Math.sin(mid);
     const elbowR = rimR + 10 + (dl.distance ?? 0);
-    const elbowX = c.cx + elbowR * Math.cos(mid) + ox;
+    let elbowX = c.cx + elbowR * Math.cos(mid) + ox;
     const wantY = c.cy + elbowR * Math.sin(mid) + oy;
-    const stubX = elbowX + dir * 16;
+    let stubX = elbowX + dir * 16;
 
     // Keep clear of every label already on this side (with a start angle
     // other than 12 o'clock a side is walked in two passes): a label that
@@ -540,6 +558,16 @@ export class PieSeries extends BaseSeries {
     }
     if (elbowY == null) return;
     placed.push(elbowY);
+    // Moved up or down near the top or bottom, the elbow goes out to clear
+    // the ring at its new height, not on it (app BUG-656).
+    const dy = elbowY - c.cy;
+    if (Math.abs(dy) < elbowR) {
+      const clear = c.cx + dir * Math.sqrt(elbowR * elbowR - dy * dy);
+      if (dir > 0 ? clear > elbowX : clear < elbowX) {
+        elbowX = clear;
+        stubX = elbowX + dir * 16;
+      }
+    }
 
     // Cut to the room left before the plot's edge.
     const room = dir > 0 ? ctx.plot.x + ctx.plot.width - (stubX + 4) : stubX - 4 - ctx.plot.x;
