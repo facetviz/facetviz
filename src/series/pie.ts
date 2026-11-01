@@ -6,6 +6,7 @@
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext, LegendEntry } from './base.js';
 import { paletteColor, shade, textOn } from '../core/colors.js';
 import { FONTS } from '../core/defaults.js';
+import { THEME } from '../core/theme.js';
 import { formatNumber, formatString, sum } from '../core/utils.js';
 import type { Point } from '../core/point.js';
 import type { LabelContext } from '../core/options.js';
@@ -20,6 +21,9 @@ export interface PieCenterLabelOptions {
   format?: string;
   /** Custom text callback. Overrides `format`. */
   formatter?: (ctx: LabelContext) => string;
+  /** What the centre reads when no slice is hovered, e.g. the total. A
+   * second line (after a newline) is drawn smaller under the first. */
+  idle?: string;
   /** Text colour. */
   color?: string;
   /** CSS font size, e.g. '20px'. */
@@ -42,6 +46,10 @@ export interface PieSeriesOptions {
   startAngle?: number;
   /** Hovered-value label displayed inside the hollow centre. */
   centerLabel?: PieCenterLabelOptions;
+  /** The whole the slices are shares of, when more than the points drawn
+   * add up to (values left off the chart): the slices fill their share of
+   * a turn and the rest is left empty. */
+  total?: number;
   /**
    * Multi-level (two-dimension) rings: field names read from each point. The
    * first is the inner ring (grouped totals), the second the outer ring
@@ -50,6 +58,9 @@ export interface PieSeriesOptions {
    */
   dimensions?: string[];
 }
+
+/** The centre readout: `set` shows a text, `idle` the resting one. */
+interface CenterReadout { set: (text: string) => void; idle: () => void }
 
 interface PieCenter {
   cx: number;
@@ -70,8 +81,25 @@ interface PieCenter {
 interface LabelLayout { placed: { left: number[]; right: number[] } }
 
 export class PieSeries extends BaseSeries {
+  /** Labels already worked out this render (for the room beside the pie). */
+  private labelTexts = new Map<Point, string>();
+
   override capabilities(): SeriesCapabilities {
     return { grouped: false, cartesian: false, stackable: false, pointLegend: true };
+  }
+
+  /** The whole the visible slices are shares of: their positive values,
+   * or the series' `total` when that's more. */
+  private whole(points: Point[]): number {
+    const drawn = sum(points.map((p) => Math.max(0, p.y ?? 0)));
+    const total = this.options.total;
+    return typeof total === 'number' && Number.isFinite(total) && total > drawn ? total : drawn;
+  }
+
+  /** A tooltip's percentage is of the same whole as the slices: positive,
+   * visible values (BUG-612 in the app). */
+  override percentTotal(): number {
+    return this.dims() ? sum(this.visiblePoints().map((p) => Math.max(0, p.y ?? 0))) : this.whole(this.visiblePoints());
   }
 
   private dims(): string[] | undefined {
@@ -128,13 +156,17 @@ export class PieSeries extends BaseSeries {
 
     const dl = this.options.dataLabels;
     const labelsEnabled = !!dl?.enabled;
+    this.labelTexts = new Map();
     const labelMode = dl?.position === 'outside' ? 'outside' : 'adaptive';
     // Adaptive labels can fall back beyond the rim, so reserve leader-line room.
     const margin = labelsEnabled ? 48 : 6;
+    // Sideways, room for the widest label (leader, stub and text), up to a
+    // third of the width each side, so labels stay inside the plot.
+    const sideMargin = labelsEnabled && !this.dims() ? Math.max(margin, Math.min(plot.width / 3, this.widestLabel(ctx) + 34)) : margin;
     const c: PieCenter = {
       cx: plot.x + plot.width / 2,
       cy: plot.y + plot.height / 2,
-      radius: Math.max(10, (Math.min(plot.width, plot.height) / 2 - margin) * this.outerRatio()),
+      radius: Math.max(10, Math.min(plot.width / 2 - sideMargin, plot.height / 2 - margin) * this.outerRatio()),
       margin,
       labelMode,
     };
@@ -149,7 +181,7 @@ export class PieSeries extends BaseSeries {
     // value has no slice, so it isn't in the total either (else the slices
     // would add up past a full turn and the shares past 100%).
     const points = this.visiblePoints();
-    const total = sum(points.map((p) => Math.max(0, p.y ?? 0)));
+    const total = this.whole(points);
     if (total <= 0) return;
 
     // Variable-radius pie: when points carry a `z`, each slice's outer radius
@@ -182,10 +214,40 @@ export class PieSeries extends BaseSeries {
       el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
       el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
 
-      const label = this.labelText(p, p.name ?? p.x, value, total);
+      const label = this.labelTexts.get(p) ?? this.labelText(p, p.name ?? p.x, value, total);
       this.drawLabel(ctx, g, c, rr, innerR, angle, end, label, color, layout);
       angle = end;
     });
+    // Values off the chart still count in the whole: their room is left
+    // empty, outlined.
+    const turn = this.startRadians() + Math.PI * 2;
+    if (turn - angle > 1e-6) {
+      renderer.create('path', {
+        d: this.slicePath(c.cx, c.cy, c.radius, innerR, angle, turn),
+        fill: 'none', stroke: THEME.legend.hiddenColor, 'stroke-dasharray': '3 3', 'stroke-width': 1,
+        'pointer-events': 'none', class: 'facet-pie-rest',
+      }, g);
+    }
+  }
+
+  /** The widest outside label's width, as drawn, for the room beside the
+   * pie. */
+  private widestLabel(ctx: SeriesRenderContext): number {
+    const dl = this.options.dataLabels!;
+    const points = this.visiblePoints();
+    const total = this.whole(points);
+    if (total <= 0) return 0;
+    const attrs = { ...FONTS.dataLabel, 'font-size': dataLabelFontSize(dl), ...dataLabelTextAttrs(dl) };
+    let widest = 0;
+    for (const p of points) {
+      const value = p.y ?? 0;
+      if (value <= 0) continue;
+      const text = this.labelText(p, p.name ?? p.x, value, total);
+      // Worked out once: a formatter is called once per label.
+      this.labelTexts.set(p, text);
+      if (text) widest = Math.max(widest, ctx.renderer.measureText(text, attrs).width);
+    }
+    return widest + Math.abs(dl.offsetX ?? 0);
   }
 
   /** Two-dimension pie: inner ring = first field, outer ring = second field. */
@@ -295,34 +357,61 @@ export class PieSeries extends BaseSeries {
     return text.slice(0, maxChars - 1) + '…';
   }
 
-  /** Draw the initially-empty value readout used by charts with a centre hole. */
+  /** Draw the value readout used by charts with a centre hole: the idle
+   * text (if any) at rest. Text after a newline goes on a smaller second
+   * line. */
   private drawCenterValue(
     ctx: SeriesRenderContext,
     g: SVGGElement,
     c: PieCenter,
     innerR: number,
-  ): SVGTextElement | undefined {
+  ): CenterReadout | undefined {
     const options = this.options.centerLabel;
     if (innerR <= 0 || options?.enabled === false) return undefined;
-    return ctx.renderer.text('', c.cx, c.cy, {
-      class: 'facet-donut-center-value',
+    const size = parseFloat(options?.fontSize ?? '') || Math.max(12, Math.min(24, innerR * 0.38));
+    const captionSize = Math.max(10, Math.round(size * 0.5));
+    const base = {
       'text-anchor': 'middle',
       'dominant-baseline': 'middle',
       'pointer-events': 'none',
       'aria-hidden': 'true',
       ...FONTS.dataLabel,
       fill: options?.color ?? FONTS.dataLabel.fill,
-      'font-size': options?.fontSize ?? `${Math.max(12, Math.min(24, innerR * 0.38))}px`,
-      'font-weight': options?.fontWeight ?? '600',
       'font-family': options?.fontFamily,
+    };
+    const value = ctx.renderer.text('', c.cx, c.cy, {
+      ...base,
+      class: 'facet-donut-center-value',
+      'font-size': options?.fontSize ?? `${size}px`,
+      'font-weight': options?.fontWeight ?? '600',
     }, g);
+    const caption = ctx.renderer.text('', c.cx, c.cy, {
+      ...base,
+      class: 'facet-donut-center-caption',
+      'font-size': `${captionSize}px`,
+      'font-weight': '400',
+      opacity: 0.75,
+    }, g);
+    const set = (text: string) => {
+      const [first, ...rest] = text.split('\n');
+      const second = rest.join(' ');
+      value.textContent = first ?? '';
+      caption.textContent = second;
+      // Two lines sit either side of the centre.
+      const gap = second ? (size + captionSize) / 2 * 0.55 : 0;
+      value.setAttribute('y', String(c.cy - gap));
+      caption.setAttribute('y', String(c.cy + gap + 2));
+    };
+    const readout: CenterReadout = { set, idle: () => set(options?.idle ?? '') };
+    readout.idle();
+    return readout;
   }
 
   /** Keep the centre readout in sync with pointer and keyboard hover state. */
   private bindCenterValue(
     el: SVGElement,
     p: Point,
-    centerValue: SVGTextElement | undefined,
+    centerValue: CenterReadout | undefined,
     total: number,
     color: string,
   ): void {
@@ -341,7 +430,7 @@ export class PieSeries extends BaseSeries {
         total,
       };
       const options = this.options.centerLabel;
-      centerValue.textContent = options?.formatter
+      centerValue.set(options?.formatter
         ? options.formatter(context)
         : options?.format
           ? formatString(options.format, { ...context })
@@ -349,9 +438,9 @@ export class PieSeries extends BaseSeries {
               decimals: this.options.tooltip?.valueDecimals,
               prefix: this.options.tooltip?.valuePrefix,
               suffix: this.options.tooltip?.valueSuffix,
-            });
+            }));
     };
-    const hide = () => { centerValue.textContent = ''; };
+    const hide = () => centerValue.idle();
     el.addEventListener('mouseenter', show);
     el.addEventListener('mouseleave', hide);
     el.addEventListener('focus', show);
@@ -418,22 +507,46 @@ export class PieSeries extends BaseSeries {
       }
     }
 
-    // Leader line: rim point → elbow just outside the rim → short horizontal stub.
+    // Leader line: rim point → elbow just outside the rim → short horizontal
+    // stub. A label moved (offsetX / offsetY) takes its elbow and stub along,
+    // so the line still meets it.
     const dir = Math.cos(mid) >= 0 ? 1 : -1;
     const side = dir > 0 ? 'right' : 'left';
+    const ox = dl.offsetX || 0;
+    const oy = dl.offsetY || 0;
     const rimX = c.cx + rimR * Math.cos(mid);
     const rimY = c.cy + rimR * Math.sin(mid);
     const elbowR = rimR + 10 + (dl.distance ?? 0);
-    const elbowX = c.cx + elbowR * Math.cos(mid);
-    const elbowY = c.cy + elbowR * Math.sin(mid);
+    const elbowX = c.cx + elbowR * Math.cos(mid) + ox;
+    const wantY = c.cy + elbowR * Math.sin(mid) + oy;
     const stubX = elbowX + dir * 16;
 
-    // Keep clear of every label already on this side: with a start angle
-    // other than 12 o'clock a side is walked in two passes, so the last one
-    // alone isn't enough.
+    // Keep clear of every label already on this side (with a start angle
+    // other than 12 o'clock a side is walked in two passes): a label that
+    // would touch one is moved up or down to the nearest free line inside
+    // the plot, and only dropped when there's none.
     const placed = layout.placed[side];
-    if (placed.some((y) => Math.abs(elbowY - y) < fontPx + 3)) return;
+    const gap = fontPx + 3;
+    const top = ctx.plot.y + fontPx * 0.7;
+    const bottom = ctx.plot.y + ctx.plot.height - fontPx * 0.4;
+    const free = (y: number) => y >= top && y <= bottom && !placed.some((p) => Math.abs(y - p) < gap);
+    // Away from the pie's middle first: up in its top half, down below.
+    const away = Math.sin(mid) < 0 ? -1 : 1;
+    let elbowY: number | undefined;
+    for (let k = 0; k <= 40 && elbowY == null; k++) {
+      for (const y of k ? [wantY + away * k * gap / 2, wantY - away * k * gap / 2] : [wantY]) {
+        if (free(y)) { elbowY = y; break; }
+      }
+    }
+    if (elbowY == null) return;
     placed.push(elbowY);
+
+    // Cut to the room left before the plot's edge.
+    const room = dir > 0 ? ctx.plot.x + ctx.plot.width - (stubX + 4) : stubX - 4 - ctx.plot.x;
+    const attrs = { ...FONTS.dataLabel, 'font-size': dataLabelFontSize(dl), ...dataLabelTextAttrs(dl) };
+    const width = renderer.measureText(text, attrs).width;
+    const shown = width > room ? this.fitText(text, room, width / Math.max(1, text.length)) : text;
+    if (!shown) return;
 
     renderer.create('polyline', {
       points: `${rimX},${rimY} ${elbowX},${elbowY} ${stubX},${elbowY}`,
@@ -443,13 +556,14 @@ export class PieSeries extends BaseSeries {
     drawDataLabel(
       renderer,
       g,
-      text,
+      shown,
       {
         x: stubX + dir * 4,
         y: elbowY + fontPx * 0.35,
         anchor: dir > 0 ? 'start' : 'end',
       },
-      dl,
+      // The offset is in the line already.
+      { ...dl, offsetX: 0, offsetY: 0 },
     );
   }
 

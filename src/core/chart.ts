@@ -618,11 +618,15 @@ export class FacetViz {
       const legendOptions = this.options.legend ?? {};
       const legendSpacingScale = this.chromeSpacingScale(legendPlace);
       if (legendVertical) {
+        // As many columns as the items need to fit the height, up to
+        // 40% of the width.
         legendReserveW = Legend.verticalWidth(
           legendItems,
           legendOptions,
           legendPlace,
           legendSpacingScale,
+          this.height - top - spacing[2] - (titlesBottom ? titlesUsed : 0),
+          (this.width - spacing[1] - spacing[3]) * 0.4,
         );
       } else {
         const legendWidth = this.width - spacing[1] - spacing[3];
@@ -5453,7 +5457,7 @@ export class FacetViz {
     const build = (): TooltipContext => {
       let total = this.seriesTotals.get(s);
       if (total === undefined) {
-        total = s.points.reduce((sum, pt) => sum + (pt.y ?? 0), 0);
+        total = s.percentTotal();
         this.seriesTotals.set(s, total);
       }
       const ctx: TooltipContext = {

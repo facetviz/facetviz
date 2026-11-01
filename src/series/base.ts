@@ -117,6 +117,12 @@ export abstract class BaseSeries {
 
   abstract capabilities(): SeriesCapabilities;
 
+  /** The whole a point's percentage is of, as the series draws it: every
+   * point's y, unless the series says otherwise. */
+  percentTotal(): number {
+    return this.points.reduce((sum, pt) => sum + (pt.y ?? 0), 0);
+  }
+
   /** Whether it draws something with no points (a map's outlines). */
   drawsWithoutPoints(): boolean {
     return false;

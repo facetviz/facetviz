@@ -184,25 +184,41 @@ export class Legend {
         Legend.metrics(options).rowHeight;
   }
 
-  /** Estimated width of a vertical legend column (for space reservation). */
+  /** Estimated width of a vertical legend (for space reservation): one
+   * column, or as many as its items need to fit `height`, up to `maxWidth`. */
   static verticalWidth(
     items: LegendItem[],
     options: LegendOptions,
     placement: LegendPlacement,
     spacingScale = 1,
+    height = Infinity,
+    maxWidth = Infinity,
   ): number {
-    const { fontSize, fontFamily } = Legend.metrics(options);
-    const symbolPadding = nonNegative(
-      options.symbolPadding,
-      DEFAULT_SYMBOL_PADDING,
-    );
-    const widest = items.reduce(
+    const { columns, columnWidth } = Legend.columns(items, options, height, maxWidth);
+    return columns * columnWidth + (columns - 1) * DEFAULT_ITEM_GAP +
+      legendPadding(options) * 2 +
+      legendMargin(options, placement, spacingScale);
+  }
+
+  /** A vertical legend's columns: how many rows fit `height`, how many
+   * columns that takes (as many as fit `maxWidth`), and each one's width. */
+  private static columns(
+    items: LegendItem[],
+    options: LegendOptions,
+    height: number,
+    maxWidth: number,
+  ): { columns: number; rows: number; columnWidth: number } {
+    const { fontSize, fontFamily, rowHeight } = Legend.metrics(options);
+    const symbolPadding = nonNegative(options.symbolPadding, DEFAULT_SYMBOL_PADDING);
+    const columnWidth = items.reduce(
       (m, it) => Math.max(m, Legend.contentWidth(it, symbolPadding, fontSize, fontFamily)),
       0,
     );
-    return widest +
-      legendPadding(options) * 2 +
-      legendMargin(options, placement, spacingScale);
+    const inner = height - legendPadding(options) * 2;
+    const rows = Number.isFinite(inner) ? Math.max(1, Math.floor((inner + nonNegative(options.rowGap, DEFAULT_ROW_GAP)) / rowHeight)) : items.length;
+    const fit = Number.isFinite(maxWidth) ? Math.max(1, Math.floor((maxWidth + DEFAULT_ITEM_GAP) / (columnWidth + DEFAULT_ITEM_GAP))) : Infinity;
+    const columns = Math.max(1, Math.min(Math.ceil(items.length / rows), fit));
+    return { columns, rows, columnWidth };
   }
 
   render(parent: SVGGElement): void {
@@ -333,12 +349,32 @@ export class Legend {
     });
   }
 
+  /** Top to bottom, then in further columns when they don't fit the
+   * height; past the last column's room the rest are counted: "+N more". */
   private renderVertical(g: SVGGElement): void {
-    const { items, options, x, y } = this.cfg;
+    const { items, options, x, y, width, height } = this.cfg;
     const padding = legendPadding(options);
     const { rowHeight } = Legend.metrics(options);
-    items.forEach((it, i) =>
-      this.drawItem(g, it, i, x + padding, y + padding + i * rowHeight),
-    );
+    const { columns, rows, columnWidth } = Legend.columns(items, options, height, width - padding * 2 + DEFAULT_ITEM_GAP / 2);
+    const room = columns * rows;
+    const shown = items.length > room ? room - 1 : items.length;
+    const at = (i: number) => ({
+      x: x + padding + Math.floor(i / rows) * (columnWidth + DEFAULT_ITEM_GAP),
+      y: y + padding + (i % rows) * rowHeight,
+    });
+    for (let i = 0; i < shown; i++) this.drawItem(g, items[i], i, at(i).x, at(i).y);
+    if (shown < items.length) {
+      const { x: mx, y: my } = at(shown);
+      const more = this.cfg.renderer.text(`+${items.length - shown} more`, mx, my + Legend.metrics(options).lineHeight / 2, {
+        ...FONTS.legend,
+        ...sanitizeStyle(options.itemStyle),
+        fill: THEME.legend.hiddenColor,
+        'dominant-baseline': 'middle',
+        class: 'facet-legend-more',
+      }, g);
+      more.style.userSelect = 'none';
+      const title = this.cfg.renderer.create('title', {}, more);
+      title.textContent = items.slice(shown).map((it) => it.label).join(', ');
+    }
   }
 }
