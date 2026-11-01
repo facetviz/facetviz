@@ -221,9 +221,14 @@ export function drawDataLabel(
     const w = Math.max(size.width, dl.backgroundColor ? text.length * 6.5 + 8 : 0);
     const h = Math.max(size.height || parseFloat(String(attrs['font-size'])) || 11, 11);
     const x = anchor === 'start' ? place.x : anchor === 'end' ? place.x - w : place.x - w / 2;
-    const y = place.verticalAlign === 'middle' ? place.y - h / 2 : place.verticalAlign === 'hanging' ? place.y : place.y - h * 0.8;
-    if (boxes.some((b) => x < b.x + b.w - 1 && b.x < x + w - 1 && y < b.y + b.h - 1 && b.y < y + h - 1)) return;
-    boxes.push({ x, y, w, h });
+    const y0 = place.verticalAlign === 'middle' ? place.y - h / 2 : place.verticalAlign === 'hanging' ? place.y : place.y - h * 0.8;
+    const hits = (y: number) => boxes.some((b) => x < b.x + b.w - 1 && b.x < x + w - 1 && y < b.y + b.h - 1 && b.y < y + h - 1);
+    // `nudge`: moved up or down a line or two, clear of the others, before
+    // it's left out (line end labels that would hide each other).
+    const dy = [0, ...(dl.nudge ? [-h, h, -2 * h, 2 * h] : [])].find((d) => !hits(y0 + d));
+    if (dy == null) return;
+    if (dy) place = { ...place, y: place.y + dy };
+    boxes.push({ x, y: y0 + dy, w, h });
   }
 
   if (dl.backgroundColor) {

@@ -283,6 +283,9 @@ export interface DataLabelOptions {
    * (default false: a label that would overlap is left out).
    */
   allowOverlap?: boolean;
+  /** A label that would overlap one already drawn moves up or down a line
+   * or two to a clear place first, and is left out only if none is. */
+  nudge?: boolean;
   enabled?: boolean;
   format?: string; // e.g. '{y}' or '{point.name}: {y}'
   formatter?: (ctx: LabelContext) => string;

@@ -117,6 +117,20 @@ describe("chart design review fixes", () => {
     expect(texts.length).toBe(3);
   });
 
+  it("nudged labels move clear of each other instead of being left out (app BUG-450)", () => {
+    const el = container(200, 300);
+    new FacetViz(el, {
+      chart: base("line", 200, 300),
+      series: [
+        { name: "A", data: [100, 100, 100], dataLabels: { enabled: true, nudge: true } },
+        { name: "B", data: [100, 100, 100], dataLabels: { enabled: true, nudge: true } },
+      ],
+    } as never);
+    const texts = [...el.querySelectorAll(".facet-series text")].filter((t) => t.textContent === "100");
+    expect(texts.length).toBe(6);
+    expect(new Set(texts.map((t) => `${t.getAttribute("x")},${t.getAttribute("y")}`)).size).toBe(6);
+  });
+
   it("an axis min above the data still gives ticks (BUG-279)", () => {
     const el = container();
     new FacetViz(el, {
