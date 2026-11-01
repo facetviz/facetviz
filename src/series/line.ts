@@ -170,6 +170,9 @@ export class LineSeries extends BaseSeries {
     const marker = this.options.marker;
     const visible = marker?.enabled === true;
     for (const { pt, p } of data) {
+      // A point drawn only to join a line on (`hover: false`) takes no
+      // events: the series' own point under it does (app BUG-555).
+      if (p.options.hover === false && !visible) continue;
       let el: SVGElement;
       if (visible) {
         el = drawMarker(ctx.renderer, g, pt.x, pt.y, {
@@ -190,6 +193,10 @@ export class LineSeries extends BaseSeries {
           cx: pt.x, cy: pt.y, r: 8, fill: 'transparent',
           'pointer-events': 'all', class: 'facet-point-hit',
         }, g);
+      }
+      if (p.options.hover === false) {
+        el.setAttribute('pointer-events', 'none');
+        continue;
       }
       ctx.registerHover(el, p);
       el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));

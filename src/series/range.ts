@@ -53,15 +53,19 @@ export class RangeSeries extends BaseSeries {
       d: `${topD} ${bottomD} Z`,
       fill: alpha(this.color, this.options.fillOpacity ?? 0.35),
       stroke: 'none',
+      // A band never takes the pointer from the marks under it (app BUG-554).
+      'pointer-events': 'none',
     }, g);
     // Boundary strokes.
-    renderer.create('path', { d: topD, fill: 'none', stroke: this.color, 'stroke-width': this.options.lineWidth ?? 2 }, g);
-    renderer.create('path', { d: line(bottom), fill: 'none', stroke: this.color, 'stroke-width': this.options.lineWidth ?? 2 }, g);
+    renderer.create('path', { d: topD, fill: 'none', stroke: this.color, 'stroke-width': this.options.lineWidth ?? 2, 'pointer-events': 'none' }, g);
+    renderer.create('path', { d: line(bottom), fill: 'none', stroke: this.color, 'stroke-width': this.options.lineWidth ?? 2, 'pointer-events': 'none' }, g);
 
     // Markers at each end, on by default; `marker: { enabled: false }` hides
     // them but every point stays hoverable via an invisible hit target.
     const marker = this.options.marker;
     const visible = marker?.enabled !== false;
+    // No tooltip, no hit targets: a band that only shades (app BUG-554).
+    if (this.options.tooltip?.enabled === false && !visible) return;
     drawn.forEach((p, i) => {
       for (const pt of [top[i], bottom[i]]) {
         const el = visible

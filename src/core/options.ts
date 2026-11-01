@@ -128,6 +128,9 @@ export interface PointOptions
    *  than colocated with any single one. */
   low?: number;
   high?: number;
+  /** Line points: false draws the point (to join a line on) but takes no
+   * hover, tooltip or click; a point of another series under it does. */
+  hover?: boolean;
   /** Pie / categorical slices. */
   name?: string;
   /** Third value: variable-radius pie slice weight, or bubble marker size —

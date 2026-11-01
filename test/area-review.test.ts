@@ -74,3 +74,25 @@ describe("area review fixes", () => {
     expect(b.points[0].stackLow).toBeCloseTo(-0.2);
   });
 });
+
+describe("combo review fixes", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("a point with hover: false takes no events; bands never take the pointer (app BUG-554, BUG-555)", () => {
+    const el = container();
+    new FacetViz(el, {
+      chart: { ...chart, type: "line" },
+      series: [
+        { name: "A", data: [1, 2, { y: 3, hover: false }] },
+        { name: "Band", type: "arearange", tooltip: { enabled: false }, marker: { enabled: false }, data: [{ low: 0, high: 1 }, { low: 0, high: 2 }, { low: 0, high: 3 }] },
+      ],
+    } as never);
+    const hits = el.querySelectorAll(".facet-line.A .facet-point-hit");
+    expect(hits.length).toBe(2);
+    const band = el.querySelector(".facet-series.Band path");
+    expect(band?.getAttribute("pointer-events")).toBe("none");
+    expect(el.querySelectorAll(".facet-series.Band .facet-point-hit").length).toBe(0);
+  });
+});
