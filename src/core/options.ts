@@ -217,6 +217,10 @@ export interface SeriesOptions
    * points' fill, also of points with their own color; their outline
    * stays opaque. Box plot series: opacity of the boxes' fill. */
   opacity?: number;
+  /** Areas in a stack: negative values hang below zero from a base of their
+   * own, positive ones stand above, as columns do, rather than every series
+   * on one running base (areas crossing zero, by default). */
+  stackBySign?: boolean;
   /**
    * Line series: draw each straight segment shading from its start point's
    * color to its end point's, so per-point colors carry along the line.

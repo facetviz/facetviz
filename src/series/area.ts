@@ -52,6 +52,35 @@ function areaFill(ctx: SeriesRenderContext, fill: AreaFillColor): string {
   return `url(#${id})`;
 }
 
+/** A point's outer edge (where its line and marker go) and its floor. A
+ * negative value in a stack split by sign hangs down from its base: its
+ * outer edge is the bottom (stackLow), not the base (app BUG-518). Null
+ * for no value. */
+function areaEdges(p: Point): [number, number] | null {
+  const hi = p.stackHigh !== undefined ? p.stackHigh : p.y;
+  if (hi === undefined) return null;
+  const lo = p.stackLow !== undefined ? p.stackLow : 0;
+  return p.y !== undefined && p.y < 0 && p.stackHigh !== undefined && p.stackLow !== undefined && p.stackLow < p.stackHigh ? [lo, hi] : [hi, lo];
+}
+
+let blendFillId = 0;
+
+/** A fill shading left to right through its points' colours (a number on
+ * Color), at the fill's opacity (app BUG-522). */
+function blendedFill(ctx: SeriesRenderContext, seg: Array<{ pt: Pt; p: Point }>, color: string, opacity: number): string {
+  if (seg.length < 2) return alpha(seg[0]?.p.color ?? color, opacity);
+  const { renderer } = ctx;
+  const x0 = seg[0].pt.x;
+  const x1 = seg[seg.length - 1].pt.x;
+  const id = `facet-area-blend-${++blendFillId}`;
+  const defs = renderer.create('defs', {}, renderer.root);
+  const gradient = renderer.create('linearGradient', { id, gradientUnits: 'userSpaceOnUse', x1: x0, y1: 0, x2: x1, y2: 0 }, defs);
+  for (const { pt, p } of seg) {
+    renderer.create('stop', { offset: x1 === x0 ? 0 : (pt.x - x0) / (x1 - x0), 'stop-color': p.color ?? color, 'stop-opacity': opacity }, gradient);
+  }
+  return `url(#${id})`;
+}
+
 export class AreaSeries extends LineSeries {
   private smooth(): boolean {
     return this.type === 'areaspline';
@@ -92,6 +121,9 @@ export class AreaSeries extends LineSeries {
       !ctx.inverted &&
       this.points.length > 2 &&
       this.points.every((p) => (p.stackHigh ?? p.y) !== undefined);
+    const width = this.options.lineWidth ?? this.options.size ?? 2;
+    const blend = this.options.blendPointColors === true && !ctx.polar;
+    let seg: Array<{ pt: Pt; p: Point }> = [];
     const drawSegment = () => {
       if (!top.length) return;
       const line = this.smooth() ? splinePath : linePath;
@@ -101,29 +133,44 @@ export class AreaSeries extends LineSeries {
       const bottomD = line(reversedBottom).replace(/^M/, 'L');
       renderer.create('path', {
         d: round ? `${topD} ${loop(reversedBottom)}` : `${topD} ${bottomD} Z`,
-        fill,
+        fill: blend && configuredFill === undefined ? blendedFill(ctx, seg, this.color, this.options.fillOpacity ?? 0.35) : fill,
         stroke: 'none',
+        // The fill never takes the pointer: in a stack it lies over the
+        // series before it, whose markers must stay reachable (app BUG-512).
+        'pointer-events': 'none',
         ...(round ? { 'fill-rule': 'evenodd' } : {}),
       }, g);
-      renderer.create('path', {
-        d: topD,
-        fill: 'none',
-        stroke: this.color,
-        'stroke-width': this.options.lineWidth ?? this.options.size ?? 2,
-        'stroke-linejoin': 'round',
-        ...(this.options.dashStyle ? { 'stroke-dasharray': this.options.dashStyle } : {}),
-      }, g);
+      if (blend) {
+        // A colour per point (a number on Color): the outline shades along.
+        this.renderBlended(ctx, g, [seg]);
+      } else {
+        renderer.create('path', {
+          d: topD,
+          fill: 'none',
+          stroke: this.color,
+          'stroke-width': width,
+          'stroke-linejoin': 'round',
+          'pointer-events': 'none',
+          ...(this.options.dashStyle ? { 'stroke-dasharray': this.options.dashStyle } : {}),
+        }, g);
+      }
+      // A lone point between gaps has no width to fill: without markers it
+      // would vanish, so it gets a dot as wide as the line (as on a line).
+      if (top.length === 1 && this.options.marker?.enabled !== true) {
+        renderer.create('circle', { cx: top[0].x, cy: top[0].y, r: Math.max(2, width), fill: seg[0]?.p.color ?? this.color, class: 'facet-area-lone' }, g);
+      }
       top = [];
       bottom = [];
+      seg = [];
     };
 
     for (const p of this.points) {
-      const hi = p.stackHigh !== undefined ? p.stackHigh : p.y;
-      if (hi === undefined) {
+      const edges = areaEdges(p);
+      if (!edges) {
         drawSegment();
         continue;
       }
-      const lo = p.stackLow !== undefined ? p.stackLow : 0;
+      const [hi, lo] = edges;
       const catPx = catScale.scale(p.x);
       const topPt = ctx.polar
         ? polarPoint(ctx, p.x, hi)
@@ -138,6 +185,7 @@ export class AreaSeries extends LineSeries {
       top.push(topPt);
       bottom.push(botPt);
       hover.push({ pt: topPt, p });
+      seg.push({ pt: topPt, p });
     }
     drawSegment();
 
@@ -157,6 +205,7 @@ export class AreaSeries extends LineSeries {
       !this.options.stacking ||
       ctx.polar ||
       this.options.fillColor !== undefined ||
+      this.options.blendPointColors === true ||
       this.options.marker?.enabled === true ||
       this.options.dataLabels?.enabled
     ) {
@@ -186,12 +235,12 @@ export class AreaSeries extends LineSeries {
       bottom = [];
     };
     for (const p of this.points) {
-      const hi = p.stackHigh !== undefined ? p.stackHigh : p.y;
-      if (hi === undefined) {
+      const edges = areaEdges(p);
+      if (!edges) {
         drawSegment();
         continue;
       }
-      const lo = p.stackLow !== undefined ? p.stackLow : 0;
+      const [hi, lo] = edges;
       const catPx = catScale.scale(p.x);
       const topPt = at(catPx, valScale.scale(hi));
       top.push(topPt);

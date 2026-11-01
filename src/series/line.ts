@@ -127,7 +127,7 @@ export class LineSeries extends BaseSeries {
    * Straight segments, each shading from its start point's color to its end
    * point's (points without a color use the series color).
    */
-  private renderBlended(ctx: SeriesRenderContext, g: SVGGElement, segments: Array<Array<{ pt: Pt; p: Point }>>): void {
+  protected renderBlended(ctx: SeriesRenderContext, g: SVGGElement, segments: Array<Array<{ pt: Pt; p: Point }>>): void {
     const { renderer } = ctx;
     let defs: SVGElement | null = null;
     const width = this.options.lineWidth ?? this.options.size ?? 2;

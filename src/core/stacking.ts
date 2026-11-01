@@ -41,7 +41,9 @@ export function computeStacks(visible: BaseSeries[]): void {
     // Areas whose series cross zero stack on one running (signed) base:
     // with ups and downs on bases of their own, a series' band would jump
     // between them from one x to the next and cross the others.
-    const signed = group.every((s) => s.type === 'area' || s.type === 'areaspline') &&
+    // Not for shares (percent, or series marked stackBySign): negative parts
+    // hang below zero as columns' do, where the axis shows them (app BUG-519).
+    const signed = mode !== 'percent' && !group.some((s) => s.options.stackBySign) && group.every((s) => s.type === 'area' || s.type === 'areaspline') &&
       group.some((s) => s.points.some((p) => (p.y ?? 0) > 0) && s.points.some((p) => (p.y ?? 0) < 0));
     for (const key of keys) {
       let runningBase = 0;
