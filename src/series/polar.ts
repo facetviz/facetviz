@@ -45,11 +45,12 @@ export function annularSectorPath(
   startAngle: number,
   endAngle: number,
   cornerRadius = 0,
+  ends?: { outer?: boolean; inner?: boolean },
 ): string {
   const inner = Math.max(0, Math.min(innerRadius, outerRadius));
   const outer = Math.max(inner, outerRadius);
-  if (cornerRadius > 0) {
-    const rounded = roundedSectorPath(cx, cy, inner, outer, startAngle, endAngle, cornerRadius);
+  if (cornerRadius > 0 && (ends?.outer !== false || ends?.inner !== false)) {
+    const rounded = roundedSectorPath(cx, cy, inner, outer, startAngle, endAngle, cornerRadius, ends);
     if (rounded) return rounded;
   }
   const large = endAngle - startAngle > Math.PI ? 1 : 0;
@@ -102,6 +103,9 @@ export function roundedSectorPath(
   startAngle: number,
   endAngle: number,
   cornerRadius: number,
+  /** Which ends round (both by default): a stack's segments round only its
+   * outer end, and its inner one (app BUG-587). */
+  ends?: { outer?: boolean; inner?: boolean },
 ): string | undefined {
   const a0 = Math.min(startAngle, endAngle);
   const a1 = Math.max(startAngle, endAngle);
@@ -112,9 +116,9 @@ export function roundedSectorPath(
   const half = Math.sin(Math.min(span, Math.PI) / 2);
   const thick = (ro - ri) / 2;
   // Outer corners: the circle's centre sits at ro - rc, rc off the edge.
-  const rco = Math.max(0, Math.min(cornerRadius, thick, (ro * half) / (1 + half)));
+  const rco = ends?.outer === false ? 0 : Math.max(0, Math.min(cornerRadius, thick, (ro * half) / (1 + half)));
   // Inner corners: the circle's centre sits at ri + rc.
-  const rci = ri > 0.5
+  const rci = ri > 0.5 && ends?.inner !== false
     ? Math.max(0, Math.min(cornerRadius, thick, half < 1 ? (ri * half) / (1 - half) : Infinity))
     : 0;
   const at = (r: number, a: number) => `${cx + Math.cos(a) * r} ${cy + Math.sin(a) * r}`;

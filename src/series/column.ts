@@ -553,20 +553,31 @@ export class ColumnSeries extends BaseSeries {
     }
     const band = ctx.xScale.bandwidth() || (Math.PI * 2) / Math.max(1, this.points.length);
     const slot = band / groupCount;
+    // The gap between wedges, a share of the slot split either side
+    // (`pointPadding`, else 10%; app BUG-583).
+    const pad = Math.min(0.45, Math.max(0, (this.options.pointPadding ?? 0.1) / 2));
+    const total = this.points.reduce((sum, item) => sum + (item.y ?? 0), 0);
     for (const p of this.points) {
       const [loValue, hiValue] = this.valuePair(p);
       if (loValue === undefined || hiValue === undefined) continue;
       const angle = ctx.xScale.scale(p.x);
-      const start = angle - band / 2 + groupIndex * slot + slot * 0.05;
-      const end = start + slot * 0.9;
-      const lo = ctx.yScale.scale(loValue);
-      const hi = ctx.yScale.scale(hiValue);
+      const start = angle - band / 2 + groupIndex * slot + slot * pad;
+      const end = start + slot * (1 - 2 * pad);
+      // A Max below the data cuts a wedge at the rim, not past the names
+      // (app BUG-584).
+      const rim = Math.max(...ctx.yScale.range());
+      const lo = Math.min(rim, ctx.yScale.scale(loValue));
+      const hi = Math.min(rim, ctx.yScale.scale(hiValue));
       const inner = Math.min(lo, hi);
       const outer = Math.max(lo, hi);
+      // In a stack, only its outer end rounds (and its inner one), not every
+      // segment (app BUG-587).
+      const stacked = p.stackHigh !== undefined;
+      const ends = stacked ? { outer: !!p.stackEnd, inner: !!p.stackStart } : undefined;
       const el = renderer.create(
         "path",
         {
-          d: annularSectorPath(center.x, center.y, inner, outer, start, end, p.options.borderRadius ?? this.options.borderRadius ?? 0),
+          d: annularSectorPath(center.x, center.y, inner, outer, start, end, p.options.borderRadius ?? this.options.borderRadius ?? 0, ends),
           fill: p.color ?? this.color,
           ...this.fillOpacityAttr(),
           class: "facet-point facet-polar-sector",
@@ -576,30 +587,42 @@ export class ColumnSeries extends BaseSeries {
       ctx.registerHover(el, p);
       this.wireEvents(el, p, ctx);
 
-      if (this.options.dataLabels?.enabled && labelEvery(this.options.dataLabels, p.index)) {
+      // A point's own label settings (`pointOf`, first / last) over the
+      // series', and its Position along the wedge: outside its end, inside
+      // it, at its middle or at its base; a stacked segment's in its middle,
+      // when it fits (app BUG-579).
+      const labelCtx: LabelContext = {
+        x: p.x,
+        y: p.y,
+        point: p.options,
+        series: this.name,
+        name: p.name ?? p.x,
+        index: p.index,
+        color: p.color ?? this.color,
+        total,
+        percentage: total ? ((p.y ?? 0) / total) * 100 : undefined,
+      };
+      const dl = pointLabelOptions(this.options.dataLabels, labelCtx, (this.labelEnds ??= labelEnds(this.points)));
+      if (dl) {
         const mid = (start + end) / 2;
-        const point = projectPolar(ctx.plot, mid, outer + 8);
-        const total = this.points.reduce((sum, item) => sum + (item.y ?? 0), 0);
+        const thick = outer - inner;
+        const pos = dl.position ?? (stacked ? "center" : "outside");
+        const within = pos === "inside" || pos === "center" || pos === "base";
+        if (within && thick < 14) continue;
+        const r = pos === "center" ? (inner + outer) / 2 : pos === "inside" ? outer - 9 : pos === "base" ? inner + 9 : outer + 8;
+        const point = projectPolar(ctx.plot, mid, r);
         drawDataLabel(
           renderer,
           group,
-          labelString(this.options.dataLabels, {
-            x: p.x,
-            y: p.y,
-            point: p.options,
-            series: this.name,
-            name: p.name ?? p.x,
-            index: p.index,
-            color: p.color ?? this.color,
-            total,
-            percentage: total ? ((p.y ?? 0) / total) * 100 : undefined,
-          }),
+          labelString(dl, labelCtx),
           {
             x: point.x,
             y: point.y,
-            anchor: Math.cos(mid) < -0.15 ? "end" : Math.cos(mid) > 0.15 ? "start" : "middle",
+            verticalAlign: within ? "middle" : undefined,
+            anchor: within ? "middle" : Math.cos(mid) < -0.15 ? "end" : Math.cos(mid) > 0.15 ? "start" : "middle",
           },
-          this.options.dataLabels,
+          dl,
+          labelCtx,
         );
       }
     }

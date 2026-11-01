@@ -3185,23 +3185,25 @@ export class FacetViz {
     const valueLabelFill =
       sanitizeStyle(yOptions.labels?.style).fill ?? THEME.axis.labelColor;
     const spokeMaxWidth = xOptions.labels?.maxWidth;
-    const framePadding =
-      xOptions.labels?.enabled === false
-        ? 12
-        : Math.max(
-            24,
-            ...series.flatMap((item) =>
-              item.points.map(
-                (point) =>
-                  Math.min(
-                    this.renderer.measureText(String(point.x), labelStyle).width,
-                    spokeMaxWidth ?? Infinity,
-                  ) /
-                    2 +
-                  8,
+    // Room for the category names round the circle: their full width at the
+    // sides, a line at the top and bottom, measured on the names as written
+    // (app BUG-588); it was half the widest raw value on every side.
+    const nameOf = xOptions.categories;
+    const widest = xOptions.labels?.enabled === false
+      ? 0
+      : Math.max(
+          0,
+          ...series.flatMap((item) =>
+            item.points.map((point) =>
+              Math.min(
+                this.renderer.measureText(String(typeof point.x === "number" && nameOf?.[point.x] != null ? nameOf[point.x] : point.x), labelStyle).width,
+                spokeMaxWidth ?? Infinity,
               ),
             ),
-          );
+          ),
+        );
+    const sidePadding = xOptions.labels?.enabled === false ? 12 : Math.min(Math.max(24, widest + 10), plot.width * 0.3);
+    const endPadding = xOptions.labels?.enabled === false ? 12 : 24;
     const circularTitlePadding =
       inverted &&
       yOptions.title?.text &&
@@ -3210,8 +3212,7 @@ export class FacetViz {
         : 0;
     const radius = Math.max(
       1,
-      Math.min(plot.width, plot.height) / 2 -
-        Math.min(framePadding + circularTitlePadding, 70),
+      Math.min(plot.width / 2 - sidePadding, plot.height / 2 - endPadding) - circularTitlePadding,
     );
     const innerRadius = this.resolvePolarInnerRadius(radius);
     const polarPlot: Rect = {
@@ -3287,8 +3288,10 @@ export class FacetViz {
         tickLabel: (v) => s.tickLabel(v),
         bandwidth: () => s.bandwidth(),
         range: () => s.range(),
-        scale: (v) => r0 + span * Math.sqrt(Math.max(0, (s.scale(v) - r0) / span)),
-        invert: s.invert ? (px) => s.invert!(r0 + span * ((px - r0) / span) ** 2) : undefined,
+        // A ring sector's area goes with r² − r0²: from a hole's edge too,
+        // the area grows with the value (app BUG-577).
+        scale: (v) => Math.sqrt(r0 * r0 + (r1 * r1 - r0 * r0) * Math.max(0, (s.scale(v) - r0) / span)),
+        invert: s.invert ? (px) => s.invert!(r0 + span * ((px * px - r0 * r0) / (r1 * r1 - r0 * r0 || 1))) : undefined,
       };
     };
     const yScale = byArea(polarValueScale(primary, yOptions));
@@ -3444,12 +3447,21 @@ export class FacetViz {
         return;
       }
       const labelRadius = radius + (xOptions.labels?.offset ?? 10);
+      // Names that would overprint the one before are left out, the first
+      // always kept (app BUG-592); each is the x axis's part, its category
+      // its path, so it takes clicks and menus (app BUG-589).
+      const kept: { x: number; y: number; w: number }[] = [];
       for (const tick of xTicks) {
         const angle = xScale.scale(tick);
         const label = project(angle, labelRadius);
         const cosine = Math.cos(angle);
-        this.renderer.text(
-          spokeText(tick),
+        const text = spokeText(tick);
+        const w = this.renderer.measureText(text, labelStyle).width;
+        const cx = cosine < -0.15 ? label.x - w / 2 : cosine > 0.15 ? label.x + w / 2 : label.x;
+        if (kept.some((k) => Math.abs(k.y - label.y) < 13 && Math.abs(k.x - cx) < (k.w + w) / 2 + 4)) continue;
+        kept.push({ x: cx, y: label.y, w });
+        const el = this.renderer.text(
+          text,
           label.x,
           label.y,
           {
@@ -3458,10 +3470,14 @@ export class FacetViz {
             "text-anchor":
               cosine < -0.15 ? "end" : cosine > 0.15 ? "start" : "middle",
             "dominant-baseline": "middle",
-            class: "facet-polar-category-label",
+            class: "facet-polar-category-label facet-axis-label",
           },
           parent,
         );
+        const category = typeof tick === "number" ? (categories?.[tick] ?? tick) : tick;
+        el.setAttribute("data-fv-kind", "axis");
+        el.setAttribute("data-fv-id", "xAxis[0]");
+        if (category != null) el.setAttribute("data-fv-path", String(category));
       }
     };
     // The rings' values, moved above the marks once they're drawn.
@@ -3671,9 +3687,24 @@ export class FacetViz {
           { class: "facet-polar-value-labels" },
           axes,
         );
+        // Ring values a line apart at least: under a square-root radius the
+        // outer rings bunch up; the innermost (0 at the centre, or the
+        // hole's edge) isn't written over the marks (app BUG-586).
+        // Chosen outermost first, so the largest value is always written;
+        // drawn innermost first, as before.
+        const innerEdge = Math.min(...yScale.range());
+        const written = new Set<number | string>();
+        let lastLabel = Infinity;
+        for (const tick of [...yTicks].reverse()) {
+          const radial = yScale.scale(tick);
+          if (radial < 0 || radial > radius + 0.5 || radial - innerEdge <= 2 || lastLabel - radial < 13) continue;
+          written.add(tick);
+          lastLabel = radial;
+        }
         for (const tick of yTicks) {
           const radial = yScale.scale(tick);
           if (radial < 0 || radial > radius + 0.5) continue;
+          const writeIt = written.has(tick);
           if (rings) this.renderer.create(
             webAngles ? "polygon" : "circle",
             {
@@ -3683,10 +3714,12 @@ export class FacetViz {
               "stroke-width": yOptions.gridLineWidth ?? 1,
               "stroke-dasharray": yOptions.gridLineDashStyle,
               class: "facet-gridline facet-polar-ring",
+              "data-fv-kind": "grid",
+              "data-fv-id": "yAxis[0]",
             },
             axes,
           );
-          if (yOptions.labels?.enabled !== false) {
+          if (yOptions.labels?.enabled !== false && writeIt) {
             // Just inside its ring, so the outer value never meets the
             // category label above the top spoke; a halo keeps it clear of
             // the grid lines.
@@ -3704,6 +3737,8 @@ export class FacetViz {
                 "paint-order": "stroke",
                 "dominant-baseline": "hanging",
                 class: "facet-polar-value-label",
+                "data-fv-kind": "axis",
+                "data-fv-id": "yAxis[0]",
               },
               valueLabels,
             );
