@@ -5595,8 +5595,12 @@ export class FacetViz {
 
     const o = p.options;
     const prefix = `${s.name}, ${p.name ?? p.x}`;
-    if (p.box)
-      return `${prefix}: minimum ${p.box.min}, lower quartile ${p.box.q1}, median ${p.box.median}, upper quartile ${p.box.q3}, maximum ${p.box.max}`;
+    if (p.box) {
+      // Whiskers, not the data's minimum and maximum; numbers as written.
+      const n = (v: unknown) => (typeof v === "number" ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : String(v));
+      const outliers = Number(o.outlierCount ?? (Array.isArray(o.outliers) ? o.outliers.length : 0));
+      return `${prefix}: lower whisker ${n(p.box.min)}, lower quartile ${n(p.box.q1)}, median ${n(p.box.median)}, upper quartile ${n(p.box.q3)}, upper whisker ${n(p.box.max)}${outliers ? `, ${outliers} ${outliers === 1 ? "outlier" : "outliers"}` : ""}`;
+    }
     if (p.low !== undefined || p.high !== undefined)
       return `${prefix}: low ${p.low ?? "unknown"}, high ${p.high ?? "unknown"}`;
     if (o.from !== undefined || o.to !== undefined)
