@@ -5922,7 +5922,7 @@ export class FacetViz {
         label: scale.label ?? "",
         color: scale.colors[scale.colors.length - 1] ?? "",
         visible: !indexes.length || indexes.some((i) => this.series[i].visible),
-        scale: { min: scale.min, max: scale.max, colors: scale.colors },
+        scale: { min: scale.min, max: scale.max, colors: scale.colors, ...(scale.zero != null ? { zero: scale.zero } : {}) },
         seriesIndexes: indexes,
       };
     });

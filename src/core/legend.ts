@@ -18,7 +18,7 @@ export interface LegendItem {
   color: string;
   visible: boolean;
   /** Draw a gradient bar from `min` to `max` instead of a swatch. */
-  scale?: { min: string; max: string; colors: string[] };
+  scale?: { min: string; max: string; colors: string[]; zero?: number };
   /** A group's heading: its label alone, in bold, before the group's items. */
   heading?: boolean;
   /** A colour key's swatch: says what a colour means, toggles nothing. */
@@ -320,6 +320,15 @@ export class Legend {
       x: cx, y: centerY - SCALE_BAR_HEIGHT / 2, width: SCALE_BAR_WIDTH, height: SCALE_BAR_HEIGHT, rx: 2,
       fill,
     }, item);
+    // Zero's place along the bar, when the values run either side of it.
+    if (scale.zero != null && scale.zero > 0 && scale.zero < 1) {
+      const zx = cx + SCALE_BAR_WIDTH * scale.zero;
+      const tick = renderer.create('line', {
+        x1: zx, x2: zx, y1: centerY - SCALE_BAR_HEIGHT / 2 - 2, y2: centerY + SCALE_BAR_HEIGHT / 2 + 2,
+        stroke: THEME.axis.lineColor, 'stroke-width': 1.5, class: 'facet-legend-zero',
+      }, item);
+      tick.appendChild(renderer.create('title', {})).textContent = '0';
+    }
     cx += SCALE_BAR_WIDTH + gap;
     text(scale.max);
   }

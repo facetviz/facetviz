@@ -766,6 +766,9 @@ export interface LegendColorScale {
   max: string;
   /** Colours from low to high, spaced evenly along the bar. */
   colors: string[];
+  /** Where zero falls along the bar (0 … 1), marked with a tick, when the
+   * values run either side of it. */
+  zero?: number;
   /** Indexes of the series the scale stands for; clicking it toggles them together. */
   series?: number[];
 }

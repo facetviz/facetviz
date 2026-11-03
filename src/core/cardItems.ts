@@ -414,7 +414,7 @@ function renderItem(
         el.style.whiteSpace = "nowrap";
         el.style.overflow = "hidden";
         el.style.textOverflow = "ellipsis";
-      } else el.style.overflowWrap = "anywhere";
+      } else el.style.overflowWrap = "break-word";
       const spans = typeof item.text === "string" ? [{ text: item.text }] : item.text;
       for (const s of spans) {
         if (!s.color && s.size === undefined && s.weight === undefined && !s.italic) {
@@ -449,6 +449,9 @@ function renderItem(
       if (item.italic) el.style.fontStyle = "italic";
       if (item.align) el.style.textAlign = item.align;
       if (item.countUp) countUp(el, item.countUp, written);
+      // A number too wide for its cell shrinks to fit, rather than ending in
+      // an ellipsis ("+10.…"); never below 11px.
+      if (typeof item.size !== "string") fitWidth(el, item.size ?? 32);
       text.push(written);
       break;
     }
@@ -701,6 +704,34 @@ function placePin(el: HTMLElement, pin: CardItemPin): void {
 
 function flexJustify(j: "start" | "center" | "end" | "between" | "around"): string {
   return j === "between" ? "space-between" : j === "around" ? "space-around" : j === "start" ? "flex-start" : j === "end" ? "flex-end" : "center";
+}
+
+/** Shrinks `el`'s font from `max` px until its text fits its width, now
+ * and as it's resized; a few px at a time, never below 11px. */
+function fitWidth(el: HTMLElement, max: number): void {
+  if (typeof ResizeObserver === "undefined" || typeof requestAnimationFrame === "undefined") return;
+  const fit = () => {
+    if (!el.isConnected || !el.clientWidth) return;
+    let size = max;
+    el.style.fontSize = `${size}px`;
+    while (el.scrollWidth > el.clientWidth + 0.5 && size > 11) {
+      size = Math.max(11, size - 1);
+      el.style.fontSize = `${size}px`;
+    }
+  };
+  let width = 0;
+  const observer = new ResizeObserver(() => {
+    if (!el.isConnected) return observer.disconnect();
+    // Only a new width changes the fit; the font changing the height doesn't.
+    if (el.parentElement && el.parentElement.clientWidth !== width) {
+      width = el.parentElement.clientWidth;
+      fit();
+    }
+  });
+  requestAnimationFrame(() => {
+    fit();
+    if (el.parentElement) observer.observe(el.parentElement);
+  });
 }
 
 function cssSize(size: number | string | undefined, fallback: number): string {
