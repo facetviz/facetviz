@@ -514,7 +514,7 @@ export class ColumnSeries extends BaseSeries {
           },
           group,
         );
-        ctx.registerHover(el, p);
+        ctx.registerHover(el, p, { center });
         this.wireEvents(el, p, ctx);
 
         if (this.options.dataLabels?.enabled && labelEvery(this.options.dataLabels, p.index)) {
@@ -588,7 +588,7 @@ export class ColumnSeries extends BaseSeries {
         },
         group,
       );
-      ctx.registerHover(el, p);
+      ctx.registerHover(el, p, { center });
       this.wireEvents(el, p, ctx);
 
       // A point's own label settings (`pointOf`, first / last) over the

@@ -149,7 +149,7 @@ export class RadialBarSeries extends BaseSeries {
         stroke: 'none',
         class: 'facet-point',
       }, g);
-      ctx.registerHover(el, p);
+      ctx.registerHover(el, p, { center: { x: cx, y: cy } });
       el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
       el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
       el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));

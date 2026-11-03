@@ -5440,8 +5440,8 @@ export class FacetViz {
       groupIndex: overlapped ? 0 : rawIndex,
       // An inert series is drawn only: no hover, clicks or focus stop.
       onPointEvent: (kind, p, dom) => (s.options.inert ? undefined : this.handlePointEvent(kind, s, p, dom)),
-      registerHover: (el, p) => {
-        if (!s.options.inert) return this.bindPointInteraction(el, s, p);
+      registerHover: (el, p, opts) => {
+        if (!s.options.inert) return this.bindPointInteraction(el, s, p, opts?.center);
         el.setAttribute("aria-hidden", "true");
         el.setAttribute("pointer-events", "none");
       },
@@ -5450,9 +5450,9 @@ export class FacetViz {
     };
   }
 
-  private bindPointInteraction(el: SVGElement, s: BaseSeries, p: Point): void {
+  private bindPointInteraction(el: SVGElement, s: BaseSeries, p: Point, center?: { x: number; y: number }): void {
     // Hover scale/highlight animation — independent of the tooltip.
-    this.applyHover(el, s);
+    this.applyHover(el, s, center);
     this.bindPointAccessibility(el, s, p);
     el.addEventListener("contextmenu", (e) =>
       this.handlePointEvent("contextMenu", s, p, e),
@@ -5678,8 +5678,15 @@ export class FacetViz {
    * Subtle hover highlight (brightness only). Scaling was reverted — it looked
    * jarring — but remains opt-in via `states.hover.scale` for anyone who wants
    * it, as does a border (`states.hover.borderWidth`).
+   *
+   * A piece of a circle (`center` given) touches its neighbours on every
+   * side, and the ones drawn after it would cover half of a border on it,
+   * while the half spilling out would lie over the ones before. So its
+   * border is an outline laid on top of everything in its group, clipped to
+   * the piece so the whole width sits inside it, and its scale grows it out
+   * from the circle's centre so it stays between its neighbours' edges.
    */
-  private applyHover(el: SVGElement, s: BaseSeries): void {
+  private applyHover(el: SVGElement, s: BaseSeries, center?: { x: number; y: number }): void {
     const hover = s.options.states?.hover;
     if (hover?.enabled === false) return;
     const scale = hover?.scale ?? 0;
@@ -5687,20 +5694,38 @@ export class FacetViz {
     const border = hover?.borderWidth ?? 0;
     const style = el.style as CSSStyleDeclaration & { transformBox: string };
     style.transition = "filter 0.12s ease";
+    let outline: SVGElement[] = [];
+    const transform = (st: CSSStyleDeclaration & { transformBox: string }) => {
+      if (center) {
+        st.transformBox = "view-box";
+        st.transformOrigin = "0 0";
+        st.transform = `translate(${center.x}px, ${center.y}px) scale(${scale}) translate(${-center.x}px, ${-center.y}px)`;
+      } else {
+        st.transformBox = "fill-box";
+        st.transformOrigin = "center";
+        st.transform = `scale(${scale})`;
+      }
+    };
     el.addEventListener("mouseenter", () => {
       style.filter = `brightness(${1 + brightness})`;
       if (border && !hidden(el)) {
         const fill = el.getAttribute("fill");
         const own = fill && !fill.startsWith("url(") ? fill : s.color;
-        style.stroke =
-          hover?.borderColor ?? `color-mix(in srgb, ${own} 60%, black)`;
-        style.strokeWidth = String(border);
+        const color = hover?.borderColor ?? `color-mix(in srgb, ${own} 60%, black)`;
+        if (center && el.parentNode) {
+          const grow = scale
+            ? `translate(${center.x} ${center.y}) scale(${scale}) translate(${-center.x} ${-center.y})`
+            : undefined;
+          outline = this.hoverOutline(el, color, border, grow);
+        }
+        else {
+          style.stroke = color;
+          style.strokeWidth = String(border);
+        }
       }
       if (scale) {
-        style.transformBox = "fill-box";
-        style.transformOrigin = "center";
         style.transition = "transform 0.12s ease, filter 0.12s ease";
-        style.transform = `scale(${scale})`;
+        transform(style);
       }
     });
     el.addEventListener("mouseleave", () => {
@@ -5708,7 +5733,53 @@ export class FacetViz {
       style.stroke = "";
       style.strokeWidth = "";
       if (scale) style.transform = "";
+      outline.forEach((o) => o.remove());
+      outline = [];
     });
+  }
+
+  /** A hovered circle piece's border: a copy of its shape, unfilled, laid
+   * last in its group and clipped to the shape, stroked twice as wide so
+   * the inner half (the part left) is `width`, grown as the piece is when
+   * `grow` is given. Returns what to remove. */
+  private hoverOutline(
+    el: SVGElement,
+    color: string,
+    width: number,
+    grow?: string,
+  ): SVGElement[] {
+    const NS = "http://www.w3.org/2000/svg";
+    const id = `facet-hover-clip-${++svgResourceId}`;
+    const clip = document.createElementNS(NS, "clipPath");
+    clip.setAttribute("id", id);
+    clip.setAttribute("clipPathUnits", "userSpaceOnUse");
+    const shape = (keep: string[]): SVGElement => {
+      const c = el.cloneNode(false) as SVGElement;
+      for (const a of c.getAttributeNames()) if (!keep.includes(a)) c.removeAttribute(a);
+      return c;
+    };
+    // The clip lies in the line's space, which already has its transform.
+    clip.appendChild(shape(["d"]));
+    const line = shape(["d", "transform"]);
+    line.setAttribute("fill", "none");
+    line.setAttribute("stroke", color);
+    // Over the inner half of the piece's own separator too, else a thin
+    // line of it shows between the border and the fill.
+    const sep = el.getAttribute("stroke") && el.getAttribute("stroke") !== "none"
+      ? Number(el.getAttribute("stroke-width") ?? 1) || 0
+      : 0;
+    line.setAttribute("stroke-width", String(width * 2 + sep));
+    line.setAttribute("stroke-linejoin", "round");
+    // As an attribute, not CSS: a user-space clip follows the transform of
+    // the element it clips, but a CSS transform inside a clipPath is ignored.
+    if (grow) line.setAttribute("transform", `${line.getAttribute("transform") ?? ""} ${grow}`.trim());
+    line.setAttribute("clip-path", `url(#${id})`);
+    line.setAttribute("pointer-events", "none");
+    line.setAttribute("aria-hidden", "true");
+    line.setAttribute("class", "facet-hover-outline");
+    el.parentNode!.appendChild(clip);
+    el.parentNode!.appendChild(line);
+    return [clip, line];
   }
 
   private handlePointEvent(

@@ -44,8 +44,12 @@ export interface SeriesRenderContext {
   radialSeriesIndex?: number;
   /** Called by a series when a point is interacted with. */
   onPointEvent: (kind: 'click' | 'contextMenu' | 'mouseOver' | 'mouseOut', p: Point, dom: Event) => void;
-  /** Registers a hoverable region + its tooltip payload. */
-  registerHover: (el: SVGElement, p: Point) => void;
+  /**
+   * Registers a hoverable region + its tooltip payload. A piece of a circle
+   * (slice, ring, sector) passes the circle's centre, so a hover scale grows
+   * it outward from there rather than over its neighbours.
+   */
+  registerHover: (el: SVGElement, p: Point, opts?: { center?: { x: number; y: number } }) => void;
   /**
    * True when `chart.responsive` (default on) has decided this render is too
    * small for data-style labels -- the same signal that clears a cartesian

@@ -208,7 +208,7 @@ export class PieSeries extends BaseSeries {
 
       const path = this.slicePath(c.cx, c.cy, rr, innerR, angle, end);
       const el = renderer.create('path', { d: path, fill: color, ...this.sliceBorder(ctx), class: 'facet-point' }, g);
-      ctx.registerHover(el, p);
+      ctx.registerHover(el, p, { center: { x: c.cx, y: c.cy } });
       this.bindCenterValue(el, p, centerValue, total, color);
       el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
       el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
@@ -306,7 +306,7 @@ export class PieSeries extends BaseSeries {
         const color = p.color ?? shade(base, 0.12 + 0.5 * (ps.length === 1 ? 0 : j / (ps.length - 1)));
         const outerPath = this.slicePath(c.cx, c.cy, c.radius, midR, a2, e2);
         const el = renderer.create('path', { d: outerPath, fill: color, ...this.sliceBorder(ctx), class: 'facet-point' }, g);
-        ctx.registerHover(el, p);
+        ctx.registerHover(el, p, { center: { x: c.cx, y: c.cy } });
         this.bindCenterValue(el, p, centerValue, total, color);
         el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
         el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
