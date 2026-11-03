@@ -6,7 +6,7 @@
  */
 
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
-import { lerpColor, textOn } from '../core/colors.js';
+import { lerpColor, readableOn } from '../core/colors.js';
 import { cellLabelAttrs } from './data-label.js';
 import { FONTS } from '../core/defaults.js';
 import { THEME, scaledFontPx } from '../core/theme.js';
@@ -119,14 +119,19 @@ export class HeatmapSeries extends BaseSeries {
       // too small for data-style labels (see `Chart.suppressDataLabels`).
       // `dataLabels.enabled: false` hides them; a `formatter` writes them.
       const dl = this.options.dataLabels;
-      if (dl?.enabled !== false && !ctx.suppressDataLabels && cw > 26 && ch > 16) {
+      // In a small cell the label shrinks to fit, down to 7px, rather than
+      // every label going at once.
+      const px = Math.min(parseFloat(scaledFontPx(10)), ch - 5);
+      const size = `${px}px`;
+      if (dl?.enabled !== false && !ctx.suppressDataLabels && px >= 7 && cw > 14) {
         const fill = p.color ?? colorFor(value);
         const lctx = { x: p.x ?? '', y: value, point: p.options, series: this.name, name: p.name, index: p.index, color: fill };
         const text = dl?.formatter ? dl.formatter(lctx) : String(value);
-        renderer.text(text, x + cw / 2 + (dl?.offsetX || 0), y + ch / 2 + (dl?.offsetY || 0), {
+        // Too wide for its cell: left to the tooltip (the cell keeps its hover).
+        if (!text || text.length * px * 0.58 <= cw - 4) renderer.text(text, x + cw / 2 + (dl?.offsetX || 0), y + ch / 2 + (dl?.offsetY || 0), {
           'text-anchor': 'middle', 'dominant-baseline': 'middle', ...FONTS.dataLabel,
           // Light or dark by the cell's own fill, whatever ramp drew it.
-          ...cellLabelAttrs(dl, textOn(fill), scaledFontPx(10), lctx),
+          ...cellLabelAttrs(dl, readableOn(fill), size, lctx),
           // The cell under it takes the hover and clicks, as a pie slice's label lets its slice.
           'pointer-events': 'none',
         }, g);
