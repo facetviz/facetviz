@@ -36,7 +36,8 @@ describe("sunburst", () => {
     expect(names).toContain("East");
     // A roomy piece has its whole name, a small one a cut name, the
     // smallest none.
-    expect(names).toContain("Office Supplies and Stationery");
+    // No wider than its ring is deep where it runs across it (app BUG-694).
+    expect(names.some((n) => n.startsWith("Office Suppl") && n.endsWith("…"))).toBe(true);
     expect(names).toContain("Fur…");
     expect(names.some((n) => n.startsWith("Tech"))).toBe(false);
   });

@@ -35,7 +35,7 @@ export class SunburstSeries extends BaseSeries {
     const byId = new Map<string, Node>();
     for (const p of this.points) {
       const id = String(p.options.id ?? p.name ?? p.x);
-      byId.set(id, { point: p, id, name: String(p.name ?? p.options.name ?? id), value: p.y ?? (p.options.value as number) ?? 0, depth: 0, children: [] });
+      byId.set(id, { point: p, id, name: String(p.name ?? p.options.name ?? id), value: p.y ?? (p.options.value as number) ?? 0, depth: 0, children: [], ...(p.options.color ? { color: p.options.color as string } : {}) });
     }
     const roots: Node[] = [];
     for (const n of byId.values()) {
@@ -63,14 +63,20 @@ export class SunburstSeries extends BaseSeries {
     const R = Math.min(plot.width, plot.height) / 2 - 6;
     const ringW = R / (maxDepth + 1);
 
-    const draw = (n: Node, a0: number, a1: number, ci: number) => {
+    const dl = this.options.dataLabels;
+    const draw = (n: Node, a0: number, a1: number, ci: number, sibling = 0) => {
+      // A hidden piece keeps its room, left empty (app BUG-678).
+      if (n.point?.options.hidden) return;
       if (n.depth >= 0) {
         const rIn = n.depth * ringW;
         // Leaf nodes fill the remaining rings out to the edge so they read as
         // complete wedges instead of a thin inner sliver.
         const rOut = n.children.length ? (n.depth + 1) * ringW : R;
         const base = n.color ?? paletteColor(colors, ci);
-        const color = n.point?.color ?? shade(base, n.depth * 0.12);
+        // Siblings past the first ring step lighter and darker round their
+        // parent's shade, so each reads apart (app BUG-688).
+        const step = n.depth > 0 ? [0, 0.1, -0.08, 0.18, -0.15][sibling % 5] : 0;
+        const color = n.point?.color ?? shade(base, n.depth * 0.12 + step);
         const el = renderer.create('path', {
           d: this.arc(cx, cy, rIn, rOut, a0, a1), fill: color, stroke: ctx.background ?? '#fff', 'stroke-width': 1, class: 'facet-point',
         }, g);
@@ -82,28 +88,39 @@ export class SunburstSeries extends BaseSeries {
         }
         // Label if the slice is roomy and the chart itself isn't too small
         // for data-style labels (see `Chart.suppressDataLabels`).
-        if (!ctx.suppressDataLabels && a1 - a0 > 0.18 && rOut - rIn > 14) {
+        if (dl?.enabled !== false && !ctx.suppressDataLabels && a1 - a0 > 0.18 && rOut - rIn > 14) {
           const mid = (a0 + a1) / 2, rMid = (rIn + rOut) / 2;
           const style = { ...FONTS.dataLabel, 'font-size': scaledFontPx(10) };
           // As wide as the piece's arc (or the full circle's width), and no
-          // wider than its ring is deep when it runs across the ring: cut
-          // with … to fit, left out with no room for three letters.
-          const room = Math.min((a1 - a0) * rMid, 2 * rMid) * 0.86;
-          const text = fitName(n.name, room, (t) => renderer.measureText(t, style).width);
-          if (text) {
-            renderer.text(text, cx + rMid * Math.cos(mid), cy + rMid * Math.sin(mid), {
-              'text-anchor': 'middle', 'dominant-baseline': 'middle', ...style, fill: textOn(color),
+          // wider than its ring is deep where it runs across the ring (at 3
+          // and 9 o'clock): cut with … to fit, left out with no room for
+          // three letters (app BUG-694).
+          const across = Math.abs(Math.cos(mid));
+          const room = Math.min((a1 - a0) * rMid, 2 * rMid, across > 0.2 ? (rOut - rIn) / across : Infinity) * 0.86;
+          const lines = (dl?.formatter && n.point
+            ? String(dl.formatter({ x: n.point.x, y: n.value, point: n.point.options, series: this.name, name: n.name, index: n.point.index }))
+            : n.name).split('\n');
+          const fitted = lines.map((line) => fitName(line, room, (t) => renderer.measureText(t, style).width));
+          // A second line (its value or share) only where both fit.
+          const shown = fitted[0] ? (fitted.length > 1 && fitted[1] && rOut - rIn > 28 ? fitted.slice(0, 2) : [fitted[0]]) : [];
+          shown.forEach((text, k) => {
+            const dy = shown.length > 1 ? (k === 0 ? -6 : 7) : 0;
+            // Text lets the pointer through to its piece (app BUG-682).
+            renderer.text(text!, cx + rMid * Math.cos(mid), cy + rMid * Math.sin(mid) + dy, {
+              'text-anchor': 'middle', 'dominant-baseline': 'middle', ...style, fill: textOn(color), 'pointer-events': 'none',
             }, g);
-          }
+          });
         }
       }
       let a = a0;
       n.children.forEach((c, i) => {
         const span = (c.value / n.value) * (a1 - a0);
-        // Each top-level piece takes its own colour; with only one, its
-        // pieces do (else the whole chart is shades of one colour).
+        // Each top-level piece takes its own colour (its point's colorIndex,
+        // else its place); with only one, its pieces do (else the whole
+        // chart is shades of one colour).
         const own = n.depth < 0 || (n.depth === 0 && root.children.length === 1);
-        draw(c, a, a + span, own ? i : ci);
+        const index = c.point?.options.colorIndex;
+        draw(c, a, a + span, own ? (typeof index === 'number' && index >= 0 ? index : i) : ci, i);
         a += span;
       });
     };
