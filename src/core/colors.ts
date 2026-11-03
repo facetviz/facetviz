@@ -40,6 +40,23 @@ export function textOn(fill: string): string {
   return lum > 0.6 ? '#1f2328' : '#fff';
 }
 
+/** Dark or white text, whichever has the higher WCAG contrast on `fill`:
+ * a grid's small labels on mid reds and blues, which `textOn` gives white
+ * at under 3:1. */
+export function readableOn(fill: string): string {
+  const hex = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})/i.exec(fill);
+  const rgb = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(fill);
+  const parts = hex ? [hex[1], hex[2], hex[3]].map((h) => parseInt(h, 16)) : rgb ? [rgb[1], rgb[2], rgb[3]].map(Number) : null;
+  if (!parts) return '#fff';
+  const [r, g, b] = parts.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // #1f2328's relative luminance is about 0.0164; white's is 1.
+  return (lum + 0.05) / 0.0664 > 1.05 / (lum + 0.05) ? '#1f2328' : '#fff';
+}
+
 export function shade(hex: string, amount: number): string {
   const rgb = parseHex(hex);
   if (!rgb) return hex;
