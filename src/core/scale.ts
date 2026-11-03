@@ -405,8 +405,10 @@ export class CategoryScale implements Scale {
   private step: number;
   private pad: number;
   private format?: (v: number | string) => string;
+  private reversed: boolean;
 
   constructor(cfg: CategoryScaleConfig) {
+    this.reversed = !!cfg.reversed;
     this.categories = cfg.reversed ? [...cfg.categories].reverse() : cfg.categories;
     this.categories.forEach((c, i) => this.index.set(String(c), i));
     [this.r0, this.r1] = cfg.range;
@@ -419,6 +421,13 @@ export class CategoryScale implements Scale {
   scale(value: number | string): number {
     const i = this.index.get(String(value));
     const idx = i === undefined ? Number(value) : i;
+    return this.r0 + this.step * (idx + 0.5);
+  }
+
+  /** The centre pixel of the category at `i` in the order given, for
+   *  categories that may repeat (two named alike). */
+  scaleIndex(i: number): number {
+    const idx = this.reversed ? this.categories.length - 1 - i : i;
     return this.r0 + this.step * (idx + 0.5);
   }
 

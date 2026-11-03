@@ -449,6 +449,9 @@ export interface AxisLabelOptions {
   maxWidth?: number;
   /** What to do when a label exceeds `maxWidth`. Default `'ellipsis'`. */
   overflow?: "ellipsis" | "hide";
+  /** Category axes thinned to every Nth label: the last one is drawn too
+   *  (the one before it left out when too close), e.g. a closing total. */
+  keepLast?: boolean;
   /**
    * Unrotated labels along the bottom that don't fit their slot break onto
    * a second line at a space (both lines fitting) before being cut short.

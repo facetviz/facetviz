@@ -319,7 +319,7 @@ export class Axis {
       if (options.ticks !== false && i % tickStep === 0) this.drawTick(group, pos, axisColor);
 
       // Label.
-      if (labelsEnabled && i % labelStep === 0) {
+      if (labelsEnabled && labelShown(i, labelStep, ticks.length, isCategory && !!options.labels?.keepLast)) {
         this.drawLabel(
           group,
           pos,
@@ -880,4 +880,13 @@ export class Axis {
     }
     return maxW;
   }
+}
+
+/** Whether a thinned axis draws the label at `i`: every `step`th, and with
+ * `keepLast` the last too, the one before it left out when within a step. */
+export function labelShown(i: number, step: number, n: number, keepLast: boolean): boolean {
+  const last = n - 1;
+  if (keepLast && i === last) return true;
+  if (i % step !== 0) return false;
+  return !(keepLast && step > 1 && last % step !== 0 && last - i < step);
 }
