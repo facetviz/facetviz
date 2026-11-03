@@ -24,6 +24,18 @@ export interface HeatmapSeriesOptions {
   rows?: Array<string | number>;
   /** Corner radius of each cell, px (default 2). */
   borderRadius?: number;
+  /** The cells' fill opacity, 0 … 1 (default 1). A point's own `opacity`
+   * wins. */
+  opacity?: number;
+}
+
+/** A cell's place: its point's `column` and `row` indexes into `columns`
+ * and `rows` when it has them, so two columns of one name each keep their
+ * own cells; else found by name. */
+interface HeatmapPointPlace {
+  column?: number;
+  row?: number;
+  opacity?: number;
 }
 
 export class HeatmapSeries extends BaseSeries {
@@ -91,11 +103,15 @@ export class HeatmapSeries extends BaseSeries {
       fit = this.columnLabelFit(renderer, cols, gw / cols.length, plot.height);
     }
     const cw = gw / cols.length;
+    // The gap between cells goes before the cells themselves do: none once
+    // they're under 4 px, and never a negative size (BUG-1086).
     // Room for the column labels, under the grid or above it.
     const labelPad = fit.angled ? fit.depth + 12 : 22;
     const gy = plot.y + (top ? labelPad : 6);
     const gh = plot.height - labelPad - 6;
-    const ch = gh / rows.length;
+    const ch = Math.max(0, gh) / rows.length;
+    const gapX = cw >= 4 ? 1 : 0;
+    const gapY = ch >= 4 ? 1 : 0;
 
     const values = this.points.map((p) => (p.options.value as number) ?? p.y ?? 0);
     const min = Math.min(...values), max = Math.max(...values);
@@ -105,15 +121,18 @@ export class HeatmapSeries extends BaseSeries {
 
     // Cells.
     for (const p of this.points) {
-      const ci = cols.indexOf(String(p.x ?? ''));
-      const ri = rows.indexOf(String(p.options.y ?? ''));
-      if (ci < 0 || ri < 0) continue;
+      const place = p.options as HeatmapPointPlace;
+      const ci = typeof place.column === 'number' ? place.column : cols.indexOf(String(p.x ?? ''));
+      const ri = typeof place.row === 'number' ? place.row : rows.indexOf(String(p.options.y ?? ''));
+      if (ci < 0 || ri < 0 || ci >= cols.length || ri >= rows.length) continue;
+      const opacity = place.opacity ?? opts.opacity;
       const value = (p.options.value as number) ?? p.y ?? 0;
       const x = gx + ci * cw;
       const y = gy + ri * ch;
       const el = renderer.create('rect', {
-        x: x + 1, y: y + 1, width: cw - 2, height: ch - 2, rx: Math.max(0, Math.min(opts.borderRadius ?? 2, cw / 2 - 1, ch / 2 - 1)),
+        x: x + gapX, y: y + gapY, width: Math.max(0, cw - 2 * gapX), height: Math.max(0, ch - 2 * gapY), rx: Math.max(0, Math.min(opts.borderRadius ?? 2, cw / 2 - 1, ch / 2 - 1)),
         fill: p.color ?? colorFor(value), class: 'facet-point',
+        ...(opacity != null && opacity < 1 ? { 'fill-opacity': Math.max(0, opacity) } : {}),
       }, g);
       // Value label if the cell is roomy enough and the chart itself isn't
       // too small for data-style labels (see `Chart.suppressDataLabels`).
@@ -156,7 +175,6 @@ export class HeatmapSeries extends BaseSeries {
       el.setAttribute('transform', `rotate(-45 ${x} ${y})`);
       if (fit.text(c) !== c) el.appendChild(renderer.create('title', {})).textContent = c;
     });
-    // Row labels (left).
     // Row labels (cut with … past their room, the whole name in a title).
     const rowRoom = leftPad - 8;
     const rowText = (r: string) => {
@@ -166,7 +184,11 @@ export class HeatmapSeries extends BaseSeries {
       while (cut.length > 1 && width(`${cut}…`) > rowRoom) cut = cut.slice(0, -1);
       return `${cut}…`;
     };
+    // Rows too thin for a label each get every Nth, as columns do, so
+    // labels never pile on each other.
+    const rowStep = Math.max(1, Math.ceil(14 / Math.max(ch, 0.01)));
     rows.forEach((r, i) => {
+      if (i % rowStep) return;
       const t = rowText(r);
       const el = renderer.text(t, gx - 6, gy + i * ch + ch / 2, { 'text-anchor': 'end', 'dominant-baseline': 'middle', ...FONTS.axisLabel }, g);
       if (t !== r) el.appendChild(renderer.create('title', {})).textContent = r;
