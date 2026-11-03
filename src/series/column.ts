@@ -399,8 +399,12 @@ export class ColumnSeries extends BaseSeries {
         p.options.columnWidth ?? this.options.columnWidth ?? this.options.size;
       // An explicit width never outgrows the bar's slot, so wide bars on a
       // small chart don't spill over the next category.
+      // A share of the slot narrows with it (a bullet's bar and bands).
+      const share = (p.options.columnShare as number | undefined) ?? this.options.columnShare;
       let colWidth =
-        explicitColWidth != null
+        share != null && explicitColWidth == null
+          ? Math.max(1, subWidth * Math.min(1, Math.max(0, share)))
+          : explicitColWidth != null
           ? Math.min(explicitColWidth * FONT_SCALE_STATE.scale, Math.max(1, subWidth))
           : max_colWidth; // leave a little gap between bars
 

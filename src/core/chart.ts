@@ -5438,8 +5438,13 @@ export class FacetViz {
       polar,
       groupCount: overlapped ? 1 : group.count,
       groupIndex: overlapped ? 0 : rawIndex,
-      onPointEvent: (kind, p, dom) => this.handlePointEvent(kind, s, p, dom),
-      registerHover: (el, p) => this.bindPointInteraction(el, s, p),
+      // An inert series is drawn only: no hover, clicks or focus stop.
+      onPointEvent: (kind, p, dom) => (s.options.inert ? undefined : this.handlePointEvent(kind, s, p, dom)),
+      registerHover: (el, p) => {
+        if (!s.options.inert) return this.bindPointInteraction(el, s, p);
+        el.setAttribute("aria-hidden", "true");
+        el.setAttribute("pointer-events", "none");
+      },
       suppressDataLabels: this.labelsSuppressed,
       background: this.theme.backgroundColor,
     };
@@ -5854,8 +5859,14 @@ export class FacetViz {
     let group: string | undefined;
     // Each item's key for `legend.order`.
     const orderKeys = new Map<LegendItem & { seriesIndex?: number; seriesIndexes?: number[] }, string>();
+    // A series kept out of the legend that shares another's key (a
+    // bullet's bands, its target's) shows and hides with that item.
+    const joining: [string, number][] = [];
     this.series.forEach((s, seriesIndex) => {
-      if (s.options.showInLegend === false) return;
+      if (s.options.showInLegend === false) {
+        if (s.options.legendKey != null) joining.push([s.options.legendKey, seriesIndex]);
+        return;
+      }
       const key = s.options.legendKey;
       const shared = key != null ? keyed.get(key) : undefined;
       if (shared) {
@@ -5878,6 +5889,7 @@ export class FacetViz {
         orderKeys.set(item, s.name);
       }
     });
+    for (const [key, i] of joining) keyed.get(key)?.seriesIndexes.push(i);
     return [...scales, ...this.orderLegendItems(items, orderKeys)];
   }
 

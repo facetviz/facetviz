@@ -201,6 +201,22 @@ export interface SeriesOptions
   legendKey?: string;
   /** The label of a `legendKey` item, in place of the series' name. */
   legendLabel?: string;
+  /**
+   * A background series (a bullet's bands): no hover, clicks, tooltip or
+   * focus stop, and hidden from screen readers. Drawn only.
+   */
+  inert?: boolean;
+  /**
+   * A column, bar or tick's width as a share (0..1) of its slot in the
+   * category, in place of a fixed `columnWidth`: it narrows with many
+   * categories and with `groupPadding`, as a bar sized by its slot does.
+   */
+  columnShare?: number;
+  /**
+   * A tick's labels past the tick's end, along the category axis (above a
+   * sideways tick), clear of a bar's own label beside it.
+   */
+  labelAtEnd?: boolean;
   lineWidth?: number;
   /**
    * Column/bar, pie/donut and box plot series: the outline of each bar,
