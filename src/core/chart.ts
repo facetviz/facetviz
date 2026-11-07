@@ -4947,7 +4947,9 @@ export class FacetViz {
 
     // The secondary value scale over `range`: its own domain, zero kept in
     // for bars and areas, and room for its labels.
-    const secondaryScale = (range: [number, number], primary: Scale): Scale | undefined => {
+    // `widen` takes the first axis grown a step past zero, when the second
+    // axis needs that step for its zero to line up with the first's.
+    const secondaryScale = (range: [number, number], primary: Scale, widen?: (s: Scale) => void): Scale | undefined => {
       if (!hasSecondary) return undefined;
       if (synced) return syncedScale(primary, range);
       const secondaryVisible = ySource.filter(onSecondary);
@@ -4955,8 +4957,11 @@ export class FacetViz {
       let [vMin2, vMax2] = this.valueDomain(secondaryVisible, secondaryOpts);
       if (secondaryOpts.alignTicks && !positiveLog(secondaryOpts) && secondaryOpts.min === undefined && secondaryOpts.max === undefined) {
         const lo = Math.min(vMin2, reachesZero(secondaryOpts, secondaryVisible.some((s) => ["column", "bar", "area", "areaspline"].includes(s.type))) ? 0 : vMin2);
-        const aligned = alignedScale(primary, range, lo, vMax2, secondaryOpts.reversed);
-        if (aligned) return aligned;
+        const aligned = alignedPair(primary, range, lo, vMax2, secondaryOpts.reversed);
+        if (aligned) {
+          if (aligned.primary !== primary) widen?.(aligned.primary);
+          return aligned.secondary;
+        }
       }
       const preserveSecondaryZeroMin = this.hasNonNegativeZeroBasedSeries(
         secondaryVisible,
@@ -5013,8 +5018,9 @@ export class FacetViz {
             xAxisOpts.reversed,
           );
       // `yScale2` stays the secondary *value* scale, here horizontal.
-      const yScale2 = secondaryScale([plot.x, plot.x + plot.width], xScale);
-      return { xScale, yScale, yScale2 };
+      let valueScale: Scale = xScale;
+      const yScale2 = secondaryScale([plot.x, plot.x + plot.width], xScale, (s) => { valueScale = s; });
+      return { xScale: valueScale, yScale, yScale2 };
     }
 
     let xRange: [number, number] = [plot.x, plot.x + plot.width];
@@ -5044,8 +5050,9 @@ export class FacetViz {
       labelRoom,
     );
 
-    const yScale2 = secondaryScale([plot.y + plot.height, plot.y], yScale);
-    return { xScale, xScale2, yScale, yScale2 };
+    let valueScale: Scale = yScale;
+    const yScale2 = secondaryScale([plot.y + plot.height, plot.y], yScale, (s) => { valueScale = s; });
+    return { xScale, xScale2, yScale: valueScale, yScale2 };
   }
 
   /**
@@ -6449,6 +6456,32 @@ function alignedScale(primary: Scale, range: [number, number], lo: number, hi: n
   }
   const values = Array.from({ length: n + 1 }, (_, i) => Number((start + i * s).toPrecision(12)));
   return new LinearScale({ domain: [values[0], values[n]], range, reversed, ticks: values, nice: false });
+}
+
+/**
+ * `alignedScale`, and when the first axis stops at zero on the side the
+ * second axis's values cross to (e.g. 0 – 800K beside −4% – 30%), the
+ * first axis grown one step past zero so both zeros line up. Which axis is
+ * on the left then doesn't change either axis's range.
+ */
+function alignedPair(primary: Scale, range: [number, number], lo: number, hi: number, reversed?: boolean): { primary: Scale; secondary: Scale } | undefined {
+  const direct = alignedScale(primary, range, lo, hi, reversed);
+  if (direct) return { primary, secondary: direct };
+  if (!(primary instanceof LinearScale)) return undefined;
+  const ticks = primary.ticks() as number[];
+  const n = ticks.length - 1;
+  if (n < 1) return undefined;
+  const step = ticks[1] - ticks[0];
+  if (!(step > 0)) return undefined;
+  const z = -ticks[0] / step;
+  if (!(z >= -1e-9 && z <= n + 1e-9)) return undefined;
+  const below = lo < 0 && z < 1e-9 ? 1 : 0;
+  const above = hi > 0 && n - z < 1e-9 ? 1 : 0;
+  if (!below && !above) return undefined;
+  const grown = Array.from({ length: n + 1 + below + above }, (_, i) => Number((ticks[0] + (i - below) * step).toPrecision(12)));
+  const wider = primary.withTicks(grown);
+  const secondary = alignedScale(wider, range, lo, hi, reversed);
+  return secondary ? { primary: wider, secondary } : undefined;
 }
 
 /** A second value axis's scale on `primary`'s range and ticks, over `range`. */

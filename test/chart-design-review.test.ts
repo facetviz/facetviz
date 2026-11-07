@@ -176,6 +176,27 @@ describe("chart design review fixes", () => {
     }
   });
 
+  it("aligned dual axes keep the same ranges whichever side each measure is on (BUG-1122)", () => {
+    const bars = { name: "Sales", type: "column", data: [494, 472, 614, 745] };
+    const pct = { name: "Pct", type: "line", data: [null, -4.3, 29.8, 21.4] };
+    const labels = (left: object, right: object) => {
+      const el = container(500, 400);
+      new FacetViz(el, {
+        chart: base("column", 500, 400),
+        xAxis: { categories: ["2023", "2024", "2025", "2026"] },
+        yAxis: [{}, { opposite: true, alignTicks: true }],
+        series: [{ ...left, yAxis: 0 }, { ...right, yAxis: 1 }],
+      } as never);
+      return ["left", "right"].map((p) => [...el.querySelectorAll(`.facet-axis-${p} text`)].map((t) => t.textContent).join(" "));
+    };
+    const salesLeft = labels(bars, pct);
+    const salesRight = labels(pct, bars);
+    expect(salesLeft.length).toBe(2);
+    expect(salesLeft[0]).toBe(salesRight[1]);
+    expect(salesLeft[1]).toBe(salesRight[0]);
+    expect(salesLeft[0]).toMatch(/-200/);
+  });
+
   it("a stacked area whose series crosses zero stacks on one running base (BUG-301)", () => {
     const el = container();
     const chart = new FacetViz(el, {

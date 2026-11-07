@@ -109,6 +109,13 @@ export class LinearScale implements Scale {
   get domain(): [number, number] {
     return [this.d0, this.d1];
   }
+
+  /** The same scale (range, direction, format) over `ticks`' first to last. */
+  withTicks(ticks: number[]): LinearScale {
+    const copy = Object.create(LinearScale.prototype) as LinearScale;
+    Object.assign(copy, this, { d0: ticks[0], d1: ticks[ticks.length - 1], tickValues: ticks });
+    return copy;
+  }
 }
 
 export interface LogScaleConfig {
