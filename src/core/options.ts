@@ -469,6 +469,12 @@ export interface AxisLabelOptions {
    *  (the one before it left out when too close), e.g. a closing total. */
   keepLast?: boolean;
   /**
+   * A second line under each category label along the bottom (unrotated),
+   * in its own colour: e.g. each bar's change, red for a fall and green for
+   * a rise. Called with the category and its index; nothing, no line.
+   */
+  subLabel?: (category: string, index: number) => { text: string; color?: string } | null | undefined;
+  /**
    * Unrotated labels along the bottom that don't fit their slot break onto
    * a second line at a space (both lines fitting) before being cut short.
    */

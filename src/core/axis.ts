@@ -327,6 +327,7 @@ export class Axis {
           options,
           labelRotation,
           isCategory ? String(tick) : undefined,
+          i,
         );
       }
     });
@@ -706,6 +707,8 @@ export class Axis {
     resolvedRotation?: number,
     /** A category axis's category: canvas events on the label carry it as `path`. */
     category?: string,
+    /** Its index on a category axis (labels.subLabel). */
+    index?: number,
   ): void {
     const { renderer, plot, position } = this.cfg;
     const style = this.labelStyle();
@@ -775,6 +778,21 @@ export class Axis {
     if (category !== undefined) {
       el.classList.add('facet-axis-label');
       el.setAttribute('data-fv-path', category);
+    }
+    // A line of its own under the label (labels.subLabel), in its colour.
+    const sub = category !== undefined && position === 'bottom' && !rotation ? options.labels?.subLabel?.(category, index ?? 0) : undefined;
+    if (sub?.text) {
+      const size = parseFloat(style['font-size'] ?? '') || 12;
+      const fitted = this.fitLabel(sub.text, style) ?? sub.text;
+      const line = renderer.text(fitted, x, y + size * 1.15 * (lines ? 2 : 1), {
+        'text-anchor': anchor,
+        'dominant-baseline': baseline,
+        ...style,
+        'font-weight': '600',
+        ...(sub.color ? { fill: sub.color } : {}),
+      }, g);
+      line.classList.add('facet-axis-label', 'facet-axis-sublabel');
+      line.setAttribute('data-fv-path', category!);
     }
   }
 
@@ -876,7 +894,10 @@ export class Axis {
     const rot = options.labels?.rotation ?? 0;
     if (this.horizontal) {
       // Rotated labels take vertical room proportional to their width.
-      return rot ? Math.abs(Math.sin((rot * Math.PI) / 180)) * maxW + fontPx : fontPx + 2;
+      if (rot) return Math.abs(Math.sin((rot * Math.PI) / 180)) * maxW + fontPx;
+      // A line under each label (labels.subLabel) takes another line's room.
+      const sub = options.labels?.subLabel && this.cfg.position === 'bottom' ? Math.round(fontPx * 1.15) : 0;
+      return fontPx + 2 + sub;
     }
     return maxW;
   }

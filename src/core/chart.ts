@@ -1659,12 +1659,19 @@ export class FacetViz {
     const base = title
       ? LAYOUT.defaultBottomAxisHeight
       : LAYOUT.defaultBottomAxisHeight - this.smallChartTaper(10);
+    // A line under each bottom label (labels.subLabel) takes a line's room,
+    // and another when names may wrap onto a second line above it.
+    const fontPx = parseFloat({ ...FONTS.axisLabel, ...sanitizeStyle(opts.labels?.style) }["font-size"] ?? "11") || 11;
+    const subExtra = side === "bottom" && !rot && opts.labels?.subLabel
+      ? Math.round(fontPx * 1.15) * (opts.labels.wrap ? 2 : 1)
+      : 0;
     return (
       base +
       (title ? 8 : 0) +
       horizontalTitleDelta +
       rotExtra +
-      labelOffset
+      labelOffset +
+      subExtra
     );
   }
 
@@ -2629,7 +2636,11 @@ export class FacetViz {
       const tooWide = categories.some((c) => String(c).includes(" ") && this.renderer.measureText(String(c), font).width > slot);
       return tooWide ? Math.round((parseFloat(font["font-size"] ?? "11") || 11) * 1.15) : 0;
     })();
-    const bottomBand = bottomOpts.size ?? LAYOUT.defaultBottomAxisHeight + axisLabelOffset(bottomOpts) + wrapRoom;
+    // And for a line under each label (labels.subLabel).
+    const subRoom = !inverted && xOpts.labels?.subLabel && categories?.length
+      ? Math.round((parseFloat({ ...FONTS.axisLabel, ...sanitizeStyle(xOpts.labels?.style) }["font-size"] ?? "11") || 11) * 1.15)
+      : 0;
+    const bottomBand = bottomOpts.size ?? LAYOUT.defaultBottomAxisHeight + axisLabelOffset(bottomOpts) + wrapRoom + subRoom;
     const bottomTitle = bottomOpts.title?.text && bottomOpts.title.enabled !== false ? bottomOpts.title : undefined;
     const bottomTitleH = bottomTitle ? 18 + Math.max(0, bottomTitle.offset ?? 0) : 0;
 
