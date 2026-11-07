@@ -197,6 +197,37 @@ describe("chart design review fixes", () => {
     expect(salesLeft[0]).toMatch(/-200/);
   });
 
+  it("alignZero: false keeps the shared grid lines but not the zeros (BUG-1122)", () => {
+    const el = container(500, 400);
+    new FacetViz(el, {
+      chart: base("column", 500, 400),
+      xAxis: { categories: ["2023", "2024", "2025", "2026"] },
+      yAxis: [{}, { opposite: true, alignTicks: true, alignZero: false }],
+      series: [
+        { name: "Sales", type: "column", data: [494, 472, 614, 745] },
+        { name: "Pct", type: "line", yAxis: 1, data: [null, -4.3, 29.8, 21.4] },
+      ],
+    } as never);
+    const [left, right] = ["left", "right"].map((p) => [...el.querySelectorAll(`.facet-axis-${p} text`)].map((t) => t.textContent ?? "").filter((t) => /\d/.test(t)));
+    expect(left.some((t) => t.startsWith("-"))).toBe(false);
+    expect(right.length).toBe(left.length);
+    expect(right.some((t) => t.startsWith("-"))).toBe(true);
+    // Columns on the second axis still reach 0 there.
+    const el2 = container(500, 400);
+    new FacetViz(el2, {
+      chart: base("column", 500, 400),
+      xAxis: { categories: ["2023", "2024", "2025", "2026"] },
+      yAxis: [{}, { opposite: true, alignTicks: true, alignZero: false }],
+      series: [
+        { name: "Pct", type: "line", data: [null, -4.3, 29.8, 21.4] },
+        { name: "Sales", type: "column", yAxis: 1, data: [494, 472, 614, 745] },
+      ],
+    } as never);
+    const right2 = [...el2.querySelectorAll(".facet-axis-right text")].map((t) => t.textContent ?? "");
+    expect(right2).toContain("0");
+    expect(right2.some((t) => t.startsWith("-"))).toBe(false);
+  });
+
   it("a stacked area whose series crosses zero stacks on one running base (BUG-301)", () => {
     const el = container();
     const chart = new FacetViz(el, {

@@ -4957,7 +4957,9 @@ export class FacetViz {
       let [vMin2, vMax2] = this.valueDomain(secondaryVisible, secondaryOpts);
       if (secondaryOpts.alignTicks && !positiveLog(secondaryOpts) && secondaryOpts.min === undefined && secondaryOpts.max === undefined) {
         const lo = Math.min(vMin2, reachesZero(secondaryOpts, secondaryVisible.some((s) => ["column", "bar", "area", "areaspline"].includes(s.type))) ? 0 : vMin2);
-        const aligned = alignedPair(primary, range, lo, vMax2, secondaryOpts.reversed);
+        const aligned = secondaryOpts.alignZero === false
+          ? gridScale(primary, range, lo, vMax2, secondaryOpts.reversed)
+          : alignedPair(primary, range, lo, vMax2, secondaryOpts.reversed);
         if (aligned) {
           if (aligned.primary !== primary) widen?.(aligned.primary);
           return aligned.secondary;
@@ -6428,7 +6430,7 @@ function niceCeil(x: number): number {
  * spaced) and whose zero is level with the primary's, covering [lo, hi];
  * undefined when the primary isn't evenly ticked or zero can't line up.
  */
-function alignedScale(primary: Scale, range: [number, number], lo: number, hi: number, reversed?: boolean): Scale | undefined {
+function alignedScale(primary: Scale, range: [number, number], lo: number, hi: number, reversed?: boolean, keepZero = true): Scale | undefined {
   if (!(primary instanceof LinearScale)) return undefined;
   const ticks = primary.ticks() as number[];
   const domain = primary.domain;
@@ -6440,7 +6442,7 @@ function alignedScale(primary: Scale, range: [number, number], lo: number, hi: n
   const z = -ticks[0] / step; // index of the primary's zero
   let s: number;
   let start: number;
-  if (z >= -1e-9 && z <= n + 1e-9) {
+  if (keepZero && z >= -1e-9 && z <= n + 1e-9) {
     const need: number[] = [];
     if (hi > 0) { if (n - z < 1e-9) return undefined; need.push(hi / (n - z)); }
     if (lo < 0) { if (z < 1e-9) return undefined; need.push(-lo / z); }
@@ -6482,6 +6484,12 @@ function alignedPair(primary: Scale, range: [number, number], lo: number, hi: nu
   const wider = primary.withTicks(grown);
   const secondary = alignedScale(wider, range, lo, hi, reversed);
   return secondary ? { primary: wider, secondary } : undefined;
+}
+
+/** A second value axis on `primary`'s grid lines over [lo, hi], its zero wherever its own values put it. */
+function gridScale(primary: Scale, range: [number, number], lo: number, hi: number, reversed?: boolean): { primary: Scale; secondary: Scale } | undefined {
+  const secondary = alignedScale(primary, range, lo, hi, reversed, false);
+  return secondary ? { primary, secondary } : undefined;
 }
 
 /** A second value axis's scale on `primary`'s range and ticks, over `range`. */

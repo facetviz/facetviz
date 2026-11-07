@@ -600,6 +600,12 @@ export interface AxisOptions {
    */
   alignTicks?: boolean;
   /**
+   * With `alignTicks`: zero level with the first axis's zero, the first
+   * axis growing a step past zero when it needs to. Default true; false
+   * keeps only the shared grid lines, each axis from its own values.
+   */
+  alignZero?: boolean;
+  /**
    * Dimension splitting: bind this axis to a data dimension so the chart
    * is broken into a grid of panels (small multiples). See `trellis`.
    */
