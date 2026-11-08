@@ -854,22 +854,27 @@ export class Axis {
           }
           return lo ? richSlice(text, lo) : '…';
         };
-        const fitted = subLines.map(fit);
-        const cut = fitted.some((t, i) => t !== subLines[i]) || richLines(sub.text).length > n;
+        // A written label where the bars are too narrow for its lines: its
+        // first line alone, the rest on hover.
+        const narrow = replaced && position === 'bottom' && slotW !== undefined && slotW < 60 && n > 1;
+        const fitted = (narrow ? subLines.slice(0, 1) : subLines).map(fit);
+        const cut = narrow || fitted.some((t, i) => t !== subLines[i]) || richLines(sub.text).length > n;
         // Lines aligned with each other: their block sits where one line would.
         const widths = fitted.map((t) => renderer.measureText(t, subStyle).width);
         const block = Math.max(0, ...widths);
-        const align = sub.align ?? (position === 'left' ? 'right' : 'center');
         const start = anchor === 'middle' ? sx - block / 2 : anchor === 'end' ? sx - block : sx;
-        const lx = align === 'left' ? start : align === 'right' ? start + block : start + block / 2;
-        const la = align === 'left' ? 'start' : align === 'right' ? 'end' : 'middle';
+        /** A line's alignment in the block: its own (`aligns`), else the label's. */
+        const alignOf = (i: number) => sub.aligns?.[i] ?? sub.align ?? (position === 'left' ? 'right' : 'center');
+        const xOf = (i: number) => (alignOf(i) === 'left' ? start : alignOf(i) === 'right' ? start + block : start + block / 2);
+        const anchorOf = (i: number) => (alignOf(i) === 'left' ? 'start' : alignOf(i) === 'right' ? 'end' : 'middle');
+        const several = fitted.length > 1;
         // Each line as tall as its biggest text (a run's own size).
         const heights = fitted.map((t) => subLineHeight(Math.max(subSize, ...runsOf(t).map((r) => r.size ?? 0))));
         let ly = sy;
         fitted.forEach((t, i) => {
           if (i > 0) ly += heights[i - 1];
-          const line = renderer.text(t, n > 1 ? lx : sx, ly, {
-            'text-anchor': n > 1 ? la : anchor,
+          const line = renderer.text(t, several ? xOf(i) : sx, ly, {
+            'text-anchor': several ? anchorOf(i) : anchor,
             'dominant-baseline': baseline,
             ...subStyle,
           }, g);

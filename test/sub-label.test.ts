@@ -166,6 +166,28 @@ describe('labels.subLabel replace', () => {
     expect(draw(24)).toBeGreaterThan(draw(10));
   });
 
+  it('gives each line its own alignment, and only the first line where the bars are narrow', () => {
+    const el = container(700, 320);
+    new FacetViz(el, {
+      chart: { animation: false },
+      xAxis: { categories: ['West', 'East'], labels: { subLabel: (c) => (c === 'East' ? { text: 'East\nleft note\nright', replace: true, aligns: [null, 'left', 'right'] } : null) } },
+      series: [{ type: 'column', name: 'S', data: [3, 5] }],
+    });
+    const [a, b, c] = [...el.querySelectorAll('.facet-axis-sublabel[data-fv-path="East"]')];
+    expect([a, b, c].map((l) => l.getAttribute('text-anchor'))).toEqual(['middle', 'start', 'end']);
+    document.body.innerHTML = '';
+    const narrow = container(260, 320);
+    const cats = Array.from({ length: 10 }, (_, i) => `C${i}`);
+    new FacetViz(narrow, {
+      chart: { animation: false },
+      xAxis: { categories: cats, labels: { subLabel: (c) => (c === 'C0' ? { text: 'C0\nlong note', replace: true } : null) } },
+      series: [{ type: 'column', name: 'S', data: cats.map((_, i) => i + 1) }],
+    });
+    const lines = [...narrow.querySelectorAll('.facet-axis-sublabel[data-fv-path="C0"]')];
+    expect(lines.length).toBe(1);
+    expect(lines[0].querySelector('title')!.textContent).toContain('long note');
+  });
+
   it('carries a run\'s own size', async () => {
     const { richText, runsOf } = await import('../src/index.js');
     const s = richText([{ text: 'Big', size: 18 }, { text: ' small' }]);

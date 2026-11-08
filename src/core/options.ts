@@ -1383,6 +1383,8 @@ export interface SubLabel {
   /** With line breaks in `text`, how its lines line up with each other:
    *  centred under a bottom label by default, right up the side. */
   align?: 'left' | 'center' | 'right';
+  /** Each line's own alignment, by line; unset ones take `align`. */
+  aligns?: ('left' | 'center' | 'right' | null | undefined)[];
   /** The label's own text isn't drawn: these lines are the whole label,
    *  the first in its place, in its weight unless `weight` says. */
   replace?: boolean;
