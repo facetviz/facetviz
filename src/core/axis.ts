@@ -804,13 +804,17 @@ export class Axis {
     // aligned with each other as `align` says.
     if (sub?.text) {
       const size = parseFloat(style['font-size'] ?? '') || 12;
+      // A sub label with its own style (`ownStyle`) starts from the theme's
+      // axis label font, not the caller's label style (size, colour, weight,
+      // italics set for the labels don't reach it).
+      const base: Record<string, string> = sub.ownStyle && !replaced ? { ...FONTS.axisLabel } : style;
       const subStyle: Record<string, string> = {
-        ...style,
+        ...base,
         'font-weight': sub.weight ?? (replaced ? (style['font-weight'] ?? 'normal') : '600'),
         ...(sub.size ? { 'font-size': `${sub.size}px` } : {}),
         ...(sub.color ? { fill: sub.color } : {}),
       };
-      const subSize = sub.size ?? size;
+      const subSize = sub.size ?? (parseFloat(base['font-size'] ?? '') || size);
       const subH = subLineHeight(subSize);
       const subLines = richLines(sub.text).slice(0, MAX_SUB_LINES);
       const n = subLines.length;

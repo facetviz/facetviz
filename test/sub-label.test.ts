@@ -188,6 +188,21 @@ describe('labels.subLabel replace', () => {
     expect(lines[0].querySelector('title')!.textContent).toContain('long note');
   });
 
+  it('keeps its own style apart from the labels\' when asked', () => {
+    const el = container(700, 320);
+    new FacetViz(el, {
+      chart: { animation: false },
+      xAxis: { categories: ['West', 'East'], labels: { style: { fontSize: '16px', color: '#ff0000', fontStyle: 'italic' }, subLabel: (c) => (c === 'East' ? { text: 'New team', weight: 'normal', ownStyle: true } : null) } },
+      series: [{ type: 'column', name: 'S', data: [3, 5] }],
+    });
+    const own = [...el.querySelectorAll('.facet-axis-label:not(.facet-axis-sublabel)')].find((t) => t.textContent === 'East')!;
+    const sub = el.querySelector('.facet-axis-sublabel')!;
+    expect(own.getAttribute('fill')).toBe('#ff0000');
+    expect(sub.getAttribute('fill')).not.toBe('#ff0000');
+    expect(sub.getAttribute('font-size')).not.toBe('16px');
+    expect(sub.getAttribute('font-style')).not.toBe('italic');
+  });
+
   it('carries a run\'s own size', async () => {
     const { richText, runsOf } = await import('../src/index.js');
     const s = richText([{ text: 'Big', size: 18 }, { text: ' small' }]);

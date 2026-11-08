@@ -1385,6 +1385,9 @@ export interface SubLabel {
   align?: 'left' | 'center' | 'right';
   /** Each line's own alignment, by line; unset ones take `align`. */
   aligns?: ('left' | 'center' | 'right' | null | undefined)[];
+  /** Its own style: the theme's axis label font, not `labels.style` (the
+   *  labels' size, colour, weight and italics don't reach it). */
+  ownStyle?: boolean;
   /** The label's own text isn't drawn: these lines are the whole label,
    *  the first in its place, in its weight unless `weight` says. */
   replace?: boolean;
