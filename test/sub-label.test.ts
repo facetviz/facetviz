@@ -218,6 +218,20 @@ describe('labels.subLabel replace', () => {
     expect(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))).toBeGreaterThanOrEqual(24);
   });
 
+  it('up the side, draws the lines that fit and puts the rest on hover', () => {
+    const el = container(700, 320);
+    const cats = ['A', 'B', 'C'];
+    new FacetViz(el, {
+      chart: { animation: false, inverted: true },
+      xAxis: { categories: cats, labels: { style: { fontSize: '30px' }, subLabel: (c) => (c === 'B' ? { text: 'one\ntwo\nthree\nfour', size: 14, ownStyle: true, dotWhenCrowded: true } : null) } },
+      series: [{ type: 'bar', name: 'S', data: [3, 5, 2] }],
+    });
+    const lines = [...el.querySelectorAll('text.facet-axis-sublabel[data-fv-path="B"]')];
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.length).toBeLessThan(4);
+    expect(lines[0].querySelector('title')!.textContent).toContain('four');
+  });
+
   it('carries a run\'s own size', async () => {
     const { richText, runsOf } = await import('../src/index.js');
     const s = richText([{ text: 'Big', size: 18 }, { text: ' small' }]);

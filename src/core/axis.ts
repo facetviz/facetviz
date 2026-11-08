@@ -818,7 +818,6 @@ export class Axis {
       const subH = subLineHeight(subSize);
       const subLines = richLines(sub.text).slice(0, MAX_SUB_LINES);
       const n = subLines.length;
-      const lineH = Math.round(Math.max(size, subSize) * 1.15);
       let sx = x;
       let sy = replaced ? y : y + size * 1.15 * (lines ? 2 : 1);
       if (position === 'left') {
@@ -833,7 +832,22 @@ export class Axis {
         t.textContent = `${rawText}\n${plainText(sub.text)}`;
       };
       const slotW = this.fitWidth ?? this.slotWidth;
-      const crowded = !replaced && sub.dotWhenCrowded && (position === 'bottom' ? slotW !== undefined && slotW < 60 : this.slotHeight !== undefined && this.slotHeight < lineH * (n + 1));
+      // Up the side: the room the label and its lines need, at their real
+      // heights, against the category's slot.
+      // As many lines as fit beside the label; the rest on hover, a dot
+      // when not even one fits.
+      let sideFit = subLines.length;
+      if (position === 'left' && this.slotHeight !== undefined) {
+        let used = replaced ? 0 : Math.round(size * 1.2);
+        sideFit = 0;
+        for (const l of subLines) {
+          used += subLineHeight(Math.max(subSize, ...runsOf(l).map((r) => r.size ?? 0)));
+          if (used > this.slotHeight) break;
+          sideFit++;
+        }
+        if (replaced) sideFit = Math.max(1, sideFit);
+      }
+      const crowded = !replaced && sub.dotWhenCrowded && (position === 'bottom' ? slotW !== undefined && slotW < 60 : sideFit === 0);
       if (crowded) {
         const r = 2.5;
         const cy = position === 'bottom' ? sy + subSize / 2 : y;
@@ -861,8 +875,8 @@ export class Axis {
         // A written label where the bars are too narrow for its lines: its
         // first line alone, the rest on hover.
         const narrow = replaced && position === 'bottom' && slotW !== undefined && slotW < 60 && n > 1;
-        const fitted = (narrow ? subLines.slice(0, 1) : subLines).map(fit);
-        const cut = narrow || fitted.some((t, i) => t !== subLines[i]) || richLines(sub.text).length > n;
+        const fitted = (narrow ? subLines.slice(0, 1) : subLines.slice(0, sideFit)).map(fit);
+        const cut = narrow || fitted.length < n || fitted.some((t, i) => t !== subLines[i]) || richLines(sub.text).length > n;
         // Lines aligned with each other: their block sits where one line would.
         const widths = fitted.map((t) => renderer.measureText(t, subStyle).width);
         const block = Math.max(0, ...widths);
