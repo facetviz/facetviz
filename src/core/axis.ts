@@ -727,8 +727,13 @@ export class Axis {
     const { renderer, plot, position } = this.cfg;
     const style = this.labelStyle();
     const rotation = resolvedRotation ?? options.labels?.rotation ?? 0;
-    const lines = options.labels?.wrap && position === 'bottom' && !rotation ? this.wrapLabel(rawText, style) : undefined;
-    const text = lines ? lines[0] : this.fitLabel(rawText, style);
+    // A sub label that replaces the label (labels.subLabel `replace`): the
+    // label's own text isn't drawn; its lines take the label's place.
+    const sideways = position === 'bottom' || position === 'left';
+    const sub = category !== undefined && sideways && !rotation ? options.labels?.subLabel?.(category, index ?? 0) : undefined;
+    const replaced = !!(sub?.replace && sub.text);
+    const lines = !replaced && options.labels?.wrap && position === 'bottom' && !rotation ? this.wrapLabel(rawText, style) : undefined;
+    const text = replaced ? '' : lines ? lines[0] : this.fitLabel(rawText, style);
     if (text === undefined) return;
     const offset = this.labelOffset;
     let x = 0;
@@ -797,13 +802,11 @@ export class Axis {
     // colour: along the bottom, or (bars) under the label up the side, the
     // label moved up to make room. Line breaks in the text start new lines,
     // aligned with each other as `align` says.
-    const side = position === 'bottom' || position === 'left';
-    const sub = category !== undefined && side && !rotation ? options.labels?.subLabel?.(category, index ?? 0) : undefined;
     if (sub?.text) {
       const size = parseFloat(style['font-size'] ?? '') || 12;
       const subStyle: Record<string, string> = {
         ...style,
-        'font-weight': sub.weight ?? '600',
+        'font-weight': sub.weight ?? (replaced ? (style['font-weight'] ?? 'normal') : '600'),
         ...(sub.size ? { 'font-size': `${sub.size}px` } : {}),
         ...(sub.color ? { fill: sub.color } : {}),
       };
@@ -813,12 +816,12 @@ export class Axis {
       const n = subLines.length;
       const lineH = Math.round(Math.max(size, subSize) * 1.15);
       let sx = x;
-      let sy = y + size * 1.15 * (lines ? 2 : 1);
+      let sy = replaced ? y : y + size * 1.15 * (lines ? 2 : 1);
       if (position === 'left') {
         // The label and its lines, centred on the tick together.
-        const top = y - (n * subH) / 2;
+        const top = y - ((replaced ? n - 1 : n) * subH) / 2;
         el.setAttribute('y', String(top));
-        sy = top + subH;
+        sy = replaced ? top : top + subH;
         sx = x;
       }
       const tip = (on: SVGElement) => {
@@ -826,7 +829,7 @@ export class Axis {
         t.textContent = `${rawText}\n${plainText(sub.text)}`;
       };
       const slotW = this.fitWidth ?? this.slotWidth;
-      const crowded = sub.dotWhenCrowded && (position === 'bottom' ? slotW !== undefined && slotW < 60 : this.slotHeight !== undefined && this.slotHeight < lineH * (n + 1));
+      const crowded = !replaced && sub.dotWhenCrowded && (position === 'bottom' ? slotW !== undefined && slotW < 60 : this.slotHeight !== undefined && this.slotHeight < lineH * (n + 1));
       if (crowded) {
         const r = 2.5;
         const cy = position === 'bottom' ? sy + subSize / 2 : y;
@@ -1006,12 +1009,16 @@ export function subLabelHeight(opts: AxisOptions, fontPx: number, categories?: r
   if (!cats?.length) return subLineHeight(fontPx);
   let most = 0;
   let px = 0;
+  let replaces = false;
   cats.forEach((c, i) => {
     const s = fn(String(c), i);
     if (!s?.text) return;
-    most = Math.max(most, Math.min(MAX_SUB_LINES, richLines(s.text).length));
+    replaces ||= !!s.replace;
+    most = Math.max(most, Math.min(MAX_SUB_LINES, richLines(s.text).length) - (s.replace ? 1 : 0));
     px = Math.max(px, s.size ?? fontPx);
   });
+  // A label replaced by its lines: the first takes the label's own line.
+  if (replaces && most <= 0) return Math.max(0, Math.round((px - fontPx) * 1.15));
   // The first line also clears the label's own descent.
-  return most ? Math.round(fontPx * 1.15) + (most - 1) * subLineHeight(px || fontPx) : 0;
+  return most > 0 ? Math.round(fontPx * 1.15) + (most - 1) * subLineHeight(px || fontPx) : 0;
 }

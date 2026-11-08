@@ -18,6 +18,8 @@ export interface TextRun {
   color?: string;
   /** 0–1. */
   opacity?: number;
+  /** px. */
+  size?: number;
 }
 
 const RICH_START = '';
@@ -37,7 +39,7 @@ export function richText(runs: TextRun[]): string {
   return RICH_START + clean.map((r) => `${RUN_START}${styleOf(r)}${RUN_TEXT}${r.text}`).join('');
 }
 
-const styled = (r: TextRun) => !!(r.bold || r.italic || r.underline || r.color || (r.opacity != null && r.opacity < 1));
+const styled = (r: TextRun) => !!(r.bold || r.italic || r.underline || r.color || r.size || (r.opacity != null && r.opacity < 1));
 
 function styleOf(r: TextRun): string {
   const out: string[] = [];
@@ -46,6 +48,7 @@ function styleOf(r: TextRun): string {
   if (r.underline) out.push('u');
   if (r.color) out.push(`c=${r.color.replace(/[,=]/g, '')}`);
   if (r.opacity != null && r.opacity < 1) out.push(`o=${Math.max(0, r.opacity)}`);
+  if (r.size) out.push(`s=${r.size}`);
   return out.join(',');
 }
 
@@ -66,6 +69,7 @@ export function runsOf(s: string): TextRun[] {
         else if (bit === 'u') run.underline = true;
         else if (bit.startsWith('c=')) run.color = bit.slice(2);
         else if (bit.startsWith('o=')) run.opacity = Number(bit.slice(2));
+        else if (bit.startsWith('s=')) run.size = Number(bit.slice(2));
       }
       return run;
     });
@@ -102,6 +106,7 @@ export function runAttrs(r: TextRun): Record<string, string> {
     ...(r.underline ? { 'text-decoration': 'underline' } : {}),
     ...(r.color ? { fill: r.color } : {}),
     ...(r.opacity != null && r.opacity < 1 ? { 'fill-opacity': String(r.opacity) } : {}),
+    ...(r.size ? { 'font-size': `${r.size}px` } : {}),
   };
 }
 

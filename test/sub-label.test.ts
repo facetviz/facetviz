@@ -128,6 +128,35 @@ describe('labels.subLabel lines', () => {
   });
 });
 
+describe('labels.subLabel replace', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('draws its lines as the whole label: the first where the label was, in its weight', () => {
+    const el = container(700, 320);
+    new FacetViz(el, {
+      chart: { animation: false },
+      xAxis: { categories: ['West', 'East'], labels: { subLabel: (c) => (c === 'East' ? { text: 'East coast\nNew team', replace: true } : null) } },
+      series: [{ type: 'column', name: 'S', data: [3, 5] }],
+    });
+    const own = [...el.querySelectorAll('.facet-axis-label:not(.facet-axis-sublabel)')];
+    const west = own.find((t) => t.textContent === 'West')!;
+    const eastOwn = own.find((t) => t.getAttribute('data-fv-path') === 'East')!;
+    expect(eastOwn.textContent).toBe('');
+    const lines = [...el.querySelectorAll('.facet-axis-sublabel[data-fv-path="East"]')];
+    expect(lines.map((l) => l.textContent)).toEqual(['East coast', 'New team']);
+    expect(lines[0].getAttribute('y')).toBe(west.getAttribute('y'));
+    expect(lines[0].getAttribute('font-weight')).not.toBe('600');
+  });
+
+  it('carries a run\'s own size', async () => {
+    const { richText, runsOf } = await import('../src/index.js');
+    const s = richText([{ text: 'Big', size: 18 }, { text: ' small' }]);
+    expect(runsOf(s)[0].size).toBe(18);
+  });
+});
+
 describe('legend.itemNote', () => {
   it('writes a short note after an item, cut with the whole note on hover', () => {
     document.body.innerHTML = '';
