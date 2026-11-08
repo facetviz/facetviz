@@ -105,6 +105,10 @@ interface LegendMetrics {
   rowHeight: number;
 }
 
+/** legend.itemNote: the gap before a note, and how long it may be. */
+const NOTE_GAP = 6;
+const NOTE_CHARS = 28;
+
 export class Legend {
   constructor(private cfg: LegendConfig) {}
 
@@ -131,7 +135,15 @@ export class Legend {
       DEFAULT_SYMBOL_PADDING,
     );
     const itemGap = nonNegative(options.itemGap, DEFAULT_ITEM_GAP);
-    return items.map((it) => Legend.contentWidth(it, symbolPadding, fontSize, fontFamily) + itemGap);
+    return items.map((it) => Legend.contentWidth(it, symbolPadding, fontSize, fontFamily, options) + itemGap);
+  }
+
+  /** An item's note (legend.itemNote), cut to NOTE_CHARS. */
+  private static note(it: LegendItem, options: LegendOptions): { shown: string; full: string } | null {
+    if (it.heading || it.scale || !options.itemNote) return null;
+    const full = options.itemNote(it.label)?.trim();
+    if (!full) return null;
+    return { full, shown: full.length > NOTE_CHARS ? `${full.slice(0, NOTE_CHARS - 1).trimEnd()}…` : full };
   }
 
   /** Width of an item without the gap after it. */
@@ -140,10 +152,12 @@ export class Legend {
     symbolPadding: number,
     fontSize: number,
     fontFamily: string | undefined,
+    options?: LegendOptions,
   ): number {
     const text = (t: string) => measureLabelWidth(t, fontSize, fontFamily);
     if (it.heading) return text(it.label);
-    if (!it.scale) return SWATCH + symbolPadding + text(it.label);
+    const note = options ? Legend.note(it, options) : null;
+    if (!it.scale) return SWATCH + symbolPadding + text(it.label) + (note ? NOTE_GAP + measureLabelWidth(note.shown, fontSize - 1, fontFamily) : 0);
     return (it.label ? text(it.label) + symbolPadding * 2 : 0) +
       text(it.scale.min) + symbolPadding + SCALE_BAR_WIDTH + symbolPadding + text(it.scale.max);
   }
@@ -211,7 +225,7 @@ export class Legend {
     const { fontSize, fontFamily, rowHeight } = Legend.metrics(options);
     const symbolPadding = nonNegative(options.symbolPadding, DEFAULT_SYMBOL_PADDING);
     const columnWidth = items.reduce(
-      (m, it) => Math.max(m, Legend.contentWidth(it, symbolPadding, fontSize, fontFamily)),
+      (m, it) => Math.max(m, Legend.contentWidth(it, symbolPadding, fontSize, fontFamily, options)),
       0,
     );
     const inner = height - legendPadding(options) * 2;
@@ -275,6 +289,23 @@ export class Legend {
       'dominant-baseline': itemStyle['dominant-baseline'] ?? 'middle',
     }, item);
     label.style.userSelect = 'none';
+    const note = Legend.note(it, this.cfg.options);
+    if (note) {
+      const { fontSize, fontFamily } = Legend.metrics(this.cfg.options);
+      const nx = x + SWATCH + symbolPadding + measureLabelWidth(it.label, fontSize, fontFamily) + NOTE_GAP;
+      const el = renderer.text(note.shown, nx, centerY, {
+        ...FONTS.legend,
+        ...itemStyle,
+        'font-size': `${fontSize - 1}px`,
+        'font-weight': 'normal',
+        fill: it.visible ? visibleFill : THEME.legend.hiddenColor,
+        'fill-opacity': '0.72',
+        'dominant-baseline': itemStyle['dominant-baseline'] ?? 'middle',
+      }, item);
+      el.classList.add('facet-legend-note');
+      el.style.userSelect = 'none';
+      if (note.shown !== note.full) renderer.create('title', {}, el).textContent = note.full;
+    }
   }
 
   /** `label  min [gradient bar] max`. */

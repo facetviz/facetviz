@@ -473,7 +473,7 @@ export interface AxisLabelOptions {
    * in its own colour: e.g. each bar's change, red for a fall and green for
    * a rise. Called with the category and its index; nothing, no line.
    */
-  subLabel?: (category: string, index: number) => { text: string; color?: string } | null | undefined;
+  subLabel?: (category: string, index: number) => SubLabel | null | undefined;
   /**
    * Unrotated labels along the bottom that don't fit their slot break onto
    * a second line at a space (both lines fitting) before being cut short.
@@ -833,6 +833,9 @@ export interface LegendOptions {
   offsetY?: number;
   /** Gap between the colour symbol and its label. Default `6`. */
   symbolPadding?: number;
+  /** A short note after an item's name, smaller and lighter (e.g. what a
+   *  pie slice's value is); long ones are cut, the whole note on hover. */
+  itemNote?: (label: string) => string | null | undefined;
   /** Gap after each item in a horizontal legend. Default `18`. */
   itemGap?: number;
   /** Gap between rows/items. Default `6`. */
@@ -1366,4 +1369,19 @@ export interface ChartOptions {
   theme?: ThemeInput;
   /** Wire series-level events without repeating on every series. */
   seriesEvents?: SeriesEvents;
+}
+
+/** A second line under a category label (`labels.subLabel`). */
+export interface SubLabel {
+  text: string;
+  /** Its colour; the label's own by default. */
+  color?: string;
+  /** Its weight; bold (600) by default. */
+  weight?: string;
+  /** Its font size in px; the label's by default. */
+  size?: number;
+  /** Where the slot is too narrow for it (under 60px), a small dot in its
+   *  place; pointing at either shows the whole text. Otherwise it is cut
+   *  short with "…", the whole text on hover. */
+  dotWhenCrowded?: boolean;
 }

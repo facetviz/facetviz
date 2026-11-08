@@ -147,6 +147,10 @@ export class Axis {
 
   /** Width crowded category labels are truncated to this render, if any. */
   private fitWidth?: number;
+  /** A category's slot this render: its width along the bottom, its
+   * height up the side (labels.subLabel fits to it). */
+  private slotWidth?: number;
+  private slotHeight?: number;
 
   private get horizontal(): boolean {
     return this.cfg.position === 'bottom' || this.cfg.position === 'top';
@@ -198,6 +202,15 @@ export class Axis {
     // only the label text skips. Left alone when the caller already rotated
     // labels to make room.
     this.fitWidth = undefined;
+    this.slotWidth = undefined;
+    this.slotHeight = undefined;
+    if (isCategory) {
+      const spacing = Math.abs((scale as CategoryScale).fullStep());
+      if (spacing > 0) {
+        if (this.horizontal) this.slotWidth = spacing - 6;
+        else this.slotHeight = spacing;
+      }
+    }
     let labelStep = Math.max(1, options.labels?.step ?? 1);
     let labelRotation = options.labels?.rotation ?? 0;
     if (isCategory && labelsEnabled && this.horizontal) {
@@ -779,20 +792,67 @@ export class Axis {
       el.classList.add('facet-axis-label');
       el.setAttribute('data-fv-path', category);
     }
-    // A line of its own under the label (labels.subLabel), in its colour.
-    const sub = category !== undefined && position === 'bottom' && !rotation ? options.labels?.subLabel?.(category, index ?? 0) : undefined;
+    // A line of its own under the label (labels.subLabel), in its colour:
+    // along the bottom, or (bars) under the label up the side, the label
+    // moved up half a line to make room.
+    const side = position === 'bottom' || position === 'left';
+    const sub = category !== undefined && side && !rotation ? options.labels?.subLabel?.(category, index ?? 0) : undefined;
     if (sub?.text) {
       const size = parseFloat(style['font-size'] ?? '') || 12;
-      const fitted = this.fitLabel(sub.text, style) ?? sub.text;
-      const line = renderer.text(fitted, x, y + size * 1.15 * (lines ? 2 : 1), {
-        'text-anchor': anchor,
-        'dominant-baseline': baseline,
+      const subStyle: Record<string, string> = {
         ...style,
-        'font-weight': '600',
+        'font-weight': sub.weight ?? '600',
+        ...(sub.size ? { 'font-size': `${sub.size}px` } : {}),
         ...(sub.color ? { fill: sub.color } : {}),
-      }, g);
-      line.classList.add('facet-axis-label', 'facet-axis-sublabel');
-      line.setAttribute('data-fv-path', category!);
+      };
+      const subSize = sub.size ?? size;
+      const lineH = Math.round(Math.max(size, subSize) * 1.15);
+      let sx = x;
+      let sy = y + size * 1.15 * (lines ? 2 : 1);
+      if (position === 'left') {
+        el.setAttribute('y', String(y - lineH / 2));
+        sy = y + lineH / 2;
+        sx = x;
+      }
+      const tip = (on: SVGElement) => {
+        const t = renderer.create('title', {}, on);
+        t.textContent = `${rawText}\n${sub.text}`;
+      };
+      const slotW = this.fitWidth ?? this.slotWidth;
+      const crowded = sub.dotWhenCrowded && (position === 'bottom' ? slotW !== undefined && slotW < 60 : this.slotHeight !== undefined && this.slotHeight < lineH * 2);
+      if (crowded) {
+        const r = 2.5;
+        const cy = position === 'bottom' ? sy + subSize / 2 : y;
+        const cx = position === 'bottom' ? sx : sx + 6;
+        if (position === 'left') el.setAttribute('y', String(y));
+        const dot = renderer.create('circle', { cx, cy, r, fill: sub.color ?? style.fill ?? '#666' }, g);
+        dot.classList.add('facet-axis-label', 'facet-axis-sublabel', 'facet-axis-sublabel-dot');
+        dot.setAttribute('data-fv-path', category!);
+        tip(dot);
+      } else {
+        const configured = options.labels?.maxWidth;
+        const room = position === 'bottom' ? (configured && slotW ? Math.min(configured, slotW) : configured || slotW) : configured;
+        const full = renderer.measureText(sub.text, subStyle).width;
+        let fitted = sub.text;
+        if (room && full > room) {
+          let lo = 0;
+          let hi = sub.text.length;
+          while (lo < hi) {
+            const mid = Math.ceil((lo + hi) / 2);
+            if (renderer.measureText(`${sub.text.slice(0, mid)}…`, subStyle).width <= room) lo = mid;
+            else hi = mid - 1;
+          }
+          fitted = lo ? `${sub.text.slice(0, lo)}…` : '…';
+        }
+        const line = renderer.text(fitted, sx, sy, {
+          'text-anchor': anchor,
+          'dominant-baseline': baseline,
+          ...subStyle,
+        }, g);
+        line.classList.add('facet-axis-label', 'facet-axis-sublabel');
+        line.setAttribute('data-fv-path', category!);
+        if (fitted !== sub.text) tip(line);
+      }
     }
   }
 

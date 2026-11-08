@@ -1521,7 +1521,17 @@ export class FacetViz {
       ...FONTS.axisLabel,
       ...sanitizeStyle(opts.labels?.style),
     };
-    const measured = widestText(this.renderer, cats.map((category) => label(String(category))), style);
+    let measured = widestText(this.renderer, cats.map((category) => label(String(category))), style);
+    // A line under each label (labels.subLabel): up the side, as wide as it is.
+    const sub = opts.labels?.subLabel;
+    if (sub) {
+      cats.forEach((category, i) => {
+        const s = sub(String(category), i);
+        if (!s?.text) return;
+        const w = this.renderer.measureText(s.text, { ...style, "font-weight": s.weight ?? "600", ...(s.size ? { "font-size": `${s.size}px` } : {}) }).width;
+        measured = Math.max(measured, w);
+      });
+    }
     return opts.labels?.maxWidth
       ? Math.min(measured, opts.labels.maxWidth)
       : measured;

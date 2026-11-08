@@ -9,7 +9,7 @@ function container(width: number, height: number): HTMLElement {
   return el;
 }
 
-const draw = (subLabel?: (c: string, i: number) => { text: string; color?: string } | null) => {
+const draw = (subLabel?: (c: string, i: number) => import('../src/core/options.js').SubLabel | null) => {
   const el = container(600, 300);
   const chart = new FacetViz(el, {
     chart: { animation: false },
@@ -44,5 +44,62 @@ describe('labels.subLabel', () => {
     const withSub = draw(() => ({ text: '+1' }));
     const subBottom = withSub.el.querySelector('.facet-axis-label')!.getAttribute('y');
     expect(Number(subBottom)).toBeLessThan(Number(plainBottom));
+  });
+
+  it('takes its own weight and size, and is cut to its slot with the whole text on hover', () => {
+    const { el } = draw((c) => (c === 'West' ? { text: 'Two new stores opened in March, one more in June, and a third in August', weight: 'normal', size: 10 } : null));
+    const sub = el.querySelector('.facet-axis-sublabel') as SVGTextElement;
+    expect(sub.getAttribute('font-weight')).toBe('normal');
+    expect(sub.getAttribute('font-size')).toBe('10px');
+    expect(sub.firstChild!.textContent!.endsWith('…')).toBe(true);
+    expect(sub.querySelector('title')!.textContent).toContain('one more in June, and a third in August');
+  });
+
+  it('is a dot where the slot is too narrow, when asked', () => {
+    const el = container(300, 300);
+    const cats = Array.from({ length: 12 }, (_, i) => `M${i + 1}`);
+    new FacetViz(el, {
+      chart: { animation: false },
+      xAxis: { categories: cats, labels: { subLabel: (c) => (c === 'M3' ? { text: 'Price rise', dotWhenCrowded: true } : null) } },
+      series: [{ type: 'column', name: 'S', data: cats.map((_, i) => i + 1) }],
+    });
+    const dot = el.querySelector('.facet-axis-sublabel-dot');
+    expect(dot?.tagName.toLowerCase()).toBe('circle');
+    expect(dot!.getAttribute('data-fv-path')).toBe('M3');
+    expect(dot!.querySelector('title')!.textContent).toBe('M3\nPrice rise');
+  });
+
+  it('on a bar chart, sits under the label up the side, and widens the side for it', () => {
+    const bars = (subLabel?: (c: string) => { text: string } | null) => {
+      const el = container(600, 300);
+      new FacetViz(el, {
+        chart: { animation: false, inverted: true },
+        xAxis: { categories: ['West', 'East'], labels: { subLabel } },
+        series: [{ type: 'bar', name: 'S', data: [3, 5] }],
+      });
+      return el;
+    };
+    const el = bars((c) => (c === 'West' ? { text: 'Led by Priya' } : null));
+    const sub = el.querySelector('.facet-axis-sublabel') as SVGTextElement;
+    expect(sub.textContent).toBe('Led by Priya');
+    const label = [...el.querySelectorAll('.facet-axis-label')].find((t) => t.textContent === 'West')!;
+    expect(Number(sub.getAttribute('y'))).toBeGreaterThan(Number(label.getAttribute('y')));
+    expect(sub.getAttribute('x')).toBe(label.getAttribute('x'));
+  });
+});
+
+describe('legend.itemNote', () => {
+  it('writes a short note after an item, cut with the whole note on hover', () => {
+    document.body.innerHTML = '';
+    const el = container(700, 360);
+    new FacetViz(el, {
+      chart: { animation: false },
+      legend: { enabled: true, itemNote: (l) => ({ North: 'Led by Priya', West: 'Two new stores opened in March, one more in June' } as Record<string, string>)[l] },
+      series: [{ type: 'pie', name: 'S', data: [{ name: 'North', y: 3 }, { name: 'West', y: 5 }, { name: 'East', y: 2 }] }],
+    });
+    const notes = [...el.querySelectorAll('.facet-legend-note')] as SVGTextElement[];
+    expect(notes.map((n) => n.firstChild!.textContent)).toEqual(['Led by Priya', 'Two new stores opened in Ma…']);
+    expect(notes[1].querySelector('title')!.textContent).toBe('Two new stores opened in March, one more in June');
+    expect(notes[0].closest('.facet-legend-item')!.getAttribute('data-fv-path')).toBe('North');
   });
 });
