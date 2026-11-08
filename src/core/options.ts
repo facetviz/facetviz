@@ -475,6 +475,16 @@ export interface AxisLabelOptions {
    */
   subLabel?: (category: string, index: number) => SubLabel | null | undefined;
   /**
+   * Category labels' alignment: along the bottom, where a label sits in its
+   * category's slot (centred by default); up the side, in the labels'
+   * column (against the axis, right, by default). Lines under a label
+   * (subLabel) move with it.
+   */
+  align?: 'left' | 'center' | 'right';
+  /** Up the side: a label at the top, middle (default) or bottom of its
+   *  category's slot, its lines with it. */
+  verticalAlign?: 'top' | 'middle' | 'bottom';
+  /**
    * Unrotated labels along the bottom that don't fit their slot break onto
    * a second line at a space (both lines fitting) before being cut short.
    */

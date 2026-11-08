@@ -232,6 +232,35 @@ describe('labels.subLabel replace', () => {
     expect(lines[0].querySelector('title')!.textContent).toContain('four');
   });
 
+  it('labels.align and verticalAlign place a label (and its lines) in its slot', () => {
+    const draw = (inverted: boolean, labels: object) => {
+      document.body.innerHTML = '';
+      const el = container(700, 360);
+      new FacetViz(el, {
+        chart: { animation: false, inverted },
+        xAxis: { categories: ['West', 'East'], labels: { ...labels, subLabel: (c: string) => (c === 'East' ? { text: 'note', ownStyle: true, weight: 'normal' } : null) } },
+        series: [{ type: inverted ? 'bar' : 'column', name: 'S', data: [3, 5] }],
+      });
+      const own = [...el.querySelectorAll('.facet-axis-label:not(.facet-axis-sublabel)')].find((t) => t.textContent === 'East')!;
+      const sub = el.querySelector('.facet-axis-sublabel[data-fv-path="East"]')!;
+      return { x: Number(own.getAttribute('x')), y: Number(own.getAttribute('y')), anchor: own.getAttribute('text-anchor'), subAnchor: sub.getAttribute('text-anchor'), subX: Number(sub.getAttribute('x')) };
+    };
+    const centred = draw(false, {});
+    const left = draw(false, { align: 'left' });
+    expect(left.anchor).toBe('start');
+    expect(left.x).toBeLessThan(centred.x);
+    expect(left.subX).toBe(left.x);
+    const side = draw(true, {});
+    const sideLeft = draw(true, { align: 'left' });
+    expect(side.anchor).toBe('end');
+    expect(sideLeft.anchor).toBe('start');
+    expect(sideLeft.x).toBeLessThan(side.x);
+    const top = draw(true, { verticalAlign: 'top' });
+    const bottom = draw(true, { verticalAlign: 'bottom' });
+    expect(top.y).toBeLessThan(side.y);
+    expect(bottom.y).toBeGreaterThan(side.y);
+  });
+
   it('carries a run\'s own size', async () => {
     const { richText, runsOf } = await import('../src/index.js');
     const s = richText([{ text: 'Big', size: 18 }, { text: ' small' }]);

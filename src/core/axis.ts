@@ -152,6 +152,8 @@ export class Axis {
    * height up the side (labels.subLabel fits to it). */
   private slotWidth?: number;
   private slotHeight?: number;
+  /** Up the side, the labels' column width (labels.align left / center). */
+  private sideWidth?: number;
 
   private get horizontal(): boolean {
     return this.cfg.position === 'bottom' || this.cfg.position === 'top';
@@ -205,6 +207,7 @@ export class Axis {
     this.fitWidth = undefined;
     this.slotWidth = undefined;
     this.slotHeight = undefined;
+    this.sideWidth = undefined;
     if (isCategory) {
       const spacing = Math.abs((scale as CategoryScale).fullStep());
       if (spacing > 0) {
@@ -772,6 +775,27 @@ export class Axis {
         anchor = 'start';
         break;
     }
+    // labels.align: along the bottom, where the label sits in its
+    // category's slot; up the side, in the labels' column.
+    const alignTo = category !== undefined && !rotation ? options.labels?.align : undefined;
+    if (alignTo && alignTo !== 'center' && position === 'bottom') {
+      const half = (this.fitWidth ?? this.slotWidth ?? 0) / 2;
+      x = alignTo === 'left' ? pos - half : pos + half;
+      anchor = alignTo === 'left' ? 'start' : 'end';
+    } else if (alignTo && alignTo !== 'right' && position === 'left') {
+      const w = (this.sideWidth ??= this.labelExtent());
+      x = alignTo === 'left' ? x - w : x - w / 2;
+      anchor = alignTo === 'left' ? 'start' : 'middle';
+    }
+    // labels.verticalAlign, up the side: the label at the top, middle or
+    // bottom of its category's slot (with lines under it, they move along).
+    const place = position === 'left' && category !== undefined ? options.labels?.verticalAlign : undefined;
+    const slotH = this.slotHeight ?? 0;
+    const labelFont = parseFloat(style['font-size'] ?? '') || 12;
+    if (place && place !== 'middle' && slotH) {
+      const h = Math.round(labelFont * 1.2);
+      y = place === 'top' ? pos - slotH / 2 + h / 2 + 2 : pos + slotH / 2 - h / 2 - 2;
+    }
 
     const el = renderer.text(text, x, y, {
       'text-anchor': anchor,
@@ -882,7 +906,7 @@ export class Axis {
         const block = Math.max(0, ...widths);
         const start = anchor === 'middle' ? sx - block / 2 : anchor === 'end' ? sx - block : sx;
         /** A line's alignment in the block: its own (`aligns`), else the label's. */
-        const alignOf = (i: number) => sub.aligns?.[i] ?? sub.align ?? (position === 'left' ? 'right' : 'center');
+        const alignOf = (i: number) => sub.aligns?.[i] ?? sub.align ?? alignTo ?? (position === 'left' ? 'right' : 'center');
         const xOf = (i: number) => (alignOf(i) === 'left' ? start : alignOf(i) === 'right' ? start + block : start + block / 2);
         const anchorOf = (i: number) => (alignOf(i) === 'left' ? 'start' : alignOf(i) === 'right' ? 'end' : 'middle');
         const several = fitted.length > 1;
@@ -895,7 +919,8 @@ export class Axis {
         if (position === 'left') {
           const labelH = replaced ? 0 : Math.round(size * 1.2);
           const total = labelH + heights.reduce((a, h) => a + h, 0);
-          const top = y - total / 2;
+          // The block at the slot's top, middle or bottom (labels.verticalAlign).
+          const top = place === 'top' && slotH ? pos - slotH / 2 + 2 : place === 'bottom' && slotH ? pos + slotH / 2 - total - 2 : pos - total / 2;
           if (!replaced) el.setAttribute('y', String(top + labelH / 2));
           ly = top + labelH + heights[0] / 2;
         }
