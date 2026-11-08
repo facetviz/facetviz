@@ -88,6 +88,46 @@ describe('labels.subLabel', () => {
   });
 });
 
+describe('labels.subLabel lines', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  const lined = (text: string, align?: 'left' | 'center' | 'right') => {
+    const el = container(700, 320);
+    new FacetViz(el, {
+      chart: { animation: false },
+      xAxis: { categories: ['West', 'East'], labels: { subLabel: (c) => (c === 'West' ? { text, weight: 'normal', ...(align ? { align } : {}) } : null) } },
+      series: [{ type: 'column', name: 'S', data: [3, 5] }],
+    });
+    return el;
+  };
+
+  it('draws a line break as a new line under the first, and takes room for both', () => {
+    const one = lined('Led by Priya');
+    const oneBottom = Number(one.querySelector('.facet-axis-label')!.getAttribute('y'));
+    document.body.innerHTML = '';
+    const two = lined('This is a description\noption');
+    const subs = [...two.querySelectorAll('.facet-axis-sublabel')];
+    expect(subs.map((s) => s.textContent)).toEqual(['This is a description', 'option']);
+    expect(Number(subs[1].getAttribute('y'))).toBeGreaterThan(Number(subs[0].getAttribute('y')));
+    // The plot gives up another line for it.
+    expect(Number(two.querySelector('.facet-axis-label')!.getAttribute('y'))).toBeLessThan(oneBottom);
+  });
+
+  it('lines its lines up as align says', () => {
+    const left = lined('This is a description\noption', 'left');
+    const [a, b] = [...left.querySelectorAll('.facet-axis-sublabel')];
+    expect(a.getAttribute('text-anchor')).toBe('start');
+    expect(a.getAttribute('x')).toBe(b.getAttribute('x'));
+    document.body.innerHTML = '';
+    const centred = lined('This is a description\noption');
+    const [c, d] = [...centred.querySelectorAll('.facet-axis-sublabel')];
+    expect(c.getAttribute('text-anchor')).toBe('middle');
+    expect(c.getAttribute('x')).toBe(d.getAttribute('x'));
+  });
+});
+
 describe('legend.itemNote', () => {
   it('writes a short note after an item, cut with the whole note on hover', () => {
     document.body.innerHTML = '';

@@ -30,7 +30,8 @@ import type {
   LabelContext,
 } from "./options.js";
 import { Renderer } from "./renderer.js";
-import { Axis, Rect, minorGridPositions, SUBTITLE_LINE, widestText } from "./axis.js";
+import { Axis, Rect, minorGridPositions, SUBTITLE_LINE, subLabelHeight, widestText } from "./axis.js";
+import { richLines } from "./rich-text.js";
 import { Tooltip } from "./tooltip.js";
 import {
   Legend,
@@ -1528,8 +1529,10 @@ export class FacetViz {
       cats.forEach((category, i) => {
         const s = sub(String(category), i);
         if (!s?.text) return;
-        const w = this.renderer.measureText(s.text, { ...style, "font-weight": s.weight ?? "600", ...(s.size ? { "font-size": `${s.size}px` } : {}) }).width;
-        measured = Math.max(measured, w);
+        for (const line of richLines(s.text)) {
+          const w = this.renderer.measureText(line, { ...style, "font-weight": s.weight ?? "600", ...(s.size ? { "font-size": `${s.size}px` } : {}) }).width;
+          measured = Math.max(measured, w);
+        }
       });
     }
     return opts.labels?.maxWidth
@@ -1673,7 +1676,7 @@ export class FacetViz {
     // and another when names may wrap onto a second line above it.
     const fontPx = parseFloat({ ...FONTS.axisLabel, ...sanitizeStyle(opts.labels?.style) }["font-size"] ?? "11") || 11;
     const subExtra = side === "bottom" && !rot && opts.labels?.subLabel
-      ? Math.round(fontPx * 1.15) * (opts.labels.wrap ? 2 : 1)
+      ? subLabelHeight(opts, fontPx) + (opts.labels.wrap ? Math.round(fontPx * 1.15) : 0)
       : 0;
     return (
       base +
@@ -2648,7 +2651,7 @@ export class FacetViz {
     })();
     // And for a line under each label (labels.subLabel).
     const subRoom = !inverted && xOpts.labels?.subLabel && categories?.length
-      ? Math.round((parseFloat({ ...FONTS.axisLabel, ...sanitizeStyle(xOpts.labels?.style) }["font-size"] ?? "11") || 11) * 1.15)
+      ? subLabelHeight(xOpts, parseFloat({ ...FONTS.axisLabel, ...sanitizeStyle(xOpts.labels?.style) }["font-size"] ?? "11") || 11, categories)
       : 0;
     const bottomBand = bottomOpts.size ?? LAYOUT.defaultBottomAxisHeight + axisLabelOffset(bottomOpts) + wrapRoom + subRoom;
     const bottomTitle = bottomOpts.title?.text && bottomOpts.title.enabled !== false ? bottomOpts.title : undefined;

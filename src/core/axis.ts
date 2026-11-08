@@ -1,6 +1,6 @@
 /** Renders a single axis (line, grid, ticks, labels, title) from a scale. */
 
-import { plainText, richSlice } from './rich-text.js';
+import { plainText, richLines, richSlice } from './rich-text.js';
 import type { Renderer } from './renderer.js';
 import type { Scale } from './scale.js';
 import type { AxisOptions, PlotBandOptions } from './options.js';
@@ -793,9 +793,10 @@ export class Axis {
       el.classList.add('facet-axis-label');
       el.setAttribute('data-fv-path', category);
     }
-    // A line of its own under the label (labels.subLabel), in its colour:
-    // along the bottom, or (bars) under the label up the side, the label
-    // moved up half a line to make room.
+    // Lines of their own under the label (labels.subLabel), in their
+    // colour: along the bottom, or (bars) under the label up the side, the
+    // label moved up to make room. Line breaks in the text start new lines,
+    // aligned with each other as `align` says.
     const side = position === 'bottom' || position === 'left';
     const sub = category !== undefined && side && !rotation ? options.labels?.subLabel?.(category, index ?? 0) : undefined;
     if (sub?.text) {
@@ -807,12 +808,17 @@ export class Axis {
         ...(sub.color ? { fill: sub.color } : {}),
       };
       const subSize = sub.size ?? size;
+      const subH = subLineHeight(subSize);
+      const subLines = richLines(sub.text).slice(0, MAX_SUB_LINES);
+      const n = subLines.length;
       const lineH = Math.round(Math.max(size, subSize) * 1.15);
       let sx = x;
       let sy = y + size * 1.15 * (lines ? 2 : 1);
       if (position === 'left') {
-        el.setAttribute('y', String(y - lineH / 2));
-        sy = y + lineH / 2;
+        // The label and its lines, centred on the tick together.
+        const top = y - (n * subH) / 2;
+        el.setAttribute('y', String(top));
+        sy = top + subH;
         sx = x;
       }
       const tip = (on: SVGElement) => {
@@ -820,7 +826,7 @@ export class Axis {
         t.textContent = `${rawText}\n${plainText(sub.text)}`;
       };
       const slotW = this.fitWidth ?? this.slotWidth;
-      const crowded = sub.dotWhenCrowded && (position === 'bottom' ? slotW !== undefined && slotW < 60 : this.slotHeight !== undefined && this.slotHeight < lineH * 2);
+      const crowded = sub.dotWhenCrowded && (position === 'bottom' ? slotW !== undefined && slotW < 60 : this.slotHeight !== undefined && this.slotHeight < lineH * (n + 1));
       if (crowded) {
         const r = 2.5;
         const cy = position === 'bottom' ? sy + subSize / 2 : y;
@@ -833,27 +839,37 @@ export class Axis {
       } else {
         const configured = options.labels?.maxWidth;
         const room = position === 'bottom' ? (configured && slotW ? Math.min(configured, slotW) : configured || slotW) : configured;
-        const full = renderer.measureText(sub.text, subStyle).width;
-        let fitted = sub.text;
-        if (room && full > room) {
-          // Cut by its words, runs kept (rich-text.ts).
+        /** A line cut by its words to the room, runs kept (rich-text.ts). */
+        const fit = (text: string) => {
+          if (!room || renderer.measureText(text, subStyle).width <= room) return text;
           let lo = 0;
-          let hi = plainText(sub.text).length;
+          let hi = plainText(text).length;
           while (lo < hi) {
             const mid = Math.ceil((lo + hi) / 2);
-            if (renderer.measureText(richSlice(sub.text, mid), subStyle).width <= room) lo = mid;
+            if (renderer.measureText(richSlice(text, mid), subStyle).width <= room) lo = mid;
             else hi = mid - 1;
           }
-          fitted = lo ? richSlice(sub.text, lo) : '…';
-        }
-        const line = renderer.text(fitted, sx, sy, {
-          'text-anchor': anchor,
-          'dominant-baseline': baseline,
-          ...subStyle,
-        }, g);
-        line.classList.add('facet-axis-label', 'facet-axis-sublabel');
-        line.setAttribute('data-fv-path', category!);
-        if (fitted !== sub.text) tip(line);
+          return lo ? richSlice(text, lo) : '…';
+        };
+        const fitted = subLines.map(fit);
+        const cut = fitted.some((t, i) => t !== subLines[i]) || richLines(sub.text).length > n;
+        // Lines aligned with each other: their block sits where one line would.
+        const widths = fitted.map((t) => renderer.measureText(t, subStyle).width);
+        const block = Math.max(0, ...widths);
+        const align = sub.align ?? (position === 'left' ? 'right' : 'center');
+        const start = anchor === 'middle' ? sx - block / 2 : anchor === 'end' ? sx - block : sx;
+        const lx = align === 'left' ? start : align === 'right' ? start + block : start + block / 2;
+        const la = align === 'left' ? 'start' : align === 'right' ? 'end' : 'middle';
+        fitted.forEach((t, i) => {
+          const line = renderer.text(t, n > 1 ? lx : sx, sy + i * subH, {
+            'text-anchor': n > 1 ? la : anchor,
+            'dominant-baseline': baseline,
+            ...subStyle,
+          }, g);
+          line.classList.add('facet-axis-label', 'facet-axis-sublabel');
+          line.setAttribute('data-fv-path', category!);
+          if (cut) tip(line);
+        });
       }
     }
   }
@@ -957,8 +973,8 @@ export class Axis {
     if (this.horizontal) {
       // Rotated labels take vertical room proportional to their width.
       if (rot) return Math.abs(Math.sin((rot * Math.PI) / 180)) * maxW + fontPx;
-      // A line under each label (labels.subLabel) takes another line's room.
-      const sub = options.labels?.subLabel && this.cfg.position === 'bottom' ? Math.round(fontPx * 1.15) : 0;
+      // Lines under each label (labels.subLabel) take their room.
+      const sub = this.cfg.position === 'bottom' ? subLabelHeight(options, fontPx, scale.ticks()) : 0;
       return fontPx + 2 + sub;
     }
     return maxW;
@@ -972,4 +988,30 @@ export function labelShown(i: number, step: number, n: number, keepLast: boolean
   if (keepLast && i === last) return true;
   if (i % step !== 0) return false;
   return !(keepLast && step > 1 && last % step !== 0 && last - i < step);
+}
+
+/** The most lines a sub label (labels.subLabel) draws. */
+export const MAX_SUB_LINES = 4;
+
+/** A sub label line's height at its font size. */
+export const subLineHeight = (px: number): number => Math.round(px * 1.25);
+
+/** The room lines under bottom labels (labels.subLabel) take: the most any
+ * category has, at their size; none when no category has one. */
+export function subLabelHeight(opts: AxisOptions, fontPx: number, categories?: readonly unknown[]): number {
+  const fn = opts.labels?.subLabel;
+  if (!fn) return 0;
+  const cats = categories ?? (opts as { categories?: readonly unknown[] }).categories;
+  // Categories not known yet: one line, as before.
+  if (!cats?.length) return subLineHeight(fontPx);
+  let most = 0;
+  let px = 0;
+  cats.forEach((c, i) => {
+    const s = fn(String(c), i);
+    if (!s?.text) return;
+    most = Math.max(most, Math.min(MAX_SUB_LINES, richLines(s.text).length));
+    px = Math.max(px, s.size ?? fontPx);
+  });
+  // The first line also clears the label's own descent.
+  return most ? Math.round(fontPx * 1.15) + (most - 1) * subLineHeight(px || fontPx) : 0;
 }

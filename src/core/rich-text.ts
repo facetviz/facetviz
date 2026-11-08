@@ -104,3 +104,17 @@ export function runAttrs(r: TextRun): Record<string, string> {
     ...(r.opacity != null && r.opacity < 1 ? { 'fill-opacity': String(r.opacity) } : {}),
   };
 }
+
+/** A string's lines, at its line breaks, each keeping its runs' style. */
+export function richLines(s: string): string[] {
+  if (!s.includes('\n')) return [s];
+  if (!isRich(s)) return s.split(/\r?\n/);
+  const lines: TextRun[][] = [[]];
+  for (const run of runsOf(s)) {
+    run.text.split(/\r?\n/).forEach((piece, i) => {
+      if (i > 0) lines.push([]);
+      if (piece) lines[lines.length - 1].push({ ...run, text: piece });
+    });
+  }
+  return lines.map((l) => richText(l));
+}

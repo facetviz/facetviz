@@ -1380,6 +1380,9 @@ export interface SubLabel {
   weight?: string;
   /** Its font size in px; the label's by default. */
   size?: number;
+  /** With line breaks in `text`, how its lines line up with each other:
+   *  centred under a bottom label by default, right up the side. */
+  align?: 'left' | 'center' | 'right';
   /** Where the slot is too narrow for it (under 60px), a small dot in its
    *  place; pointing at either shows the whole text. Otherwise it is cut
    *  short with "…", the whole text on hover. */
