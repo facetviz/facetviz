@@ -1,6 +1,6 @@
 /** Renders a single axis (line, grid, ticks, labels, title) from a scale. */
 
-import { plainText, richLines, richSlice } from './rich-text.js';
+import { plainText, richLines, richSlice, runsOf } from './rich-text.js';
 import type { Renderer } from './renderer.js';
 import type { Scale } from './scale.js';
 import type { AxisOptions, PlotBandOptions } from './options.js';
@@ -863,8 +863,12 @@ export class Axis {
         const start = anchor === 'middle' ? sx - block / 2 : anchor === 'end' ? sx - block : sx;
         const lx = align === 'left' ? start : align === 'right' ? start + block : start + block / 2;
         const la = align === 'left' ? 'start' : align === 'right' ? 'end' : 'middle';
+        // Each line as tall as its biggest text (a run's own size).
+        const heights = fitted.map((t) => subLineHeight(Math.max(subSize, ...runsOf(t).map((r) => r.size ?? 0))));
+        let ly = sy;
         fitted.forEach((t, i) => {
-          const line = renderer.text(t, n > 1 ? lx : sx, sy + i * subH, {
+          if (i > 0) ly += heights[i - 1];
+          const line = renderer.text(t, n > 1 ? lx : sx, ly, {
             'text-anchor': n > 1 ? la : anchor,
             'dominant-baseline': baseline,
             ...subStyle,
@@ -1007,18 +1011,16 @@ export function subLabelHeight(opts: AxisOptions, fontPx: number, categories?: r
   const cats = categories ?? (opts as { categories?: readonly unknown[] }).categories;
   // Categories not known yet: one line, as before.
   if (!cats?.length) return subLineHeight(fontPx);
-  let most = 0;
-  let px = 0;
-  let replaces = false;
+  // Each category's lines, each as tall as its biggest text; a label
+  // replaced by its lines gives its own line to the first.
+  let room = 0;
   cats.forEach((c, i) => {
     const s = fn(String(c), i);
     if (!s?.text) return;
-    replaces ||= !!s.replace;
-    most = Math.max(most, Math.min(MAX_SUB_LINES, richLines(s.text).length) - (s.replace ? 1 : 0));
-    px = Math.max(px, s.size ?? fontPx);
+    const base = s.size ?? fontPx;
+    const lines = richLines(s.text).slice(0, MAX_SUB_LINES);
+    const total = lines.reduce((sum, l) => sum + subLineHeight(Math.max(base, ...runsOf(l).map((r) => r.size ?? 0))), 0);
+    room = Math.max(room, s.replace ? total - Math.round(fontPx * 1.15) : total);
   });
-  // A label replaced by its lines: the first takes the label's own line.
-  if (replaces && most <= 0) return Math.max(0, Math.round((px - fontPx) * 1.15));
-  // The first line also clears the label's own descent.
-  return most > 0 ? Math.round(fontPx * 1.15) + (most - 1) * subLineHeight(px || fontPx) : 0;
+  return Math.max(0, Math.round(room));
 }

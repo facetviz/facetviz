@@ -150,6 +150,22 @@ describe('labels.subLabel replace', () => {
     expect(lines[0].getAttribute('font-weight')).not.toBe('600');
   });
 
+  it('makes a line with bigger text taller', async () => {
+    const { richText } = await import('../src/index.js');
+    const draw = (big: number) => {
+      document.body.innerHTML = '';
+      const el = container(700, 320);
+      new FacetViz(el, {
+        chart: { animation: false },
+        xAxis: { categories: ['West'], labels: { subLabel: () => ({ text: richText([{ text: 'West\n' }, { text: 'Big', size: big }, { text: '\nlast' }]), replace: true }) } },
+        series: [{ type: 'column', name: 'S', data: [3] }],
+      });
+      const ys = [...el.querySelectorAll('.facet-axis-sublabel')].map((l) => Number(l.getAttribute('y')));
+      return ys[2] - ys[1];
+    };
+    expect(draw(24)).toBeGreaterThan(draw(10));
+  });
+
   it('carries a run\'s own size', async () => {
     const { richText, runsOf } = await import('../src/index.js');
     const s = richText([{ text: 'Big', size: 18 }, { text: ' small' }]);
