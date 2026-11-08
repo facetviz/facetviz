@@ -1003,11 +1003,23 @@ export class Axis {
     const { scale, options } = this.cfg;
     const labelStyle = sanitizeStyle(options.labels?.style);
     const fontPx = parseFloat(labelStyle['font-size'] ?? FONTS.axisLabel['font-size'] ?? '11') || 11;
-    const widest = widestText(
+    let widest = widestText(
       this.cfg.renderer,
       scale.ticks().map((t) => this.labelText(scale, t)),
       { ...FONTS.axisLabel, ...labelStyle },
     );
+    // Up the side, lines beside the labels (labels.subLabel) are as wide as
+    // they are: the axis title keeps clear of them too.
+    const subFn = options.labels?.subLabel;
+    if (!this.horizontal && subFn) {
+      scale.ticks().forEach((t, i) => {
+        const s = subFn(String(t), i);
+        if (!s?.text) return;
+        const base = s.ownStyle ? { ...FONTS.axisLabel } : { ...FONTS.axisLabel, ...labelStyle };
+        const st = { ...base, 'font-weight': s.weight ?? '600', ...(s.size ? { 'font-size': `${s.size}px` } : {}) };
+        for (const line of richLines(s.text)) widest = Math.max(widest, this.cfg.renderer.measureText(line, st).width);
+      });
+    }
     const maxW = options.labels?.maxWidth ? Math.min(widest, options.labels.maxWidth) : widest;
     const rot = options.labels?.rotation ?? 0;
     if (this.horizontal) {

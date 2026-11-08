@@ -1530,7 +1530,8 @@ export class FacetViz {
         const s = sub(String(category), i);
         if (!s?.text) return;
         for (const line of richLines(s.text)) {
-          const w = this.renderer.measureText(line, { ...style, "font-weight": s.weight ?? "600", ...(s.size ? { "font-size": `${s.size}px` } : {}) }).width;
+          const base = s.ownStyle ? { ...FONTS.axisLabel } : style;
+          const w = this.renderer.measureText(line, { ...base, "font-weight": s.weight ?? "600", ...(s.size ? { "font-size": `${s.size}px` } : {}) }).width;
           measured = Math.max(measured, w);
         }
       });
