@@ -203,6 +203,21 @@ describe('labels.subLabel replace', () => {
     expect(sub.getAttribute('font-style')).not.toBe('italic');
   });
 
+  it('up the side, a big label and its lines don\'t overlap', () => {
+    const el = container(700, 360);
+    new FacetViz(el, {
+      chart: { animation: false, inverted: true },
+      xAxis: { categories: ['West', 'East'], labels: { style: { fontSize: '40px' }, subLabel: (c) => (c === 'East' ? { text: 'This is a description\noption', size: 20, ownStyle: true, weight: 'normal' } : null) } },
+      series: [{ type: 'bar', name: 'S', data: [3, 5] }],
+    });
+    const own = [...el.querySelectorAll('.facet-axis-label:not(.facet-axis-sublabel)')].find((t) => t.textContent === 'East')!;
+    const [a, b] = [...el.querySelectorAll('.facet-axis-sublabel[data-fv-path="East"]')];
+    const ly = Number(own.getAttribute('y'));
+    // Centres at least half of each one's height apart: label 40px, lines 20px.
+    expect(Number(a.getAttribute('y')) - ly).toBeGreaterThanOrEqual(24 + 12);
+    expect(Number(b.getAttribute('y')) - Number(a.getAttribute('y'))).toBeGreaterThanOrEqual(24);
+  });
+
   it('carries a run\'s own size', async () => {
     const { richText, runsOf } = await import('../src/index.js');
     const s = richText([{ text: 'Big', size: 18 }, { text: ' small' }]);

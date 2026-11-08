@@ -874,9 +874,19 @@ export class Axis {
         const several = fitted.length > 1;
         // Each line as tall as its biggest text (a run's own size).
         const heights = fitted.map((t) => subLineHeight(Math.max(subSize, ...runsOf(t).map((r) => r.size ?? 0))));
+        // Up the side: the label and its lines stacked by their real heights
+        // (the label's own size, each line's biggest text), centred on the
+        // tick together, so a big label and its lines don't overlap.
         let ly = sy;
+        if (position === 'left') {
+          const labelH = replaced ? 0 : Math.round(size * 1.2);
+          const total = labelH + heights.reduce((a, h) => a + h, 0);
+          const top = y - total / 2;
+          if (!replaced) el.setAttribute('y', String(top + labelH / 2));
+          ly = top + labelH + heights[0] / 2;
+        }
         fitted.forEach((t, i) => {
-          if (i > 0) ly += heights[i - 1];
+          if (i > 0) ly += position === 'left' ? (heights[i - 1] + heights[i]) / 2 : heights[i - 1];
           const line = renderer.text(t, several ? xOf(i) : sx, ly, {
             'text-anchor': several ? anchorOf(i) : anchor,
             'dominant-baseline': baseline,
