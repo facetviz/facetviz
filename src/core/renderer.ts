@@ -7,6 +7,8 @@
  * output, etc.) only this module would need to be rewritten.
  */
 
+import { isRich, runAttrs, runsOf } from './rich-text.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 export type Attrs = Record<string, string | number | undefined | null>;
@@ -66,7 +68,13 @@ export class Renderer {
     parent?: SVGElement,
   ): SVGTextElement {
     const el = this.create('text', { x, y, ...attrs }, parent ?? this.root);
-    el.textContent = content;
+    // Text in pieces (rich-text.ts): a <tspan> each, in its own style.
+    if (isRich(content)) {
+      for (const run of runsOf(content)) {
+        const span = this.create('tspan', runAttrs(run), el);
+        span.textContent = run.text;
+      }
+    } else el.textContent = content;
     return el;
   }
 
@@ -78,6 +86,16 @@ export class Renderer {
     // Each measurement forces a layout, so one text in one style is measured
     // once per render (an axis with thousands of categories asks again and
     // again). `clear` forgets them, as a new render may change the fonts.
+    // Text in pieces: each run measured in its own style, added up.
+    if (isRich(content)) {
+      return runsOf(content).reduce(
+        (acc, run) => {
+          const m = this.measureText(run.text, { ...attrs, ...runAttrs(run) });
+          return { width: acc.width + m.width, height: Math.max(acc.height, m.height) };
+        },
+        { width: 0, height: 0 },
+      );
+    }
     const key = `${content}\u0000${JSON.stringify(attrs)}`;
     const known = this.measured.get(key);
     if (known) return known;

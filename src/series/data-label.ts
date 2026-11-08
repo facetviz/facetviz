@@ -4,6 +4,7 @@
  * font, rotation, optional background chip).
  */
 
+import { plainText } from '../core/rich-text.js';
 import type { Renderer } from '../core/renderer.js';
 import type { DataLabelOptions, LabelContext } from '../core/options.js';
 import type { Point } from '../core/point.js';
@@ -218,7 +219,7 @@ export function drawDataLabel(
   const boxes = labelBoxes.get(renderer);
   if (boxes && !dl.allowOverlap && !dl.rotation) {
     const size = renderer.measureText(text, attrs as Record<string, string>);
-    const w = Math.max(size.width, dl.backgroundColor ? text.length * 6.5 + 8 : 0);
+    const w = Math.max(size.width, dl.backgroundColor ? plainText(text).length * 6.5 + 8 : 0);
     const h = Math.max(size.height || parseFloat(String(attrs['font-size'])) || 11, 11);
     const x = anchor === 'start' ? place.x : anchor === 'end' ? place.x - w : place.x - w / 2;
     const y0 = place.verticalAlign === 'middle' ? place.y - h / 2 : place.verticalAlign === 'hanging' ? place.y : place.y - h * 0.8;
@@ -233,7 +234,7 @@ export function drawDataLabel(
 
   if (dl.backgroundColor) {
     // Approximate chip sized from the text length.
-    const w = text.length * 6.5 + 8;
+    const w = plainText(text).length * 6.5 + 8;
     const anchorX = anchor === 'start' ? place.x - 4 : anchor === 'end' ? place.x - w + 4 : place.x - w / 2;
     const chipY = place.verticalAlign === 'middle' ? place.y - 7.5 : place.verticalAlign === 'hanging' ? place.y - 2 : place.y - 11;
     renderer.create('rect', {

@@ -7,6 +7,7 @@
  *   - `vertical`   — a stacked column of items (left or right side).
  */
 
+import { plainText, richSlice } from './rich-text.js';
 import type { Renderer } from './renderer.js';
 import type { LegendOptions } from './options.js';
 import { FONTS } from './defaults.js';
@@ -143,7 +144,7 @@ export class Legend {
     if (it.heading || it.scale || !options.itemNote) return null;
     const full = options.itemNote(it.label)?.trim();
     if (!full) return null;
-    return { full, shown: full.length > NOTE_CHARS ? `${full.slice(0, NOTE_CHARS - 1).trimEnd()}…` : full };
+    return { full: plainText(full), shown: plainText(full).length > NOTE_CHARS ? richSlice(full, NOTE_CHARS - 1) : full };
   }
 
   /** Width of an item without the gap after it. */
@@ -157,7 +158,7 @@ export class Legend {
     const text = (t: string) => measureLabelWidth(t, fontSize, fontFamily);
     if (it.heading) return text(it.label);
     const note = options ? Legend.note(it, options) : null;
-    if (!it.scale) return SWATCH + symbolPadding + text(it.label) + (note ? NOTE_GAP + measureLabelWidth(note.shown, fontSize - 1, fontFamily) : 0);
+    if (!it.scale) return SWATCH + symbolPadding + text(it.label) + (note ? NOTE_GAP + measureLabelWidth(plainText(note.shown), fontSize - 1, fontFamily) : 0);
     return (it.label ? text(it.label) + symbolPadding * 2 : 0) +
       text(it.scale.min) + symbolPadding + SCALE_BAR_WIDTH + symbolPadding + text(it.scale.max);
   }
@@ -304,7 +305,7 @@ export class Legend {
       }, item);
       el.classList.add('facet-legend-note');
       el.style.userSelect = 'none';
-      if (note.shown !== note.full) renderer.create('title', {}, el).textContent = note.full;
+      if (plainText(note.shown) !== note.full) renderer.create('title', {}, el).textContent = note.full;
     }
   }
 

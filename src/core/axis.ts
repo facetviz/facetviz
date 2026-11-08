@@ -1,5 +1,6 @@
 /** Renders a single axis (line, grid, ticks, labels, title) from a scale. */
 
+import { plainText, richSlice } from './rich-text.js';
 import type { Renderer } from './renderer.js';
 import type { Scale } from './scale.js';
 import type { AxisOptions, PlotBandOptions } from './options.js';
@@ -816,7 +817,7 @@ export class Axis {
       }
       const tip = (on: SVGElement) => {
         const t = renderer.create('title', {}, on);
-        t.textContent = `${rawText}\n${sub.text}`;
+        t.textContent = `${rawText}\n${plainText(sub.text)}`;
       };
       const slotW = this.fitWidth ?? this.slotWidth;
       const crowded = sub.dotWhenCrowded && (position === 'bottom' ? slotW !== undefined && slotW < 60 : this.slotHeight !== undefined && this.slotHeight < lineH * 2);
@@ -835,14 +836,15 @@ export class Axis {
         const full = renderer.measureText(sub.text, subStyle).width;
         let fitted = sub.text;
         if (room && full > room) {
+          // Cut by its words, runs kept (rich-text.ts).
           let lo = 0;
-          let hi = sub.text.length;
+          let hi = plainText(sub.text).length;
           while (lo < hi) {
             const mid = Math.ceil((lo + hi) / 2);
-            if (renderer.measureText(`${sub.text.slice(0, mid)}…`, subStyle).width <= room) lo = mid;
+            if (renderer.measureText(richSlice(sub.text, mid), subStyle).width <= room) lo = mid;
             else hi = mid - 1;
           }
-          fitted = lo ? `${sub.text.slice(0, lo)}…` : '…';
+          fitted = lo ? richSlice(sub.text, lo) : '…';
         }
         const line = renderer.text(fitted, sx, sy, {
           'text-anchor': anchor,

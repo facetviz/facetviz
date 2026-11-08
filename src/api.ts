@@ -149,6 +149,8 @@ export type {
 } from "./core/options.js";
 
 export { resolveTheme, registerTheme, LIGHT_THEME } from "./core/theme.js";
+export { richText, runsOf, plainText, richSlice, isRich } from "./core/rich-text.js";
+export type { TextRun } from "./core/rich-text.js";
 export type { Theme, ThemeInput } from "./core/theme.js";
 export type { LegendItem } from "./core/legend.js";
 
