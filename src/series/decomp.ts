@@ -8,6 +8,7 @@
  * Self-contained (non-cartesian).
  */
 
+import { maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { FONTS } from '../core/defaults.js';
 import { scaledFontPx } from '../core/theme.js';
@@ -19,6 +20,8 @@ export interface DecompPointOptions {
   level?: number;
   /** The node whose parts the next column shows. */
   opened?: boolean;
+  /** A "more" node (the rest of a level); kept on screen, as the opened one is. */
+  more?: boolean;
   /** Its value as shown; the number itself when unset. */
   valueText?: string;
 }
@@ -88,7 +91,7 @@ export class DecompSeries extends BaseSeries {
         nodes = all.filter((p) => keep.has(p));
       }
       const hidden = all.length - nodes.length;
-      const max = Math.max(...nodes.map((p) => Math.abs(p.y ?? 0)), 0);
+      const max = Math.max(maxOf(nodes.map((p) => Math.abs(p.y ?? 0))), 0);
       // A column shorter than the one before sits level with its opened node.
       const prev = placed[ci - 1];
       const opened = prev?.find((n) => n.p.options.opened);

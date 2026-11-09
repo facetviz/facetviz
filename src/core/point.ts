@@ -42,6 +42,23 @@ export function normalizePoints(
   return data.map((raw, index) => normalizePoint(raw, index, categories));
 }
 
+/**
+ * A point's field named by a chart option (an axis's `dimension`, a pie's
+ * `dimensions`, a series filter): your own data in `custom` first, then a
+ * field written on the point itself (as JavaScript callers may).
+ */
+export function pointField(opts: PointOptions, name: string): unknown {
+  const own = opts.custom?.[name];
+  return own !== undefined ? own : (opts as Record<string, unknown>)[name];
+}
+
+/** NaN and ±Infinity are gaps, as null is: a value that isn't a finite
+ * number can't be placed, stacked or added into a total. Non-numbers (a
+ * heatmap's row name, a category) pass through. */
+function finite<T>(v: T): T | undefined {
+  return typeof v === 'number' && !Number.isFinite(v) ? undefined : v;
+}
+
 function normalizePoint(
   raw: PointInput,
   index: number,
@@ -54,12 +71,15 @@ function normalizePoint(
   }
 
   if (typeof raw === 'number') {
-    return { x: catX, index, y: raw, options: { y: raw } };
+    const y = finite(raw);
+    return { x: catX, index, y, options: y === undefined ? {} : { y } };
   }
 
   if (Array.isArray(raw)) {
-    const [x, a, b] = raw;
-    if (b !== undefined) {
+    const [x, rawA, rawB] = raw;
+    const a = finite(rawA);
+    const b = finite(rawB);
+    if (rawB !== undefined) {
       // [x, low, high]
       return {
         x,
@@ -82,9 +102,9 @@ function normalizePoint(
     index,
     // A null value is a gap, as a bare null is (stacking and lines test for
     // undefined).
-    y: opts.y ?? undefined,
-    low: opts.low,
-    high: opts.high,
+    y: finite(opts.y ?? undefined),
+    low: finite(opts.low),
+    high: finite(opts.high),
     name: opts.name,
     color: opts.color,
     options: opts,

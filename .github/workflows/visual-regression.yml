@@ -41,7 +41,8 @@ jobs:
       - run: npm install
       - run: npx playwright install --with-deps chromium
       - run: npm run test:performance:typecheck
-      - run: npm run test:bundle-size
+      # Bundle size has its own job (ci.yml): a size over budget no longer
+      # stops the performance tests from running.
       - run: npm run test:performance
       - uses: actions/upload-artifact@v4
         if: always()

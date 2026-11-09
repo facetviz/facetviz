@@ -209,6 +209,17 @@ export function scaledFontPx(px: number): string {
   return `${px * FONT_SCALE_STATE.scale}px`;
 }
 
+/** The chart whose theme THEME / FONTS / FONT_SCALE_STATE hold now. */
+let themeOwner: object | undefined;
+
+/** Whether `owner`'s theme is the one in THEME / FONTS now. Several charts
+ * on a page share those tokens, so a chart puts its own back (see
+ * `FacetViz#useTheme`) before it draws outside its own render: on a hover,
+ * a drag, a key press. */
+export function themeAppliedBy(owner: object): boolean {
+  return themeOwner === owner;
+}
+
 /**
  * Apply a resolved theme: update the live THEME and the shared FONTS tokens,
  * scaling every default font size by `fontScale` (1 = author-time size, from
@@ -216,7 +227,8 @@ export function scaledFontPx(px: number): string {
  * {@link FONT_SCALE_STATE} for `sanitizeStyle` to apply to explicit
  * `style.fontSize` overrides when `scaleExplicit` (chart.scaleFonts) is on.
  */
-export function applyTheme(theme: Theme, fontScale = 1, scaleExplicit = false): void {
+export function applyTheme(theme: Theme, fontScale = 1, scaleExplicit = false, owner?: object): void {
+  themeOwner = owner;
   Object.assign(THEME, theme);
   FONT_SCALE_STATE.scale = fontScale;
   FONT_SCALE_STATE.scaleExplicit = scaleExplicit;

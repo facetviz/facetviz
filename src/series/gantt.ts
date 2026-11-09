@@ -8,7 +8,7 @@ import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { paletteColor } from '../core/colors.js';
 import { FONTS } from '../core/defaults.js';
 import { THEME } from '../core/theme.js';
-import { formatDate } from '../core/utils.js';
+import { formatDate, minOf, maxOf } from '../core/utils.js';
 
 /** Gantt's point-level fields — task duration (ms timestamps or plain
  *  numbers). Falls back to the shared `low`/`high` pair when omitted. */
@@ -31,8 +31,8 @@ export class GanttSeries extends BaseSeries {
       .filter((t) => t.end > t.start);
     if (!tasks.length) return;
 
-    const min = Math.min(...tasks.map((t) => t.start));
-    const max = Math.max(...tasks.map((t) => t.end));
+    const min = minOf(tasks.map((t) => t.start));
+    const max = maxOf(tasks.map((t) => t.end));
     const isTime = min > 1e11;
     const labelW = 8 + tasks.reduce((m, t) => Math.max(m, t.name.length), 0) * 6.4;
     const gx = plot.x + labelW, gw = plot.width - labelW - 8;

@@ -4,6 +4,7 @@
  * square-root rule but can be set via `options.bins`.
  */
 
+import { minOf, maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import type { SeriesOptions } from '../core/options.js';
 import type { Point } from '../core/point.js';
@@ -41,14 +42,14 @@ export class HistogramSeries extends BaseSeries {
 
   override positiveValueExtent(): [number, number] | undefined {
     const counts = this.bins.map((b) => b.count).filter((c) => c > 0);
-    return counts.length ? [Math.min(...counts), Math.max(...counts)] : undefined;
+    return counts.length ? [minOf(counts), maxOf(counts)] : undefined;
   }
 
   private computeBins(): Bin[] {
-    const values = (this.options.data as unknown[]).filter((v): v is number => typeof v === 'number');
+    const values = (this.options.data as unknown[]).filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
     if (!values.length) return [];
-    const min = Math.min(...values);
-    const max = Math.max(...values);
+    const min = minOf(values);
+    const max = maxOf(values);
     const count = this.options.bins ?? Math.max(1, Math.ceil(Math.sqrt(values.length)));
     if (!Number.isSafeInteger(count) || count <= 0) {
       throw new RangeError('FacetViz: histogram bins must be a positive integer');

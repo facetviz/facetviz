@@ -1,0 +1,75 @@
+# Changelog
+
+Newest first. Every release lists **Breaking** changes (code that compiled or
+charts that drew one way now don't) and **Behaviour** changes (same code,
+different picture) before anything else.
+
+## Versioning
+
+FacetViz is on 0.x. Until 1.0:
+
+- A **minor** bump (0.2 → 0.3) may carry breaking or behaviour changes; each
+  is listed here with what to do.
+- A **patch** bump (0.2.0 → 0.2.1) only adds options or fixes bugs, and never
+  changes how an unchanged chart looks on purpose.
+
+Pin `~0.2.0` to take only patches.
+
+## 0.2.0 — 2026-11-09
+
+### Breaking
+
+- **Series and points take only the options they know.** `SeriesOptions` and
+  `PointOptions` no longer allow any key, so a misspelt option
+  (`dataLabel`, `colour`) is a type error instead of being silently ignored,
+  and your own typed rows can be passed as data. Put your own data in the new
+  `custom` field: `{ y: 5, custom: { region: 'North' } }`, read back as
+  `point.custom.region` in formatters and events and as
+  `{point.custom.region}` in format strings. At run time, fields written on
+  the point itself still work for JavaScript callers, and options that name a
+  field (an axis's `dimension` / `dimensions`, a pie's `dimensions`) look in
+  `custom` first, then on the point.
+  Point fields the library already read without a type now have one:
+  `colorIndex` (sunburst), `blank` / `last` (treemap), `columnShare`,
+  `outlierCount` (boxplot), `more` (decomposition tree), `x0` / `x1`
+  (histogram bins).
+
+### Behaviour
+
+- **NaN, Infinity and -Infinity are gaps**, as `null` is: lines break there,
+  stacks, pie and funnel totals leave them out, and a histogram skips them
+  (it used to throw). Before, one such value could blank a whole pie or stop
+  a line from drawing.
+- **A heatmap cell without a value is empty**: it has no label and takes no
+  part in the colour range. Before, one missing value turned every cell
+  black.
+
+### Fixed
+
+- Canvas click, double-click and right-click handlers (`chart.events.canvas*`)
+  fired once per render the chart had had; they fire once.
+- Charts of more than ~100k values (histogram, heatmap, calendar, gantt,
+  table cell charts) no longer fail with "Maximum call stack size exceeded".
+- Several charts on one page: a chart's hovers, drags and key presses draw in
+  its own theme and font size, not those of the chart rendered last; each
+  chart's keyboard focus ring keeps its own colour.
+
+### Project
+
+- The licence is the Prosperity Public License 3.0.0 (free for noncommercial
+  use, 30-day commercial trial); the README said MIT by mistake.
+- CI runs the type check and unit tests on every push and pull request;
+  bundle size has its own job, so the performance tests run whatever it says.
+
+## Earlier behaviour changes (0.1.x)
+
+These shipped as patch releases before this changelog; listed so upgrades
+from 0.1.x know what to look for.
+
+- **0.1.108** — a y axis has no axis line and no tick marks unless asked for
+  (`yAxis.lineWidth`, `ticks: true`, or `minorTicks`, which brings the major
+  ones too). Polar charts keep both.
+- **0.1.81** — a pie's series `total` leaves the rest of the turn empty, and
+  percentages are of that total.
+- **0.1.75** — pies leave negative values out of the total, so shares add up
+  to 100%.

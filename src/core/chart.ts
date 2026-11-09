@@ -42,17 +42,7 @@ import {
 import { EventEmitter } from "./events.js";
 import { LinearScale, LogScale, SymLogScale, CategoryScale, Scale, intervalTicks } from "./scale.js";
 import { LAYOUT, FONTS } from "./defaults.js";
-import {
-  merge,
-  extent,
-  niceDateTicks,
-  niceTicks,
-  formatDate,
-  formatString,
-  decimateLine,
-  sanitizeStyle,
-  seededRandom,
-} from "./utils.js";
+import { merge, extent, niceDateTicks, niceTicks, formatDate, formatString, decimateLine, sanitizeStyle, seededRandom, minOf, maxOf } from "./utils.js";
 import {
   axisAt,
   firstAxis,
@@ -71,6 +61,7 @@ import {
   Theme,
   resolveTheme,
   applyTheme,
+  themeAppliedBy,
   chartFontScale,
   chartTextScale,
   THEME,
@@ -95,11 +86,23 @@ import { drawMarker } from "../series/marker.js";
 import { renderAnnotations } from "./annotations.js";
 import { renderChartTexts, resolveChartTextStyle } from "./chart-text.js";
 import type { Point } from "./point.js";
+import { pointField } from "./point.js";
 
 // SVG fragment IDs share the surrounding document's namespace. Keep resource
 // IDs unique across chart instances so browsers do not resolve a series or
 // text path against an element belonging to a different chart.
 let svgResourceId = 0;
+/** Numbers each chart's root (data-fv-chart) so its own <style> rules
+ * reach it alone. */
+let chartInstanceId = 0;
+/** Events after which a chart may draw outside its render (see useTheme). */
+const THEME_EVENTS = [
+  "pointerdown", "pointermove", "pointerup", "pointercancel", "mousedown", "mousemove", "mouseup",
+  "mouseover", "mouseout", "click", "dblclick", "contextmenu", "wheel", "keydown", "keyup", "focusin", "focusout",
+  "touchstart", "touchmove", "touchend",
+] as const;
+/** A theme colour put into CSS text: nothing that could end the rule. */
+const cssColor = (c: string) => c.replace(/[;{}<>\\]/g, "");
 // Data labels are hidden when the plot area's shorter side is under this
 // many pixels -- measured inside the axes, title and legend, so a wide but
 // short chart is judged by the room its marks actually get.
@@ -178,6 +181,8 @@ export class FacetViz {
   /** Series options whose data labels `gateDataLabels` turned off. */
   private suppressedLabels = new Map<SeriesOptions, SeriesOptions["dataLabels"]>();
   private theme: Theme;
+  /** What the last render passed to applyTheme (see useTheme). */
+  private themeArgs?: [Theme, number, boolean];
   private width: number;
   private height: number;
   private resizeObserver?: ResizeObserver;
@@ -194,6 +199,8 @@ export class FacetViz {
   private fontBasis?: { width: number; height: number };
   /** Axis bands and header levels drawn this render, for resize handles. */
   private resizeBands: ResizeBand[] = [];
+  /** Undone at the start of each render and on destroy: boost hover, zoom
+   * and canvas-event listeners on elements that outlive a render. */
   private boostHoverCleanups: Array<() => void> = [];
   /** Play the enter animation on the next render (first render + data updates). */
   private animateNext = true;
@@ -530,6 +537,12 @@ export class FacetViz {
     return restore;
   }
 
+  /** Puts this chart's theme and font scale back into the shared THEME /
+   * FONTS tokens if another chart's render has replaced them since. */
+  private useTheme(): void {
+    if (this.themeArgs && !themeAppliedBy(this)) applyTheme(...this.themeArgs, this);
+  }
+
   render(): void {
     if (this.destroyed) return;
     this.naturalDelta = undefined;
@@ -544,6 +557,13 @@ export class FacetViz {
     if (!this.renderer) {
       this.renderer = new Renderer(this.width, this.height);
       this.renderer.mount(this.container);
+      this.renderer.root.setAttribute("data-fv-chart", String(++chartInstanceId));
+      // Whatever a hover, click, drag or key press inside the chart draws,
+      // it draws in this chart's theme and font scale, not the last chart
+      // rendered on the page: a capturing listener on the root runs before
+      // every handler below it.
+      const use = () => this.useTheme();
+      for (const type of THEME_EVENTS) this.renderer.root.addEventListener(type, use, true);
     } else {
       this.renderer.clear();
       this.renderer.setSize(this.width, this.height);
@@ -556,13 +576,14 @@ export class FacetViz {
     // scaling apply to a caller's own explicit font sizes, not just the
     // theme defaults (see theme.ts's FONT_SCALE_STATE); pass `false` to
     // render every font size verbatim regardless of chart size.
-    applyTheme(
+    this.themeArgs = [
       this.theme,
       this.options.chart?.responsive === false
         ? 1
         : chartFontScale(this.fontBasis?.width ?? this.width, this.fontBasis?.height ?? this.height),
       this.options.chart?.scaleFonts !== false,
-    );
+    ];
+    applyTheme(...this.themeArgs, this);
 
     // Background.
     this.renderer.create(
@@ -811,7 +832,11 @@ export class FacetViz {
     root.setAttribute("aria-label", label);
 
     const style = this.renderer.create("style", {}, root);
-    style.textContent = `.facet-a11y-point:focus{outline:none}.facet-a11y-point:focus-visible{filter:drop-shadow(0 0 2px ${this.theme.axis.labelColor}) drop-shadow(0 0 2px ${this.theme.axis.labelColor})}`;
+    // An inline SVG's <style> applies to the whole page: the rules are
+    // scoped to this chart's root so each chart keeps its own focus colour.
+    const scope = `[data-fv-chart="${root.getAttribute("data-fv-chart")}"]`;
+    const ring = cssColor(this.theme.axis.labelColor);
+    style.textContent = `${scope} .facet-a11y-point:focus{outline:none}${scope} .facet-a11y-point:focus-visible{filter:drop-shadow(0 0 2px ${ring}) drop-shadow(0 0 2px ${ring})}`;
   }
 
   /** Enter animation: bars grow from the baseline, lines draw in, the rest fade. */
@@ -980,6 +1005,7 @@ export class FacetViz {
         root,
       ) as SVGRectElement;
       const move = (ev: MouseEvent) => {
+        this.useTheme();
         const r = bandRect(
           clampX(this.localX(ev.clientX)),
           clampY(this.localY(ev.clientY)),
@@ -1256,12 +1282,17 @@ export class FacetViz {
       handler: ((ev: CanvasObjectEvent) => void) | undefined,
     ) => {
       if (!handler) return;
-      root.addEventListener(dom, (e) => {
-        const t = target(e);
+      const listener = (e: Event) => {
+        const t = target(e as MouseEvent);
         if (!t) return;
         if (dom === "contextmenu") e.preventDefault();
         handler({ type: dom, ...t });
-      });
+      };
+      // The root outlives renders (only its children are cleared), so each
+      // render removes the last one's listener: a click fires its handler
+      // once, however often the chart has drawn.
+      root.addEventListener(dom, listener);
+      this.boostHoverCleanups.push(() => root.removeEventListener(dom, listener));
     };
     on("click", events.canvasClick);
     on("dblclick", events.canvasDoubleClick);
@@ -1973,7 +2004,7 @@ export class FacetViz {
    * (bold) name, up to `PANE_NAME_MAX`. */
   private paneNameWidth(names: string[]): number {
     const font = { ...FONTS.axisLabel, "font-weight": "600" };
-    return Math.min(PANE_NAME_MAX, Math.max(...names.map((n) => this.renderer.measureText(n, font).width)) + 12);
+    return Math.min(PANE_NAME_MAX, maxOf(names.map((n) => this.renderer.measureText(n, font).width)) + 12);
   }
 
   /**
@@ -4698,7 +4729,7 @@ export class FacetViz {
     const tuples = new Map<string, string[]>();
     for (const s of visible) {
       for (const p of s.points) {
-        const tuple = dims.map((d) => String(p.options[d] ?? ""));
+        const tuple = dims.map((d) => String(pointField(p.options, d) ?? ""));
         let prefix = "";
         tuple.forEach((v, lvl) => {
           let scoped = orderByPrefix[lvl].get(prefix);
@@ -4732,7 +4763,7 @@ export class FacetViz {
       const buckets = new Map<string, Point[]>();
       for (const p of s.points) {
         if (p.y == null) continue;
-        const key = dims.map((d) => String(p.options[d] ?? "")).join("\u0000");
+        const key = dims.map((d) => String(pointField(p.options, d) ?? "")).join("\u0000");
         (buckets.get(key) ?? buckets.set(key, []).get(key)!).push(p);
       }
       const pts: Point[] = [];
@@ -4767,9 +4798,9 @@ export class FacetViz {
       case "count":
         return vals.length;
       case "min":
-        return Math.min(...vals);
+        return minOf(vals);
       case "max":
-        return Math.max(...vals);
+        return maxOf(vals);
       default:
         return vals.reduce((a, b) => a + b, 0);
     }
@@ -5274,7 +5305,7 @@ export class FacetViz {
       maxs.push(extent[1]);
     }
     if (!mins.length) return log ? [1, 10] : [0, 1];
-    return [Math.min(...mins), Math.max(...maxs)];
+    return [minOf(mins), maxOf(maxs)];
   }
 
   private hasNonNegativeZeroBasedSeries(

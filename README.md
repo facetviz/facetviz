@@ -79,4 +79,8 @@ npm run dev
 
 ## License
 
-MIT
+FacetViz is under the [Prosperity Public License 3.0.0](LICENSE.md): free for
+noncommercial use, with a 30-day trial for commercial use. Using it at work
+after the trial needs a commercial licence from the contributor.
+
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.

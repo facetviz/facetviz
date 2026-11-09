@@ -35,6 +35,28 @@ export function sum(values: Array<number | null | undefined>): number {
   return total;
 }
 
+/** Math.min / Math.max over an array without spreading it into arguments
+ * (a spread of more than ~100k values overflows the call stack). Same
+ * answers as Math.min(...values): Infinity / -Infinity when empty, NaN if
+ * any value is NaN. */
+export function minOf(values: readonly number[]): number {
+  let m = Infinity;
+  for (const v of values) {
+    if (v !== v) return NaN;
+    if (v < m) m = v;
+  }
+  return m;
+}
+
+export function maxOf(values: readonly number[]): number {
+  let m = -Infinity;
+  for (const v of values) {
+    if (v !== v) return NaN;
+    if (v > m) m = v;
+  }
+  return m;
+}
+
 export function extent(values: number[]): [number, number] {
   let min = Infinity;
   let max = -Infinity;

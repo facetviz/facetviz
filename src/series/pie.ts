@@ -7,8 +7,9 @@ import { BaseSeries, SeriesCapabilities, SeriesRenderContext, LegendEntry } from
 import { paletteColor, shade, textOn } from '../core/colors.js';
 import { FONTS } from '../core/defaults.js';
 import { THEME } from '../core/theme.js';
-import { formatNumber, formatString, sum } from '../core/utils.js';
+import { formatNumber, formatString, sum, minOf, maxOf } from '../core/utils.js';
 import type { Point } from '../core/point.js';
+import { pointField } from '../core/point.js';
 import type { LabelContext } from '../core/options.js';
 import { roundedSectorPath } from './polar.js';
 import { drawDataLabel, dataLabelFontSize, dataLabelTextAttrs } from './data-label.js';
@@ -113,7 +114,7 @@ export class PieSeries extends BaseSeries {
     if (!dims) return [];
     const seen: string[] = [];
     for (const p of this.points) {
-      const k = String(p.options[dims[0]] ?? '');
+      const k = String(pointField(p.options, dims[0]) ?? '');
       if (!seen.includes(k)) seen.push(k);
     }
     return seen;
@@ -186,14 +187,14 @@ export class PieSeries extends BaseSeries {
 
     // Variable-radius pie: when points carry a `z`, each slice's outer radius
     // scales with z (angle still comes from y). Smallest slice keeps 45% radius.
-    const zs = points.map((p) => p.options.z).filter((z): z is number => typeof z === 'number');
+    const zs = points.map((p) => p.options.z).filter((z): z is number => typeof z === 'number' && Number.isFinite(z));
     const variable = zs.length > 0;
-    const zMin = variable ? Math.min(...zs) : 0;
-    const zMax = variable ? Math.max(...zs) : 1;
+    const zMin = variable ? minOf(zs) : 0;
+    const zMax = variable ? maxOf(zs) : 1;
     const minR = innerR + (c.radius - innerR) * 0.45;
     const radiusFor = (p: Point) => {
       const z = p.options.z;
-      if (!variable || typeof z !== 'number') return c.radius;
+      if (!variable || typeof z !== 'number' || !Number.isFinite(z)) return c.radius;
       return minR + (c.radius - minR) * (zMax === zMin ? 1 : (z - zMin) / (zMax - zMin));
     };
 
@@ -263,7 +264,7 @@ export class PieSeries extends BaseSeries {
     const buckets = new Map<string, Point[]>();
     for (const g0 of order) buckets.set(g0, []);
     for (const p of this.visiblePoints()) {
-      const k = String(p.options[dims[0]] ?? '');
+      const k = String(pointField(p.options, dims[0]) ?? '');
       buckets.get(k)?.push(p);
     }
     const groupTotal = (ps: Point[]) => sum(ps.map((p) => Math.max(0, p.y ?? 0)));
@@ -312,7 +313,7 @@ export class PieSeries extends BaseSeries {
         el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
         el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
 
-        const name = String(p.options[dims[1]] ?? p.name ?? p.x);
+        const name = String(pointField(p.options, dims[1]) ?? p.name ?? p.x);
         const label = this.labelText(p, name, value, total);
         this.drawLabel(ctx, g, c, c.radius, midR, a2, e2, label, color, layout, this.sliceContext(p, value, total, color));
         a2 = e2;
@@ -329,7 +330,7 @@ export class PieSeries extends BaseSeries {
     return this.groups().map((g0, i) => ({
       label: g0,
       color: paletteColor(colors, i),
-      visible: this.points.some((p) => String(p.options[dims[0]] ?? '') === g0 && !this.hiddenPoints.has(p.index)),
+      visible: this.points.some((p) => String(pointField(p.options, dims[0]) ?? '') === g0 && !this.hiddenPoints.has(p.index)),
     }));
   }
 
@@ -337,7 +338,7 @@ export class PieSeries extends BaseSeries {
     const dims = this.dims();
     if (!dims) return;
     const g0 = this.groups()[index];
-    const pts = this.points.filter((p) => String(p.options[dims[0]] ?? '') === g0);
+    const pts = this.points.filter((p) => String(pointField(p.options, dims[0]) ?? '') === g0);
     const anyVisible = pts.some((p) => !this.hiddenPoints.has(p.index));
     for (const p of pts) {
       if (anyVisible) this.hiddenPoints.add(p.index);

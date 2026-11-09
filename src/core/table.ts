@@ -8,7 +8,7 @@
 
 import { FacetViz } from "./chart.js";
 import type { ChartOptions, ChartType, PointInput, SeriesOptions } from "./options.js";
-import { formatString, merge } from "./utils.js";
+import { formatString, merge, minOf, maxOf } from "./utils.js";
 
 /** Any object whose named properties can be used as table columns. */
 export type FacetTableRow = object;
@@ -2274,8 +2274,8 @@ function pointValues(point: PointInput): number[] {
 }
 
 function paddedDomain(values: number[], type: ChartType): [number, number] {
-  let min = Math.min(...values);
-  let max = Math.max(...values);
+  let min = minOf(values);
+  let max = maxOf(values);
   const zeroBased = type === "bar" || type === "column" || type === "lollipop";
   if (zeroBased) {
     min = Math.min(0, min);

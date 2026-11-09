@@ -12,7 +12,7 @@ import type { Scale } from '../core/scale.js';
 import type { Rect } from '../core/axis.js';
 import type { Point } from '../core/point.js';
 import type { SeriesOptions, ChartType, FacetVizPointEvent } from '../core/options.js';
-import { normalizePoints } from '../core/point.js';
+import { normalizePoints, pointField } from '../core/point.js';
 
 /** A single legend entry produced by a series' custom legend provider. */
 export interface LegendEntry {
@@ -224,7 +224,7 @@ export abstract class BaseSeries {
     const clone: BaseSeries = Object.create(Object.getPrototypeOf(this));
     Object.assign(clone, this);
     clone.points = this.points.filter((p) =>
-      active.every(([k, v]) => String(p.options[k]) === String(v)),
+      active.every(([k, v]) => String(pointField(p.options, k)) === String(v)),
     );
     return clone;
   }

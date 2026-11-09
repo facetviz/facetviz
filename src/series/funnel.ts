@@ -4,6 +4,7 @@
  * each stage shows its name and value centred inside.
  */
 
+import { maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { paletteColor, textOn } from '../core/colors.js';
 import { FONTS } from '../core/defaults.js';
@@ -30,7 +31,7 @@ export class FunnelSeries extends BaseSeries {
     // A stage's width is its share of the widest; a zero, negative or
     // missing value has no width (it can't be drawn flipped).
     const size = (v: number | null | undefined) => Math.max(0, v ?? 0);
-    const max = Math.max(...points.map((p) => size(p.y))) || 1;
+    const max = maxOf(points.map((p) => size(p.y))) || 1;
     const maxW = plot.width * 0.66;
     const cx = plot.x + plot.width / 2;
     const gap = 2;

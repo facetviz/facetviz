@@ -145,8 +145,22 @@ export interface PointOptions
   drilldown?: string;
   /** Per-point colour override. */
   color?: string;
-  /** Freeform payload surfaced back to the user in tooltips and events. */
-  [key: string]: unknown;
+  /** Sunburst: the palette index a top-level piece takes, instead of its place. */
+  colorIndex?: number;
+  /** Treemap: keeps its room but isn't painted (a value left off the chart
+   *  that still counts in the whole). */
+  blank?: boolean;
+  /** Treemap: laid out after its siblings (an "Other"). */
+  last?: boolean;
+  /** Column / bar / tick: this point's width as a share of its slot
+   *  (see the series' `columnShare`). */
+  columnShare?: number;
+  /** Histogram: a bin's edges (set by the chart on the bins it draws). */
+  x0?: number;
+  x1?: number;
+  /** Your own data for this point, handed back in tooltips
+   * (`{point.custom.region}`), formatters and events. */
+  custom?: Record<string, unknown>;
 }
 
 export interface SeriesOptions
@@ -264,8 +278,8 @@ export interface SeriesOptions
   states?: { hover?: HoverStateOptions };
   /** Per-series tooltip formatter override. */
   tooltip?: SeriesTooltipOptions;
-  /** Arbitrary user data. */
-  [key: string]: unknown;
+  /** Your own data for this series, handed back in formatters and events. */
+  custom?: Record<string, unknown>;
 }
 
 export type GradientCoordinate = number | `${number}%`;

@@ -913,6 +913,7 @@ One object per series in the `series` array.
 | `fillColor`      | `string \| LinearGradientColor`                            | series colour | Area/areaspline interior fill. A gradient uses `{ linearGradient: { x1, y1, x2, y2 }, stops: [[offset, color, opacity?], ...] }`.                                                                                                                |
 | `visible`        | `boolean`                                                 | `true`        | Initial visibility (toggled via the legend).                                                                                                                                                                                                    |
 | `showInLegend`   | `boolean`                                                 | `true`        | Set to `false` to omit this series from the chart legend.                                                                                                                                                                                       |
+| `custom`         | `Record<string, unknown>`                                 | –             | Your own data for this series, passed back untouched in formatter and event contexts (`seriesOptions.custom`). Other unknown keys are type errors.                                                                                              |
 | `stack`          | `string \| number`                                        | –             | Series sharing a stack id pile together.                                                                                                                                                                                                        |
 | `stacking`       | `'normal' \| 'percent'`                                   | –             | Enable stacking (`percent` = 100% stacked).                                                                                                                                                                                                     |
 | `grouping`       | `boolean`                                                  | `true`        | Set `false` on a column/bar/tick series to draw it across the full category band instead of its own side-by-side slot, overlapping other `grouping: false` series — see [Overlapping bars](#chart-types).                                     |
@@ -1823,7 +1824,7 @@ See `docs/canvas.html`.
 | `pointIndex`  | `number`              | Point index within the series.            |
 | `x`           | `number \| string`    | Point x.                                  |
 | `y`           | `number \| undefined` | Point y.                                  |
-| `point`       | `PointOptions`        | Full point object (incl. custom fields).  |
+| `point`       | `PointOptions`        | Full point object (your own data in `point.custom`). |
 | `domEvent`    | `Event`               | The originating DOM event.                |
 
 ```ts
@@ -1849,6 +1850,9 @@ Each entry in `series.data` (`PointInput`) may be:
 | object           | `{ y: 5, color: '#f00' }` | Full [`PointOptions`](#pointoptions).   |
 | `null`           | `null`                    | A gap (line/area).                      |
 
+`NaN`, `Infinity` and `-Infinity` are gaps too, as `null` is: they are never
+drawn, stacked or added into a total (a histogram skips them).
+
 ### PointOptions
 
 | Key                                                      | Type                                      | Used by                              |
@@ -1862,7 +1866,12 @@ Each entry in `series.data` (`PointInput`) may be:
 | `lowColor`/`highColor`/`connectorColor`/`connectorWidth` | see [Dumbbell options](#dumbbell-options) | dumbbell — per-point override        |
 | `name`                                                   | `string`                                  | pie / categorical                    |
 | `color`                                                  | `string`                                  | per-point colour (any series)        |
-| _(custom)_                                               | `any`                                     | surfaced in tooltips & events        |
+| `custom`                                                 | `Record<string, unknown>`                 | your own data: tooltips (`{point.custom.region}`), formatters, events |
+
+Only the keys above (and each chart type's own, linked) are typed: a misspelt
+key is a type error. Put your own fields in `custom`. A field named by an
+option (an axis's `dimension` / `dimensions`, a pie's `dimensions`) is looked
+up in `custom` first, then on the point itself.
 
 Use `computeBoxStats(values)` (exported) to derive the five-number summary from a
 raw array for boxplots.

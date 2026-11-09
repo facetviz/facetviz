@@ -107,7 +107,7 @@
         <div class="data-options">
           <div class="data-option"><span>01</span><div><strong>Categories + values</strong><p>Best for a fast bar, line, or area chart.</p><code>data: [12, 18, 15, 24]</code></div></div>
           <div class="data-option"><span>02</span><div><strong>Coordinate pairs</strong><p>Use explicit x and y values for continuous axes.</p><code>data: [[1, 12], [2, 18]]</code></div></div>
-          <div class="data-option"><span>03</span><div><strong>Object rows</strong><p>Add names, dimensions, ranges, colors, or metadata.</p><code>data: [{ x: 'Q1', y: 12 }]</code></div></div>
+          <div class="data-option"><span>03</span><div><strong>Object rows</strong><p>Add names, ranges, colors, or your own fields in <code>custom</code>.</p><code>data: [{ x: 'Q1', y: 12 }]</code></div></div>
         </div>
       </section>
 
@@ -115,6 +115,10 @@
         <h2>Installation</h2>
         <p>Add the package and import the <code>FacetViz</code> class:</p>
         <pre><code class="language-bash">npm install facetviz</code></pre>
+        <p class="note"><strong>Licence:</strong> FacetViz is under the
+          <a href="https://github.com/facetviz/facetviz/blob/main/LICENSE.md">Prosperity Public License 3.0.0</a>:
+          free for noncommercial use, with a 30-day trial for commercial use. Using it at work after
+          the trial needs a commercial licence.</p>
         <pre><code class="language-js">import { FacetViz } from 'facetviz';
 
 new FacetViz('#container', {

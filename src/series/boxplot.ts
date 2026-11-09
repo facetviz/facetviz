@@ -42,6 +42,9 @@ export interface BoxplotPointOptions {
    *  boxplot keeps each series' outliers over its own box rather than the
    *  shared category centre. */
   outliers?: number[];
+  /** How many outliers there are, for the screen-reader label, when
+   *  `outliers` holds only some of them. */
+  outlierCount?: number;
   /** Per-point override of the series' (or `plotOptions.boxplot`'s) `boxColors`. */
   boxColors?: BoxColors;
   /** Per-point override of the series' (or `plotOptions.boxplot`'s) `outlierMarker`. */

@@ -1,7 +1,15 @@
 {
   "name": "facetviz",
-  "version": "0.1.109",
+  "version": "0.2.0",
   "description": "A modular TypeScript SVG charting library with a declarative config API, small-multiples trellising, and a wide range of chart types.",
+  "homepage": "https://facetviz.github.io/facetviz/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/facetviz/facetviz.git"
+  },
+  "bugs": {
+    "url": "https://github.com/facetviz/facetviz/issues"
+  },
   "type": "module",
   "main": "dist/index.js",
   "module": "dist/index.js",
@@ -62,7 +70,7 @@
     "typescript",
     "visualization"
   ],
-  "license": "The Prosperity Public License 3.0.0",
+  "license": "SEE LICENSE IN LICENSE.md",
   "devDependencies": {
     "@playwright/test": "^1.61.1",
     "esbuild": "^0.28.2",

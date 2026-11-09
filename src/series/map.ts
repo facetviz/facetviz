@@ -13,6 +13,7 @@
  * whole map is fitted to the plot, keeping its shape.
  */
 
+import { maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import type { Point } from '../core/point.js';
 
@@ -238,7 +239,7 @@ export class MapSeries extends BaseSeries {
     if (!Number.isFinite(minX)) return;
     const w = maxX - minX || 1, h = maxY - minY || 1;
     // Room for the largest dot at the edge of the frame.
-    const pad = toData ? 6 + Math.max(...dots.map((d) => Number(d.p.options.radius ?? 4))) : 4;
+    const pad = toData ? 6 + maxOf(dots.map((d) => Number(d.p.options.radius ?? 4))) : 4;
     const scale = Math.min((plot.width - 2 * pad) / w, (plot.height - 2 * pad) / h);
     const ox = (plot.width - w * scale) / 2 - minX * scale;
     const oy = (plot.height - h * scale) / 2 - minY * scale;

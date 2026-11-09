@@ -10,6 +10,7 @@
  * after its siblings (an "Other"). Self-contained (non-cartesian).
  */
 
+import { minOf, maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { paletteColor, shade, textOn } from '../core/colors.js';
 import { cellLabelAttrs } from './data-label.js';
@@ -46,7 +47,7 @@ export function squarify(values: number[], rect: TreemapRect, last?: boolean[]):
   // How far the row's rectangles stray from squares, laid along `side`.
   const worst = (row: number[], side: number): number => {
     const s = row.reduce((x, y) => x + y, 0);
-    const max = Math.max(...row), min = Math.min(...row);
+    const max = maxOf(row), min = minOf(row);
     return Math.max((side * side * max) / (s * s), (s * s) / (side * side * min));
   };
   const place = (row: Array<{ i: number; a: number }>) => {

@@ -5,6 +5,7 @@
  * translucent ribbons whose thickness is their weight. Self-contained.
  */
 
+import { maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { paletteColor, alpha } from '../core/colors.js';
 import { FONTS } from '../core/defaults.js';
@@ -65,7 +66,7 @@ export class SankeySeries extends BaseSeries {
     }
     if (visited !== nodes.size)
       throw new Error("FacetViz: sankey links must form an acyclic graph");
-    const maxDepth = Math.max(...[...nodes.values()].map((n) => n.depth));
+    const maxDepth = maxOf([...nodes.values()].map((n) => n.depth));
 
     const nodeW = 14;
     const colWidth = maxDepth > 0 ? (plot.width - nodeW - 16) / maxDepth : 0;

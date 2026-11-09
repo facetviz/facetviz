@@ -5,6 +5,7 @@
  * labels within the plot rectangle.
  */
 
+import { minOf, maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { lerpColor, readableOn } from '../core/colors.js';
 import { cellLabelAttrs } from './data-label.js';
@@ -64,7 +65,7 @@ export class HeatmapSeries extends BaseSeries {
     height: number,
   ): { angled: boolean; step: number; depth: number; text: (c: string) => string } {
     const width = (t: string) => renderer.measureText(t, FONTS.axisLabel).width;
-    const widest = Math.max(...cols.map(width));
+    const widest = maxOf(cols.map(width));
     if (widest <= cw - 4) return { angled: false, step: 1, depth: 0, text: (c) => c };
     // Angled text's lines sit a line height apart across the cells: about
     // 16 px for 11 px labels.
@@ -113,8 +114,15 @@ export class HeatmapSeries extends BaseSeries {
     const gapX = cw >= 4 ? 1 : 0;
     const gapY = ch >= 4 ? 1 : 0;
 
-    const values = this.points.map((p) => (p.options.value as number) ?? p.y ?? 0);
-    const min = Math.min(...values), max = Math.max(...values);
+    // A cell's value; none (missing, null, NaN) leaves the cell empty: it
+    // takes no part in the colour range and has no label. `p.y` is the row's
+    // name here, so it's only the value when it's a number.
+    const valueOf = (p: (typeof this.points)[number]): number | undefined => {
+      const v = p.options.value ?? p.y;
+      return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+    };
+    const values = this.points.map(valueOf).filter((v): v is number => v !== undefined);
+    const min = values.length ? minOf(values) : 0, max = values.length ? maxOf(values) : 0;
     const lo = '#eaf3fb';
     const hi = this.color;
     const colorFor = (v: number) => lerpColor(lo, hi, max === min ? 0.5 : (v - min) / (max - min));
@@ -126,12 +134,12 @@ export class HeatmapSeries extends BaseSeries {
       const ri = typeof place.row === 'number' ? place.row : rows.indexOf(String(p.options.y ?? ''));
       if (ci < 0 || ri < 0 || ci >= cols.length || ri >= rows.length) continue;
       const opacity = place.opacity ?? opts.opacity;
-      const value = (p.options.value as number) ?? p.y ?? 0;
+      const value = valueOf(p);
       const x = gx + ci * cw;
       const y = gy + ri * ch;
       const el = renderer.create('rect', {
         x: x + gapX, y: y + gapY, width: Math.max(0, cw - 2 * gapX), height: Math.max(0, ch - 2 * gapY), rx: Math.max(0, Math.min(opts.borderRadius ?? 2, cw / 2 - 1, ch / 2 - 1)),
-        fill: p.color ?? colorFor(value), class: 'facet-point',
+        fill: p.color ?? (value === undefined ? THEME.axis.gridLineColor : colorFor(value)), class: 'facet-point',
         ...(opacity != null && opacity < 1 ? { 'fill-opacity': Math.max(0, opacity) } : {}),
       }, g);
       // Value label if the cell is roomy enough and the chart itself isn't
@@ -142,7 +150,7 @@ export class HeatmapSeries extends BaseSeries {
       // every label going at once.
       const px = Math.min(parseFloat(scaledFontPx(10)), ch - 5);
       const size = `${px}px`;
-      if (dl?.enabled !== false && !ctx.suppressDataLabels && px >= 7 && cw > 14) {
+      if (value !== undefined && dl?.enabled !== false && !ctx.suppressDataLabels && px >= 7 && cw > 14) {
         const fill = p.color ?? colorFor(value);
         const lctx = { x: p.x ?? '', y: value, point: p.options, series: this.name, name: p.name, index: p.index, color: fill };
         const text = dl?.formatter ? dl.formatter(lctx) : String(value);

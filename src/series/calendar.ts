@@ -4,6 +4,7 @@
  * coloured along a sequential scale. Self-contained (non-cartesian).
  */
 
+import { minOf, maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { lerpColor } from '../core/colors.js';
 import { FONTS } from '../core/defaults.js';
@@ -34,7 +35,7 @@ export class CalendarSeries extends BaseSeries {
     if (!days.length) return;
 
     const values = days.map((d) => d.value);
-    const min = Math.min(...values), max = Math.max(...values);
+    const min = minOf(values), max = maxOf(values);
     const first = days[0].date;
     const start = new Date(first);
     start.setDate(start.getDate() - start.getDay()); // back to Sunday
