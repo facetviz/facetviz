@@ -181,8 +181,18 @@ export function pointLabelOptions(
  * chart has begun a layout (`beginLabelLayout`), so labels drawn on their
  * own keep drawing. */
 const labelBoxes = new WeakMap<Renderer, Array<{ x: number; y: number; w: number; h: number }>>();
-export function beginLabelLayout(renderer: Renderer): void { labelBoxes.set(renderer, []); }
-export function endLabelLayout(renderer: Renderer): void { labelBoxes.delete(renderer); }
+/** The plot a layout's labels stay inside: one wider than its bar near the
+ * plot's edge is moved in rather than cut by the plot's clip. */
+const labelBounds = new WeakMap<Renderer, { x: number; y: number; width: number; height: number }>();
+export function beginLabelLayout(renderer: Renderer, bounds?: { x: number; y: number; width: number; height: number }): void {
+  labelBoxes.set(renderer, []);
+  if (bounds) labelBounds.set(renderer, bounds);
+  else labelBounds.delete(renderer);
+}
+export function endLabelLayout(renderer: Renderer): void {
+  labelBoxes.delete(renderer);
+  labelBounds.delete(renderer);
+}
 
 export function drawDataLabel(
   renderer: Renderer,
@@ -213,6 +223,24 @@ export function drawDataLabel(
   if (place.verticalAlign) attrs['dominant-baseline'] = place.verticalAlign;
   Object.assign(attrs, dataLabelTextAttrs(dl));
   if (dl.rotation) attrs.transform = `rotate(${dl.rotation} ${place.x} ${place.y})`;
+
+  // Inside the plot: a label that would run past its left or right edge
+  // (a long label on the first or last bar) or its top or bottom is moved
+  // in, not cut off by the plot's clip. Not a turned label, whose box isn't
+  // a plain rectangle.
+  const bounds = labelBounds.get(renderer);
+  if (bounds && !dl.rotation) {
+    const size = renderer.measureText(text, attrs as Record<string, string>);
+    const w = size.width;
+    const h = Math.max(size.height || parseFloat(String(attrs['font-size'])) || 11, 11);
+    const left = anchor === 'start' ? place.x : anchor === 'end' ? place.x - w : place.x - w / 2;
+    const top = place.verticalAlign === 'middle' ? place.y - h / 2 : place.verticalAlign === 'hanging' ? place.y : place.y - h * 0.8;
+    const fit = (lo: number, len: number, min: number, room: number) =>
+      len >= room ? min - lo : lo < min ? min - lo : lo + len > min + room ? min + room - (lo + len) : 0;
+    const dx = fit(left, w, bounds.x, bounds.width);
+    const dy = fit(top, h, bounds.y, bounds.height);
+    if (dx || dy) place = { ...place, x: place.x + dx, y: place.y + dy };
+  }
 
   // Keep clear of labels already drawn (unless the label allows overlap or
   // is turned, where its box isn't a plain rectangle).

@@ -2026,7 +2026,7 @@ export class FacetViz {
     cctx: CanvasRenderingContext2D | null,
     hits: BoostHit[],
   ): void {
-    beginLabelLayout(this.renderer);
+    beginLabelLayout(this.renderer, plot);
     try {
       this.drawEachSeries(list, plot, scalesOf, group, inverted, cctx, hits);
     } finally {
