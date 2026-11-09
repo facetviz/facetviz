@@ -112,6 +112,9 @@ export class Renderer {
       visibility: 'hidden',
       ...attrs,
     });
+    // A run of a rich label (" in ") is measured on its own: its spaces at
+    // the ends count, as they do drawn between the other runs.
+    if (/^\s|\s$/.test(content)) (probe as SVGElement).style?.setProperty?.('white-space', 'pre');
     let width = 0;
     let height = fontSize;
     try {
