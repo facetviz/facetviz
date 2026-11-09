@@ -40,6 +40,9 @@ export interface LabelPlacement {
    * anchor, else down for hanging text and up for text sitting on the
    * coordinate; vertically centred labels turn about their middle. */
   side?: 'up' | 'down' | 'left' | 'right';
+  /** A label of several lines: its other lines go below the first (a label
+   * just inside a column's top), not above. */
+  grow?: 'down';
 }
 
 const SIDES = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] } as const;
@@ -221,6 +224,8 @@ export function drawDataLabel(
     'font-size': dataLabelFontSize(dl),
   };
   if (place.verticalAlign) attrs['dominant-baseline'] = place.verticalAlign;
+  // A label of several lines below its point grows downward, away from it.
+  if (place.side === 'down' || place.grow === 'down') attrs['data-grow'] = 'down';
   Object.assign(attrs, dataLabelTextAttrs(dl));
   if (dl.rotation) attrs.transform = `rotate(${dl.rotation} ${place.x} ${place.y})`;
 

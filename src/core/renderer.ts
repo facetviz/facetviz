@@ -7,9 +7,12 @@
  * output, etc.) only this module would need to be rewritten.
  */
 
-import { isRich, runAttrs, runsOf } from './rich-text.js';
+import { isRich, richLines, runAttrs, runsOf } from './rich-text.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/** The gap between a text's lines, in ems. */
+const LINE_HEIGHT = 1.2;
 
 export type Attrs = Record<string, string | number | undefined | null>;
 
@@ -67,15 +70,35 @@ export class Renderer {
     attrs: Attrs = {},
     parent?: SVGElement,
   ): SVGTextElement {
-    const el = this.create('text', { x, y, ...attrs }, parent ?? this.root);
-    // Text in pieces (rich-text.ts): a <tspan> each, in its own style.
+    // `data-grow="down"`: more lines go below the first (a label hanging
+    // under its point); otherwise above it, or round it when centred.
+    const { 'data-grow': grow, ...own } = attrs;
+    const el = this.create('text', { x, y, ...own }, parent ?? this.root);
+    const lines = content.includes('\n') ? richLines(content) : null;
+    if (lines && lines.length > 1) {
+      // A line break starts a line of its own, each lined up under the
+      // text's x; the block sits where one line would (LINE_HEIGHT em apart).
+      const n = lines.length;
+      const baseline = String(own['dominant-baseline'] ?? '');
+      const first = grow === 'down' || baseline === 'hanging' ? 0 : baseline === 'middle' || baseline === 'central' ? -((n - 1) * LINE_HEIGHT) / 2 : -(n - 1) * LINE_HEIGHT;
+      lines.forEach((line, i) => {
+        const row = this.create('tspan', { x, dy: `${i === 0 ? first : LINE_HEIGHT}em` }, el);
+        this.fill(row, line || '\u200b');
+      });
+      return el;
+    }
+    this.fill(el, content);
+    return el;
+  }
+
+  /** Text in pieces (rich-text.ts): a <tspan> each, in its own style. */
+  private fill(el: SVGElement, content: string): void {
     if (isRich(content)) {
       for (const run of runsOf(content)) {
         const span = this.create('tspan', runAttrs(run), el);
         span.textContent = run.text;
       }
     } else el.textContent = content;
-    return el;
   }
 
   /**
@@ -86,6 +109,15 @@ export class Renderer {
     // Each measurement forces a layout, so one text in one style is measured
     // once per render (an axis with thousands of categories asks again and
     // again). `clear` forgets them, as a new render may change the fonts.
+    // Lines: as wide as the widest, one line height each.
+    if (content.includes('\n')) {
+      const lines = richLines(content);
+      if (lines.length > 1) {
+        const sizes = lines.map((l) => this.measureText(l, attrs));
+        const one = Math.max(...sizes.map((m) => m.height), parseFloat(String(attrs['font-size'] ?? '11')) || 11);
+        return { width: Math.max(...sizes.map((m) => m.width)), height: one * (1 + (lines.length - 1) * LINE_HEIGHT) };
+      }
+    }
     // Text in pieces: each run measured in its own style, added up.
     if (isRich(content)) {
       return runsOf(content).reduce(

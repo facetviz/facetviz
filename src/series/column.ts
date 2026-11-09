@@ -719,7 +719,7 @@ export class ColumnSeries extends BaseSeries {
             : { x: cx, y: bottom - 4 - d, anchor: "middle" }
           : dl.rotation
             ? { x: cx, y: top + 4 + d, anchor: "middle", side: "down" }
-            : { x: cx, y: top + 12 + d, anchor: "middle" };
+            : { x: cx, y: top + 12 + d, anchor: "middle", grow: "down" };
       else if (pos === "center")
         place = {
           x: cx,
@@ -728,7 +728,7 @@ export class ColumnSeries extends BaseSeries {
           verticalAlign: "middle",
         };
       else if (pos === "base")
-        place = flip ? { x: cx, y: top + 12 + d, anchor: "middle" } : { x: cx, y: bottom - 5 - d, anchor: "middle" };
+        place = flip ? { x: cx, y: top + 12 + d, anchor: "middle", grow: "down" } : { x: cx, y: bottom - 5 - d, anchor: "middle" };
       // Outside: past the end, under a column that runs down.
       else place = flip
         ? { x: cx, y: bottom + 4 + d, anchor: "middle", verticalAlign: "hanging", side: "down" }
