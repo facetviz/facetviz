@@ -215,7 +215,7 @@ export class PieSeries extends BaseSeries {
       el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
 
       const label = this.labelTexts.get(p) ?? this.labelText(p, p.name ?? p.x, value, total);
-      this.drawLabel(ctx, g, c, rr, innerR, angle, end, label, color, layout);
+      this.drawLabel(ctx, g, c, rr, innerR, angle, end, label, color, layout, this.sliceContext(p, value, total, color));
       angle = end;
     });
     // Values off the chart still count in the whole: their room is left
@@ -314,7 +314,7 @@ export class PieSeries extends BaseSeries {
 
         const name = String(p.options[dims[1]] ?? p.name ?? p.x);
         const label = this.labelText(p, name, value, total);
-        this.drawLabel(ctx, g, c, c.radius, midR, a2, e2, label, color, layout);
+        this.drawLabel(ctx, g, c, c.radius, midR, a2, e2, label, color, layout, this.sliceContext(p, value, total, color));
         a2 = e2;
       });
       angle = end;
@@ -490,6 +490,11 @@ export class PieSeries extends BaseSeries {
    * label that would collide with the previous one on its side is skipped,
    * leaving the rest legible.
    */
+  /** A slice as its label's `colorOf` reads it. */
+  private sliceContext(p: Point, value: number, total: number, color: string): LabelContext {
+    return { x: p.x, y: value, point: p.options, series: this.name, name: p.name, index: p.index, color, total, percentage: total ? (value / total) * 100 : undefined };
+  }
+
   private drawLabel(
     ctx: SeriesRenderContext,
     g: SVGGElement,
@@ -501,6 +506,8 @@ export class PieSeries extends BaseSeries {
     text: string,
     sliceColor: string,
     layout: LabelLayout,
+    /** The slice, for `dataLabels.colorOf` (a label coloured by its value). */
+    lctx?: LabelContext,
   ): void {
     const dl = this.options.dataLabels;
     if (!dl?.enabled || !text) return;
@@ -520,6 +527,7 @@ export class PieSeries extends BaseSeries {
             ? { x: inside.x, y: inside.y, anchor: 'middle', verticalAlign: 'middle' }
             : { x: inside.x, y: inside.y + fontPx * 0.35, anchor: 'middle' },
           { ...dl, color: dl.color ?? textOn(sliceColor) },
+          lctx,
         );
         return;
       }
@@ -592,6 +600,7 @@ export class PieSeries extends BaseSeries {
       },
       // The offset is in the line already.
       { ...dl, offsetX: 0, offsetY: 0 },
+      lctx,
     );
   }
 

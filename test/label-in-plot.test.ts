@@ -56,3 +56,24 @@ describe("data labels stay inside the plot", () => {
     expect(labels.some((t) => t.textContent!.startsWith("38.7M"))).toBe(true);
   });
 });
+
+describe("pie labels coloured by value", () => {
+  beforeEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("a pie's labels take dataLabels.colorOf for their slice (app BUG-1252)", () => {
+    const el = container();
+    new FacetViz(el, {
+      chart: { type: "pie", width: 400, height: 300, animation: false, reflow: false },
+      series: [{
+        name: "S",
+        data: [{ name: "A", y: 70 }, { name: "B", y: 30 }],
+        dataLabels: { enabled: true, formatter: (c: { name?: unknown }) => `${c.name}`, colorOf: (c: { y?: number }) => ((c.y ?? 0) > 50 ? "#ff0000" : null) },
+      }],
+    } as never);
+    const fill = (n: string) => [...el.querySelectorAll("text")].find((t) => t.textContent === n)?.getAttribute("fill");
+    expect(fill("A")).toBe("#ff0000");
+    expect(fill("B")).not.toBe("#ff0000");
+  });
+});
