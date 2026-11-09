@@ -17,7 +17,7 @@ const series = [{ type: 'column' as const, name: 'S', data: [3, 5, 2] }];
 describe('minor ticks and grid lines', () => {
   it('draws short tick marks at the minor intervals, with or without minor grid lines', () => {
     const ticks = (el: HTMLElement) => [...el.querySelectorAll('[data-fv-id="yAxis[0]"] line:not(.facet-gridline):not(.facet-minor-gridline)')];
-    const plain = ticks(render({ xAxis: { categories: ['A', 'B', 'C'] }, yAxis: {}, series })).length;
+    const plain = ticks(render({ xAxis: { categories: ['A', 'B', 'C'] }, yAxis: { ticks: true }, series })).length;
     const el = render({ xAxis: { categories: ['A', 'B', 'C'] }, yAxis: { minorTickInterval: 'auto', minorTicks: true }, series });
     expect(ticks(el).length).toBeGreaterThan(plain);
     expect(el.querySelectorAll('.facet-minor-gridline').length).toBeGreaterThan(0);
@@ -56,12 +56,26 @@ describe('minor ticks and grid lines', () => {
       const t = [...el.querySelectorAll('[data-fv-id="yAxis[0]"] line:not(.facet-gridline):not(.facet-minor-gridline)')].find((l) => l.getAttribute('y1') === l.getAttribute('y2'))!;
       return { len: Number(t.getAttribute('x2')) - Number(t.getAttribute('x1')), color: t.getAttribute('stroke') };
     };
-    expect(tick({}).len).toBe(5);
-    expect(tick({ tickLength: 8, tickColor: '#ff0000' })).toEqual({ len: 8, color: '#ff0000' });
+    expect(tick({ ticks: true }).len).toBe(5);
+    expect(tick({ ticks: true, tickLength: 8, tickColor: '#ff0000' })).toEqual({ len: 8, color: '#ff0000' });
     // Outside, never so long it reaches the labels.
-    expect(tick({ tickLength: 30 }).len).toBe(8);
+    expect(tick({ ticks: true, tickLength: 30 }).len).toBe(8);
     // Inside: into the plot, from the axis line.
-    expect(tick({ tickPosition: 'inside', tickLength: 6 }).len).toBe(-6);
+    expect(tick({ ticks: true, tickPosition: 'inside', tickLength: 6 }).len).toBe(-6);
+  });
+
+  it('draws a y axis without its line or tick marks unless asked for', () => {
+    const marks = (y: Record<string, unknown>) =>
+      [...render({ xAxis: { categories: ['A', 'B', 'C'] }, yAxis: y, series }).querySelectorAll('[data-fv-id="yAxis[0]"] line:not(.facet-gridline):not(.facet-minor-gridline)')];
+    const vertical = (ls: Element[]) => ls.filter((l) => l.getAttribute('x1') === l.getAttribute('x2')).length;
+    const horizontal = (ls: Element[]) => ls.filter((l) => l.getAttribute('y1') === l.getAttribute('y2')).length;
+    expect(vertical(marks({}))).toBe(0);
+    expect(horizontal(marks({}))).toBe(0);
+    expect(vertical(marks({ lineWidth: 1 }))).toBe(1);
+    expect(horizontal(marks({ ticks: true }))).toBeGreaterThan(0);
+    // The x axis keeps its line.
+    const el = render({ xAxis: { categories: ['A', 'B', 'C'] }, series });
+    expect(el.querySelectorAll('[data-fv-id="xAxis[0]"] line:not(.facet-gridline)').length).toBeGreaterThan(0);
   });
 
   it('keeps every other category band filled in panels without labels', () => {

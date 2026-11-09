@@ -563,8 +563,10 @@ export interface AxisOptions {
    * `minorGridLineWidth: 0` keeps the ticks without the grid lines). */
   minorTicks?: boolean;
   lineColor?: string;
+  /** The axis line's width, px. Default 1; a y axis's 0 (none), except on a polar chart. */
   lineWidth?: number;
-  /** Draw the small tick marks between the axis line and its labels. Default true. */
+  /** Draw the small tick marks between the axis line and its labels. Default
+   * true; a y axis's false, except on a polar chart. */
   ticks?: boolean;
   /** Reference lines drawn across the plot at fixed axis values. */
   plotLines?: PlotLineOptions[];

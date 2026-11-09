@@ -75,6 +75,14 @@ function resolveAxes(
       if (typeof range.end === "number" && r.max === undefined) r.max = range.end;
     }
     if (range?.includeZero !== undefined && r.startOnZero === undefined) r.startOnZero = range.includeZero;
+    // A y axis has no line and no tick marks unless asked for (`lineWidth`,
+    // `ticks: true`, or `minorTicks`, which brings the major ones too): its
+    // labels and grid lines read on their own. A polar chart's radial axis
+    // keeps both.
+    if (kind === "yAxis" && !options.chart?.polar) {
+      if (r.lineWidth === undefined) r.lineWidth = 0;
+      if (r.ticks === undefined && !r.minorTicks) r.ticks = false;
+    }
     return r;
   });
   return Array.isArray(axis) || out.length > 1 ? out : out[0];
