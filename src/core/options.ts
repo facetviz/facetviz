@@ -473,6 +473,12 @@ export interface AxisLabelOptions {
    * The first rotation that fits is selected before labels are thinned.
    */
   autoRotation?: number[];
+  /**
+   * Horizontal category labels too wide for their slot are drawn smaller,
+   * down to this size in px (`true`: 9), before they're tilted, cut short
+   * or thinned. The label's set size stays the largest. Default off.
+   */
+  shrinkToFit?: boolean | number;
   /** Draw every Nth label. Automatic collision handling may choose a larger step. */
   step?: number;
   /** Maximum rendered width of one label in pixels. */

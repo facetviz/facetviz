@@ -148,6 +148,8 @@ export class Axis {
 
   /** Width crowded category labels are truncated to this render, if any. */
   private fitWidth?: number;
+  /** The labels' font size in px when labels.shrinkToFit drew them smaller. */
+  private shrunkFont?: number;
   /** A category's slot this render: its width along the bottom, its
    * height up the side (labels.subLabel fits to it). */
   private slotWidth?: number;
@@ -205,6 +207,7 @@ export class Axis {
     // only the label text skips. Left alone when the caller already rotated
     // labels to make room.
     this.fitWidth = undefined;
+    this.shrunkFont = undefined;
     this.slotWidth = undefined;
     this.slotHeight = undefined;
     this.sideWidth = undefined;
@@ -220,6 +223,23 @@ export class Axis {
     if (isCategory && labelsEnabled && this.horizontal) {
       const band = scale.bandwidth();
       if (band > 0) {
+        // Too wide for the slot: smaller first, down to the floor, so the
+        // names stay whole and level as the chart narrows.
+        const shrink = options.labels?.shrinkToFit;
+        if (shrink && options.labels?.rotation === undefined) {
+          const texts = ticks.map((t) => this.labelText(scale, t));
+          const size = parseFloat(this.labelStyle()["font-size"] ?? "11") || 11;
+          const floor = Math.min(size, typeof shrink === "number" ? shrink : 9);
+          const wide = widestText(renderer, texts, this.labelStyle());
+          const room = band * labelStep - 6;
+          if (wide > room && room > 0) {
+            // Text width grows with its size: scale it, then check (kerning
+            // and rounding) and step down a px until it fits.
+            let px = Math.max(floor, Math.floor((size * room) / wide));
+            this.shrunkFont = px;
+            while (px > floor && widestText(renderer, texts, this.labelStyle()) > room) this.shrunkFont = --px;
+          }
+        }
         const style = this.labelStyle();
         const widest = widestText(renderer, ticks.map((t) => this.labelText(scale, t)), style);
         if (options.labels?.rotation === undefined) {
@@ -692,7 +712,7 @@ export class Axis {
     // chart.ts's render()); a caller's own `labels.style.font-size` still
     // wins verbatim over that default.
     const customStyle = sanitizeStyle(this.cfg.options.labels?.style);
-    return { ...FONTS.axisLabel, ...customStyle };
+    return { ...FONTS.axisLabel, ...customStyle, ...(this.shrunkFont != null ? { "font-size": `${this.shrunkFont}px` } : {}) };
   }
 
   private fitLabel(text: string, style: Record<string, string>): string | undefined {
@@ -1027,6 +1047,7 @@ export class Axis {
   labelExtent(): number {
     const { scale, options } = this.cfg;
     const labelStyle = sanitizeStyle(options.labels?.style);
+    if (this.shrunkFont != null) labelStyle['font-size'] = `${this.shrunkFont}px`;
     const fontPx = parseFloat(labelStyle['font-size'] ?? FONTS.axisLabel['font-size'] ?? '11') || 11;
     let widest = widestText(
       this.cfg.renderer,

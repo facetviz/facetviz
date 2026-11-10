@@ -15,6 +15,15 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.2.0` to take only patches.
 
+## 0.2.2 — 2026-11-10
+
+### Added
+
+- **`xAxis.labels.shrinkToFit`**: horizontal category labels too wide for
+  their slot are drawn smaller, down to a floor (`true`: 9 px, or a number),
+  before they're tilted, cut short or thinned; the set size stays the
+  largest. Off by default.
+
 ## 0.2.1 — 2026-11-10
 
 ### Added
