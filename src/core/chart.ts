@@ -222,6 +222,9 @@ export class FacetViz {
   /** The points given a focus stop, per series: a quick check for a second
    * hover target of a point already exposed. */
   private accessibleBySeries = new Map<BaseSeries, Set<Point>>();
+  /** With `chart.hoverTogether`: each x's hover highlights, every series'
+   * marks there, switched on and off together. Reset each render. */
+  private hoverByX = new Map<string, { on: () => void; off: () => void }[]>();
   /** Each series' total of y, for tooltips' percentage; worked out once. */
   private seriesTotals = new Map<BaseSeries, number>();
   private accessiblePoints: Array<{
@@ -553,6 +556,7 @@ export class FacetViz {
     this.boostHoverCleanups = [];
     this.accessiblePoints = [];
     this.accessibleBySeries = new Map();
+    this.hoverByX = new Map();
     this.seriesTotals = new Map();
     if (!this.renderer) {
       this.renderer = new Renderer(this.width, this.height);
@@ -5517,7 +5521,7 @@ export class FacetViz {
 
   private bindPointInteraction(el: SVGElement, s: BaseSeries, p: Point, center?: { x: number; y: number }): void {
     // Hover scale/highlight animation — independent of the tooltip.
-    this.applyHover(el, s, center);
+    this.applyHover(el, s, center, p);
     this.bindPointAccessibility(el, s, p);
     el.addEventListener("contextmenu", (e) =>
       this.handlePointEvent("contextMenu", s, p, e),
@@ -5751,7 +5755,7 @@ export class FacetViz {
    * the piece so the whole width sits inside it, and its scale grows it out
    * from the circle's centre so it stays between its neighbours' edges.
    */
-  private applyHover(el: SVGElement, s: BaseSeries, center?: { x: number; y: number }): void {
+  private applyHover(el: SVGElement, s: BaseSeries, center?: { x: number; y: number }, p?: Point): void {
     const hover = s.options.states?.hover;
     if (hover?.enabled === false) return;
     const scale = hover?.scale ?? 0;
@@ -5771,7 +5775,7 @@ export class FacetViz {
         st.transform = `scale(${scale})`;
       }
     };
-    el.addEventListener("mouseenter", () => {
+    const on = () => {
       style.filter = `brightness(${1 + brightness})`;
       if (border && !hidden(el)) {
         const fill = el.getAttribute("fill");
@@ -5792,15 +5796,27 @@ export class FacetViz {
         style.transition = "transform 0.12s ease, filter 0.12s ease";
         transform(style);
       }
-    });
-    el.addEventListener("mouseleave", () => {
+    };
+    const off = () => {
       style.filter = "";
       style.stroke = "";
       style.strokeWidth = "";
       if (scale) style.transform = "";
       outline.forEach((o) => o.remove());
       outline = [];
-    });
+    };
+    // Every series' mark at this x lights up with it (chart.hoverTogether).
+    const together = !!this.options.chart?.hoverTogether && p?.x != null && !center && s.capabilities().cartesian;
+    let group: { on: () => void; off: () => void }[] = [{ on, off }];
+    if (together) {
+      const key = String(p!.x);
+      const list = this.hoverByX.get(key) ?? [];
+      list.push({ on, off });
+      this.hoverByX.set(key, list);
+      group = list;
+    }
+    el.addEventListener("mouseenter", () => group.forEach((g) => g.on()));
+    el.addEventListener("mouseleave", () => group.forEach((g) => g.off()));
   }
 
   /** A hovered circle piece's border: a copy of its shape, unfilled, laid

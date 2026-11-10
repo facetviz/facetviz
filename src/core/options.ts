@@ -1310,6 +1310,12 @@ export interface ChartOptions {
     /** Auto re-render when the container resizes (default true). */
     reflow?: boolean;
     /**
+     * Hovering a mark highlights every series' mark at the same x as well
+     * (a column and the dot over it), not the hovered one alone. Cartesian
+     * series only. Default `false`.
+     */
+    hoverTogether?: boolean;
+    /**
      * Prioritize the plot on constrained charts by compacting default axis-title
      * and legend gaps, hiding data labels, and, at the smallest sizes, hiding
      * axis lines. Explicit margin options are never compacted. Default `true`;

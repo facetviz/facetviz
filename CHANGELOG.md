@@ -15,6 +15,14 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.2.0` to take only patches.
 
+## 0.2.1 — 2026-11-10
+
+### Added
+
+- **`chart.hoverTogether`**: hovering a mark highlights every series' mark at
+  the same x too (a column and the dot over it), and both go back together.
+  Cartesian series only; off by default, so unchanged charts hover as before.
+
 ## 0.2.0 — 2026-11-09
 
 ### Breaking
