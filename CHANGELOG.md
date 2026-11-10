@@ -15,6 +15,16 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.2.0` to take only patches.
 
+## 0.2.3 — 2026-11-10
+
+### Fixed
+
+- **Measure rows in small multiples drew the value axis title over their
+  names.** With series in panes laid in rows and the panels split by a field,
+  each row's measure name is its value axis title: the axis's own title is no
+  longer drawn rotated in every row on top of it, nor room kept for it. A bar
+  chart's category title moves past the names.
+
 ## 0.2.2 — 2026-11-10
 
 ### Added

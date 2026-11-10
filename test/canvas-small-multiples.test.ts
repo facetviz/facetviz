@@ -166,6 +166,21 @@ describe('small multiples on the canvas', () => {
       expect(Number(names[0].getAttribute('x'))).toBeLessThan(Number(firstPane.getAttribute('x')) - 20);
     });
 
+    it('draws only the measure names at the left of the rows when the value axis has a title too', () => {
+      const el = render({
+        trellis: { columns: 'cat' },
+        yAxis: { title: { text: 'Sales' } },
+        series: [{ type: 'column', name: 'Sales', data }, { type: 'column', name: 'Profit', data: profit, pane: 1 }],
+      });
+      // Not a rotated 'Sales' in each row over the names.
+      const titles = [...el.querySelectorAll('[data-fv-kind="axisTitle"][data-fv-id="yAxis[0]"]')];
+      expect(titles.map((t) => t.textContent)).toEqual(['Sales', 'Profit']);
+      expect(titles.every((t) => t.closest('.facet-pane-names') && !t.getAttribute('transform'))).toBe(true);
+      // And no room kept for it: the plots start as they would untitled.
+      const x = (e: Element) => num(e.querySelector('[data-fv-kind="plotArea"]')!, 'x');
+      expect(x(el)).toBeCloseTo(x(two()), 6);
+    });
+
     it('puts the measures side by side with paneLayout columns, each labelling its value axis', () => {
       const el = two({ paneLayout: 'columns' });
       const areas = [...el.querySelectorAll('[data-fv-kind="plotArea"]')];

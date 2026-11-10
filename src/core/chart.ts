@@ -2664,6 +2664,9 @@ export class FacetViz {
     const leaves = measuresAcross ? grid.columns.leaves : grid.rows.leaves;
     const measureNames = measured ? leaves.map((l) => measureName(Number(l.measure ?? 0))) : [];
     const nameLeft = measured && !measuresAcross ? this.paneNameWidth(measureNames) : 0;
+    // Measure names at the left of value-axis rows stand for the value
+    // axis's title: it isn't drawn as well, nor room kept for it.
+    const leftNamed = nameLeft > 0 && !inverted;
     const nameTop = measuresAcross ? PANE_NAME_HEIGHT : 0;
     const leftBand = (leftOpts.size ?? LAYOUT.tickLength + 8 + axisLabelOffset(leftOpts) +
       (!inverted
@@ -2671,7 +2674,7 @@ export class FacetViz {
         : categories
           ? this.catLabelWidth(allVisible)
           // Bars placed at numbers: those numbers up the side.
-          : this.numberLabelWidth(this.xNumericDomain(allVisible), xOpts)) + titleRoom(leftOpts)) + nameLeft;
+          : this.numberLabelWidth(this.xNumericDomain(allVisible), xOpts)) + (leftNamed ? 0 : titleRoom(leftOpts))) + nameLeft;
     const rightBand = hasSecondary && yOpts1
       ? yOpts1.size ?? LAYOUT.tickLength + 8 + axisLabelOffset(yOpts1) + this.valueLabelWidth(secondaryVisible, yOpts1) + titleRoom(yOpts1)
       : 0;
@@ -2884,10 +2887,11 @@ export class FacetViz {
 
     // The left axis's title in every pane row, centred on it and cut short
     // (the full title on hover) where the row is shorter than the title.
-    const leftTitle = leftOpts.title?.text && leftOpts.title.enabled !== false ? leftOpts.title : undefined;
+    // A category title (bars) goes after the measure names, not under them.
+    const leftTitle = !leftNamed && leftOpts.title?.text && leftOpts.title.enabled !== false ? leftOpts.title : undefined;
     if (leftOnce && leftTitle?.text) {
       const font = { ...FONTS.axisTitle, ...sanitizeStyle(leftTitle.style) };
-      const x = layout.plotArea.x - leftBand + 12 - Math.max(0, leftTitle.offset ?? 0);
+      const x = layout.plotArea.x - leftBand + nameLeft + 12 - Math.max(0, leftTitle.offset ?? 0);
       for (const row of layout.rows) {
         const y = row.y + row.height / 2;
         let text: string = leftTitle.text;
