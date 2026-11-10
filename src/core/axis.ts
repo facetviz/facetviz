@@ -231,7 +231,9 @@ export class Axis {
           const size = parseFloat(this.labelStyle()["font-size"] ?? "11") || 11;
           const floor = Math.min(size, typeof shrink === "number" ? shrink : 9);
           const wide = widestText(renderer, texts, this.labelStyle());
-          const room = band * labelStep - 6;
+          // Its slot, or labels.maxWidth when that's narrower.
+          const cap = options.labels?.maxWidth;
+          const room = Math.min(band * labelStep - 6, cap && cap > 0 ? cap : Infinity);
           if (wide > room && room > 0) {
             // Text width grows with its size: scale it, then check (kerning
             // and rounding) and step down a px until it fits.

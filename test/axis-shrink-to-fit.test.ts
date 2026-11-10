@@ -45,6 +45,12 @@ describe('labels.shrinkToFit', () => {
     expect(tiny.every((x) => px(x) === 12)).toBe(true);
   });
 
+  it('fits a maxWidth narrower than the slot too', () => {
+    const t = draw(2400, { shrinkToFit: true, maxWidth: 80 });
+    expect(px(t[0])).toBeLessThan(36);
+    expect(t.map((x) => x.textContent)).toEqual(NAMES);
+  });
+
   it('is off by default: the set size, cut short', () => {
     const t = draw(700, {});
     expect(t.every((x) => px(x) === 36)).toBe(true);

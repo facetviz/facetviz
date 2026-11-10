@@ -21,8 +21,8 @@ Pin `~0.2.0` to take only patches.
 
 - **`xAxis.labels.shrinkToFit`**: horizontal category labels too wide for
   their slot are drawn smaller, down to a floor (`true`: 9 px, or a number),
-  before they're tilted, cut short or thinned; the set size stays the
-  largest. Off by default.
+  before they're tilted, cut short or thinned; a `maxWidth` narrower than
+  the slot counts as the slot. The set size stays the largest. Off by default.
 
 ## 0.2.1 — 2026-11-10
 
