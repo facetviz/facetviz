@@ -15,6 +15,14 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.2.0` to take only patches.
 
+## Unreleased
+
+### Project
+
+- **The licence is now MIT** (was the Prosperity Public License 3.0.0): free
+  to use, change and share, in commercial projects too. `package.json` says
+  `"license": "MIT"`.
+
 ## 0.2.3 — 2026-11-10
 
 ### Fixed

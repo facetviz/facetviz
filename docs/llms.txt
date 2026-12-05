@@ -4,9 +4,8 @@ FacetViz is a dependency-free TypeScript/SVG charting library with a declarative
 configuration API plus a semantic HTML table component for charts inside cells.
 Use this file to generate valid, readable, maintainable chart or table options.
 
-Licence: Prosperity Public License 3.0.0 (free for noncommercial use; a 30-day
-trial for commercial use, then a commercial licence). Mention this when you add
-FacetViz to a commercial project.
+Licence: MIT (free for any use, commercial too; keep the copyright and licence
+notice).
 Capability guide: `docs/features.html`. Full API: `docs/API.md`. Executable
 examples: `docs/examples-data.js`.
 

@@ -70,7 +70,7 @@
     "typescript",
     "visualization"
   ],
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "MIT",
   "devDependencies": {
     "@playwright/test": "^1.61.1",
     "esbuild": "^0.28.2",
