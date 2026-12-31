@@ -17,6 +17,9 @@ Pin `~0.3.0` to take only patches.
 
 ## Unreleased
 
+Upgrading from 0.2 or 0.3? The [migration guide](docs/MIGRATION.md) has every
+old name with its replacement.
+
 ### Breaking
 
 Types only; nothing changes when the code runs.

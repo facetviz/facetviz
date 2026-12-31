@@ -95,4 +95,5 @@ FacetViz is under the [MIT License](LICENSE.md): free to use, change and
 share, in commercial projects too, as long as the copyright and licence notice
 stay with it.
 
-See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
+See [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and the
+[migration guide](docs/MIGRATION.md) for coming from 0.2.

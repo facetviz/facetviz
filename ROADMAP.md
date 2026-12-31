@@ -60,24 +60,24 @@ Breaking changes go together in one release, early enough to leave two
 quarters of use before 1.0. Old names keep working, with a console warning,
 until 1.0.
 
-- [ ] One way to do each thing: merge duplicate options (`colors`,
+- [x] One way to do each thing: merge duplicate options (`colors`,
       `startOnZero` / `includeZero`, `min` / `range.start`), and one rule for
       naming on/off options. ([#12](https://github.com/facetviz/facetviz/issues/12))
-- [ ] Rename options that share a name but not a meaning: `chart.responsive`
+- [x] Rename options that share a name but not a meaning: `chart.responsive`
       and root `responsive`; "canvas" for both the layout and the drawing
       surface. ([#13](https://github.com/facetviz/facetviz/issues/13))
-- [ ] Types: typed event callbacks, custom series types, and every public
+- [x] Types: typed event callbacks, custom series types, and every public
       option type exported. ([#14](https://github.com/facetviz/facetviz/issues/14))
-- [ ] `update()` can clear an option; `setSize()` can be undone. ([#15](https://github.com/facetviz/facetviz/issues/15))
-- [ ] Make chart internals private; move `Renderer`, scales and `BaseSeries`
+- [x] `update()` can clear an option; `setSize()` can be undone. ([#15](https://github.com/facetviz/facetviz/issues/15))
+- [x] Make chart internals private; move `Renderer`, scales and `BaseSeries`
       to `facetviz/extend`, marked experimental. ([#16](https://github.com/facetviz/facetviz/issues/16))
-- [ ] Locale: month names, number separators and built-in words ("Reset zoom",
+- [x] Locale: month names, number separators and built-in words ("Reset zoom",
       "Back") can be set. They are fixed in English today. ([#17](https://github.com/facetviz/facetviz/issues/17))
-- [ ] A CI check that fails when the public API changes unintentionally. ([#18](https://github.com/facetviz/facetviz/issues/18))
-- [ ] Docs match the code: chart type lists and option defaults generated from
+- [x] A CI check that fails when the public API changes unintentionally. ([#18](https://github.com/facetviz/facetviz/issues/18))
+- [x] Docs match the code: chart type lists and option defaults generated from
       source. `treemap`, `map`, `decomp` and `tick` are missing from
       `llms.txt`. ([#19](https://github.com/facetviz/facetviz/issues/19))
-- [ ] A migration guide for 0.2 → 0.4. ([#20](https://github.com/facetviz/facetviz/issues/20))
+- [x] A migration guide for 0.2 → 0.4. ([#20](https://github.com/facetviz/facetviz/issues/20))
 
 ## Q3: fast and small (0.5)
 
