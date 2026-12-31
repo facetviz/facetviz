@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatValue, formatString, formatDate, abbreviateNumber, groupThousands, niceTicks, niceDateTicks, decimateLine } from '../src/core/utils.js';
+import { formatNumber, formatValue, formatString, formatDate, abbreviateNumber, groupThousands, niceTicks, niceDateTicks, decimateLine } from '../src/core/utils.js';
 
 describe('formatValue', () => {
   it('fixed + thousands', () => {
@@ -12,6 +12,32 @@ describe('formatValue', () => {
   it('SI abbreviation', () => {
     expect(formatValue(1234567, '.2s')).toBe('1.23M');
     expect(formatValue(5300, '.1s')).toBe('5.3k');
+  });
+  it('takes any letters in a prefix', () => {
+    expect(formatValue(1234, 'Rs ,.0f')).toBe('Rs 1,234');
+    expect(formatValue(1234.5, 'USD ,.2f')).toBe('USD 1,234.50');
+    expect(formatValue(1234.5, 'Fr. ,.1f')).toBe('Fr. 1,234.5');
+    expect(formatValue(5300, 'used .1s')).toBe('used 5.3k');
+    expect(formatValue(42.7, 'Rs d')).toBe('Rs 43');
+    expect(formatValue(0.5, 'fees %')).toBe('fees 50%');
+    expect(formatValue(1234, 'Rs ,')).toBe('Rs 1,234');
+    expect(formatValue(7, 'Rs ')).toBe('Rs 7');
+  });
+  it('reads other specs as before', () => {
+    expect(formatValue(1234.5, '$, units')).toBe('$1,234.5 units');
+    expect(formatValue(12.4, 'dpx')).toBe('12px');
+    expect(formatValue(5300, '$s, about')).toBe('$5.3k, about');
+    expect(formatValue(12.34, '.1f days')).toBe('12.3 days');
+    expect(formatValue(12, '')).toBe('12');
+  });
+  it('gives a value that rounds to zero no sign', () => {
+    expect(formatValue(-0.4, ',.0f')).toBe('0');
+    expect(formatValue(-0.001, '$,.2f')).toBe('$0.00');
+    expect(formatValue(-0.0001, '.1%')).toBe('0.0%');
+    expect(formatValue(-0.01, '.1s')).toBe('0');
+    expect(formatValue(-0.4, 'd')).toBe('0');
+    expect(formatValue(-0.6, ',.0f')).toBe('-1');
+    expect(formatNumber(-0.04, { decimals: 1, prefix: '€' })).toBe('€0.0');
   });
   it('integer', () => expect(formatValue(42.7, 'd')).toBe('43'));
 });

@@ -186,6 +186,26 @@ function trimZeros(s: string): string {
   return s.includes('.') ? s.replace(/\.?0+$/, '') : s;
 }
 
+/** A value that rounds to zero has no sign: `-0.0` is `0.0`. */
+function unsignedZero(s: string): string {
+  return /^-[0.]+$/.test(s) ? s.slice(1) : s;
+}
+
+/**
+ * Where the format itself starts in a spec, after its prefix: at the decimals
+ * or a grouped type (`,.0f`, `.2s`, `,d`) if there are any, else at the first
+ * comma, `%` or type letter that stands alone, else at one with its unit
+ * straight after it (`dpx`).
+ */
+function formatStart(spec: string): number {
+  const precise = spec.search(/,?\.\d|,[sfed%]/);
+  if (precise >= 0) return precise;
+  const loose = /[,%]|(^|[^\p{L}])[sfed](?!\p{L})/u.exec(spec) ?? /(^|[^\p{L}])[sfed]/u.exec(spec);
+  if (loose) return loose.index + (loose[1]?.length ?? 0);
+  const digit = spec.search(/\d/);
+  return digit >= 0 ? digit : spec.length;
+}
+
 /**
  * Format a number against a compact, printf-style spec:
  *
@@ -195,13 +215,15 @@ function trimZeros(s: string): string {
  *         · `d` integer · (omitted) plain
  *
  * Examples: `,.0f` → `1,234` · `.1%` → `12.3%` · `$,.2f` → `$1,234.50`
- *           · `.2s` → `1.23M` · `.3e` → `1.235e+3`
+ *           · `.2s` → `1.23M` · `.3e` → `1.235e+3` · `Rs ,.0f` → `Rs 1,234`
+ *
+ * A prefix may contain any letters: a type letter inside a word isn't one.
  */
 export function formatValue(value: number, spec: string): string {
   if (typeof value !== 'number' || Number.isNaN(value)) return '';
-  const m = /^([^,.\d%sfed]*)(,)?(?:\.(\d+))?([sfed%])?(.*)$/.exec(spec);
-  if (!m) return String(value);
-  const [, prefix = '', comma, decStr, type, suffix = ''] = m;
+  const at = formatStart(spec);
+  const prefix = spec.slice(0, at);
+  const [, comma, decStr, type, suffix = ''] = /^(,)?(?:\.(\d+))?([sfed%])?([^]*)$/.exec(spec.slice(at))!;
   const decimals = decStr !== undefined ? parseInt(decStr, 10) : undefined;
 
   let out: string;
@@ -213,6 +235,7 @@ export function formatValue(value: number, spec: string): string {
     case 'd': out = Math.round(value).toString(); break;
     default: out = decimals !== undefined ? value.toFixed(decimals) : String(value);
   }
+  out = unsignedZero(out);
   if (comma && type !== 's') out = groupThousands(out);
   return `${prefix}${out}${unit}${suffix}`;
 }
@@ -223,7 +246,7 @@ export function formatNumber(
   opts: { decimals?: number; prefix?: string; suffix?: string; thousands?: boolean } = {},
 ): string {
   if (value === undefined || value === null || Number.isNaN(value)) return '';
-  let n = opts.decimals !== undefined ? value.toFixed(opts.decimals) : String(value);
+  let n = unsignedZero(opts.decimals !== undefined ? value.toFixed(opts.decimals) : String(value));
   if (opts.thousands) n = groupThousands(n);
   return `${opts.prefix ?? ''}${n}${opts.suffix ?? ''}`;
 }
