@@ -231,9 +231,25 @@ export function formatNumber(
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-/** Format a Date / timestamp with strftime-style tokens (`%Y-%m-%d %H:%M`). */
+/**
+ * Read a date the way charts show it, in local time. JavaScript takes a string
+ * with no time (`2024-01-01`, `2024-01`, `2024`) as midnight UTC, which is still
+ * the day before west of UTC, so those become local midnight of the day they
+ * name. Everything else is a moment in time and is read as usual.
+ */
+export function parseDate(value: string | number | Date): Date {
+  const date = value instanceof Date ? value : new Date(value);
+  if (typeof value !== 'string' || Number.isNaN(date.getTime())) return date;
+  if (!/^\d{4}(-\d{2}){0,2}$/.test(value)) return date;
+  const local = new Date(2000, 0, 1);
+  local.setFullYear(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  return local;
+}
+
+/** Format a Date / timestamp with strftime-style tokens (`%Y-%m-%d %H:%M`).
+ *  A string with no time (`2024-01-01`) keeps its own day in every time zone. */
 export function formatDate(value: string | number | Date, pattern: string): string {
-  const d = value instanceof Date ? value : new Date(value);
+  const d = parseDate(value);
   if (Number.isNaN(d.getTime())) return String(value);
   const p2 = (n: number) => String(n).padStart(2, '0');
   const map: Record<string, string> = {

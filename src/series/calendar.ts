@@ -4,7 +4,7 @@
  * coloured along a sequential scale. Self-contained (non-cartesian).
  */
 
-import { minOf, maxOf } from '../core/utils.js';
+import { minOf, maxOf, parseDate } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { lerpColor } from '../core/colors.js';
 import { FONTS } from '../core/defaults.js';
@@ -29,7 +29,7 @@ export class CalendarSeries extends BaseSeries {
     const g = renderer.group({ class: `facet-series facet-calendar ${this.name}` }, renderer.root);
 
     const days = this.points
-      .map((p) => ({ date: new Date(p.options.date ?? p.x), value: p.options.value ?? p.y ?? 0, point: p }))
+      .map((p) => ({ date: parseDate(p.options.date ?? p.x), value: p.options.value ?? p.y ?? 0, point: p }))
       .filter((d) => !Number.isNaN(d.date.getTime()))
       .sort((a, b) => a.date.getTime() - b.date.getTime());
     if (!days.length) return;
