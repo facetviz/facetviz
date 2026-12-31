@@ -19,6 +19,11 @@ Pin `~0.2.0` to take only patches.
 
 ### Behaviour
 
+- **Drill-down, zoom and hidden items kept stale state after an update** (#9).
+  Replacing the data leaves the drill-down, so Back no longer stays behind;
+  a resize, new title or appended point no longer jumps out of it. Reset zoom
+  shows only after a zoom and gives back your own `min` and `max`. Hidden
+  slices and series are remembered by name, not place, across `setData`.
 - **A chart given no `yAxis` option draws no y axis line or tick marks**, as
   one given `yAxis: {}` has since 0.1.108. To bring them back, set
   `yAxis: { lineWidth: 1, ticks: true }`.
