@@ -87,6 +87,8 @@ npm run dev
 The tag runs the tests, publishes to npm and creates the GitHub release. A
 version such as `1.0.0-rc.1` is published under npm's `next` tag.
 
+`npm publish` in this folder is refused, so that every version on npm has a tag.
+
 ## License
 
 FacetViz is under the [MIT License](LICENSE.md): free to use, change and
