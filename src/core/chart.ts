@@ -1651,8 +1651,9 @@ export class FacetViz {
     // A subtitle line beyond the title.
     const subtitle = title && opts.title?.subtitle ? SUBTITLE_LINE : 0;
     const titleMargin = opts.title?.margin ??
-      (side === "top" || side === "bottom" ? LAYOUT.axisTitleGap : 8) *
-        this.chromeSpacingScale(side);
+      (side === "top" || side === "bottom"
+        ? LAYOUT.axisTitleGap * this.chromeSpacingScale(side)
+        : Math.max(LAYOUT.minSideTitleGap, LAYOUT.sideTitleGap * this.chromeSpacingScale(side)));
     const titleExtra = title
       ? 10 +
         titleMargin +
@@ -4242,9 +4243,12 @@ export class FacetViz {
       for (const p of s.points) maxVal = Math.max(maxVal, p.y ?? 0);
     maxVal = yOpts.max ?? (maxVal || 1);
 
-    // Reserve: bottom for the two value axes, a central gutter for category names.
+    // Reserve: bottom for the two value axes with the side's name below its
+    // tick labels, a central gutter for category names.
+    const namePx = parseFloat(FONTS.axisTitle["font-size"] ?? "12") || 12;
+    const labelPx = parseFloat({ ...FONTS.axisLabel, ...sanitizeStyle(yOpts.labels?.style) }["font-size"] ?? "11") || 11;
     const bottomReserve =
-      LAYOUT.defaultBottomAxisHeight +
+      Math.max(LAYOUT.defaultBottomAxisHeight, LAYOUT.tickLength + labelPx + namePx + 14) +
       axisLabelOffset(yOpts);
     const gutter = 84;
     const plot: Rect = {
