@@ -31,7 +31,7 @@ export interface CardComparisonContext {
 /** Where a pinned item sits, out of the rows. */
 export type CardItemPin = "top-left" | "top-right" | "bottom-left" | "bottom-right";
 
-interface CardItemBase {
+export interface CardItemBase {
   /** Written to `data-item`, so a host can find the item, e.g. to select it. */
   id?: string;
   /** Hover text. */

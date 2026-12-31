@@ -274,7 +274,7 @@ export abstract class BaseSeries {
   }
 
   /** Build the event payload for a point. */
-  protected event(kind: string, p: Point, dom?: Event): FacetVizPointEvent {
+  protected event(kind: FacetVizPointEvent["type"], p: Point, dom?: Event): FacetVizPointEvent {
     return {
       type: kind,
       seriesName: this.name,

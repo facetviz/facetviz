@@ -17,7 +17,7 @@ import { maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import type { Point } from '../core/point.js';
 
-type Ring = [number, number][];
+export type Ring = [number, number][];
 
 /** An outline: a polygon or several. */
 export interface MapGeometry {

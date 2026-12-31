@@ -38,6 +38,7 @@ export type {
   CardIconItem,
   CardImageItem,
   CardItem,
+  CardItemBase,
   CardItemPin,
   CardRingItem,
   CardRow,
@@ -101,6 +102,8 @@ export type {
   GradientOffset,
   AxisOptions,
   ChartType,
+  BuiltInChartType,
+  CustomChartTypes,
   PointOptions,
   PointInput,
   TooltipOptions,
@@ -136,6 +139,14 @@ export type {
   ChartValidationOptions,
   ChartEvents,
   SeriesEvents,
+  ChartEventMap,
+  LegendItemClickEvent,
+  AnimationOptions,
+  ZoomOptions,
+  BoostOptions,
+  DrilldownOptions,
+  DrilldownSeries,
+  SubLabel,
   FacetVizPointEvent,
   PartEvent,
   PartResizeEvent,
@@ -175,10 +186,13 @@ export type { CandlestickPointOptions } from "./series/candlestick.js";
 export type { BulletPointOptions } from "./series/bullet.js";
 export type { WaterfallPointOptions, WaterfallSeriesOptions } from "./series/waterfall.js";
 export type { SankeyPointOptions } from "./series/sankey.js";
-export type { MapFeature, MapGeometry, MapSeriesOptions, MapPointOptions } from "./series/map.js";
+export type { MapFeature, MapGeometry, MapSeriesOptions, MapPointOptions, Ring as MapRing } from "./series/map.js";
 export type { DecompPointOptions, DecompSeriesOptions } from "./series/decomp.js";
 export type { GanttPointOptions } from "./series/gantt.js";
 export type { CalendarPointOptions } from "./series/calendar.js";
+export type { ColumnOptions } from "./series/column.js";
+export type { HeatmapSeriesOptions } from "./series/heatmap.js";
+export type { RadialBarSeriesOptions } from "./series/radialbar.js";
 export type { GaugeSeriesOptions } from "./series/gauge.js";
 export type { HistogramSeriesOptions } from "./series/histogram.js";
 export type { PieSeriesOptions, PieCenterLabelOptions } from "./series/pie.js";
