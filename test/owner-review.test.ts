@@ -28,10 +28,10 @@ describe("owner review: High fixes", () => {
 
   it("a canvas click fires its handler once, however often the chart has drawn", () => {
     const el = container();
-    const canvasClick = vi.fn();
-    const canvasContextMenu = vi.fn();
+    const partClick = vi.fn();
+    const partContextMenu = vi.fn();
     const c = new FacetViz(el, {
-      chart: { ...chart("column"), events: { canvasClick, canvasContextMenu } },
+      chart: { ...chart("column"), events: { partClick, partContextMenu } },
       xAxis: { categories: ["a", "b"] },
       series: [{ data: [1, 2] }],
     } as never);
@@ -41,8 +41,8 @@ describe("owner review: High fixes", () => {
     const plot = el.querySelector('[data-fv-kind="plotArea"]')!;
     plot.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     plot.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true }));
-    expect(canvasClick).toHaveBeenCalledTimes(1);
-    expect(canvasContextMenu).toHaveBeenCalledTimes(1);
+    expect(partClick).toHaveBeenCalledTimes(1);
+    expect(partContextMenu).toHaveBeenCalledTimes(1);
     c.destroy();
   });
 

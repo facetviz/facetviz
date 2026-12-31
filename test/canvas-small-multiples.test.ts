@@ -12,7 +12,7 @@ function render(options: Partial<ChartOptions>): HTMLElement {
     series: [{ type: 'column', name: 'Sales', data }],
     trellis: { columns: 'cat', rows: 'region' },
     ...options,
-    chart: { animation: false, responsive: false, ...options.chart },
+    chart: { animation: false, autoCompact: false, ...options.chart },
   } as ChartOptions);
   return el;
 }
@@ -49,7 +49,7 @@ describe('small multiples on the canvas', () => {
     expect(headers('region').map((t) => t.textContent)).toEqual(['East', 'West']);
     expect(headers('region')[1].getAttribute('data-fv-path')).toBe('West');
     expect([...el.querySelectorAll('[data-fv-kind="fieldLabel"]')].map((t) => t.textContent).sort()).toEqual(['cat', 'region']);
-    const off = render({ canvas: { fieldLabels: { columns: { enabled: false }, rows: { enabled: false } } } });
+    const off = render({ layout: { fieldLabels: { columns: { enabled: false }, rows: { enabled: false } } } });
     expect(off.querySelectorAll('[data-fv-kind="fieldLabel"]')).toHaveLength(0);
   });
 
@@ -110,18 +110,18 @@ describe('small multiples on the canvas', () => {
 
   it('hides, sizes and styles a header level, bands rows, and sets or hides dividers', () => {
     const plotY = (o: Partial<ChartOptions>) => num(render(o).querySelector('[data-fv-kind="plotArea"]')!, 'y');
-    expect(plotY({ canvas: { headers: { cat: { size: 50 } } } }) - plotY({})).toBeCloseTo(30, 6);
-    const hidden = render({ canvas: { headers: { cat: { enabled: false } } } });
+    expect(plotY({ layout: { headers: { cat: { size: 50 } } } }) - plotY({})).toBeCloseTo(30, 6);
+    const hidden = render({ layout: { headers: { cat: { enabled: false } } } });
     expect(hidden.querySelectorAll('text[data-fv-kind="header"][data-fv-id="cat"]')).toHaveLength(0);
-    const styled = render({ canvas: { headers: { region: { label: { style: { color: '#c00' }, format: 'R {value}' } } } } });
+    const styled = render({ layout: { headers: { region: { label: { style: { color: '#c00' }, format: 'R {value}' } } } } });
     const east = styled.querySelector('text[data-fv-kind="header"][data-fv-id="region"]')!;
     expect(east.textContent).toBe('R East');
     expect(east.getAttribute('fill')).toBe('#c00');
-    const banded = render({ canvas: { banding: { rows: { color: '#eee', headerColor: '#ddd' } } } });
+    const banded = render({ layout: { banding: { rows: { color: '#eee', headerColor: '#ddd' } } } });
     expect(banded.querySelectorAll('.facet-canvas-band')).toHaveLength(2); // West's pane row and header
     expect(render({}).querySelectorAll('.facet-trellis-divider').length).toBeGreaterThan(0);
-    expect(render({ canvas: { dividers: { columns: { level: 'none' }, rows: { level: 'none' } } } }).querySelectorAll('.facet-trellis-divider')).toHaveLength(0);
-    const red = render({ canvas: { dividers: { rows: { color: '#f00', width: 2 } } } });
+    expect(render({ layout: { dividers: { columns: { level: 'none' }, rows: { level: 'none' } } } }).querySelectorAll('.facet-trellis-divider')).toHaveLength(0);
+    const red = render({ layout: { dividers: { rows: { color: '#f00', width: 2 } } } });
     expect([...red.querySelectorAll('.facet-trellis-divider')].some((l) => l.getAttribute('stroke') === '#f00' && l.getAttribute('stroke-width') === '2')).toBe(true);
   });
 
@@ -132,10 +132,10 @@ describe('small multiples on the canvas', () => {
 
   describe('with series in panes', () => {
     const profit = data.map((d) => ({ ...d, y: d.y * 100 }));
-    const two = (canvas: ChartOptions['canvas'] = {}) =>
+    const two = (layout: ChartOptions['layout'] = {}) =>
       render({
         trellis: { columns: 'cat' },
-        canvas,
+        layout,
         series: [
           { type: 'column', name: 'Sales', data },
           { type: 'column', name: 'Profit', data: profit, pane: 1 },
@@ -218,7 +218,7 @@ describe('small multiples on the canvas', () => {
   });
 
   it('names the column field as asked, bold, with its values in regular weight', () => {
-    const el = render({ canvas: { fieldLabels: { columns: { text: 'cat / month' } } } });
+    const el = render({ layout: { fieldLabels: { columns: { text: 'cat / month' } } } });
     const label = [...el.querySelectorAll('[data-fv-kind="fieldLabel"]')].find((t) => t.textContent === 'cat / month');
     expect(label?.getAttribute('font-weight')).toBe('600');
     const header = el.querySelector('[data-fv-kind="header"]')!;

@@ -78,7 +78,7 @@
     const { domEvent, ...rest } = ev;
     log.textContent = JSON.stringify(rest, null, 2);
   };
-  const events = (host) => ({ canvasClick: select(host), canvasDoubleClick: select(host), canvasContextMenu: select(host) });
+  const events = (host) => ({ partClick: select(host), partDoubleClick: select(host), partContextMenu: select(host) });
 
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
   const chartEl = document.getElementById("chart");
@@ -114,7 +114,7 @@
     for (const cat of cats)
       for (const q of ["Q1", "Q2", "Q3"])
         nestedData.push({ y: 5 + ((region.length * 7 + cat.length * 3 + q.charCodeAt(1)) % 17), region, cat, q });
-  const canvas = {
+  const layout = {
     headers: { region: { label: { style: { fontWeight: "700" } } } },
     banding: { columns: { color: "rgba(99,102,241,0.06)", headerColor: "rgba(99,102,241,0.10)", level: 0 } },
     fieldLabels: { columns: { enabled: true } },
@@ -124,7 +124,7 @@
     chart: { events: events(nestedEl) },
     title: { text: "Sales by region, category and quarter" },
     xAxis: { dimensions: ["region", "cat", "q"], title: { text: "Region / Category / Quarter" } },
-    canvas,
+    layout,
     series: [
       { type: "column", name: "Sales", data: nestedData },
       { type: "line", name: "Trend", data: nestedData.map((p) => ({ ...p, y: p.y * 0.8 })), marker: { enabled: true } },
@@ -135,7 +135,7 @@
     chart: { type: "bar", events: events(barsEl) },
     title: { text: "The same as horizontal bars: header levels down the left" },
     xAxis: { dimensions: ["region", "cat"] },
-    canvas: { banding: { rows: { color: "rgba(99,102,241,0.06)", level: 0 } } },
+    layout: { banding: { rows: { color: "rgba(99,102,241,0.06)", level: 0 } } },
     series: [{ name: "Sales", data: nestedData.filter((p) => p.q === "Q1") }],
   });
 
@@ -144,7 +144,7 @@
     chart: { type: "column", events: events(symEl) },
     title: { text: "Profit and loss, symmetric log" },
     xAxis: { categories: ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"] },
-    canvas: { axes: { "yAxis[0]": { type: "log", log: { mode: "symmetric" }, title: { text: "Profit", subtitle: "symmetric log" } } } },
+    layout: { axes: { "yAxis[0]": { type: "log", log: { mode: "symmetric" }, title: { text: "Profit", subtitle: "symmetric log" } } } },
     series: [{ name: "Profit", data: [-4200, -60, 8, 140, 2600, 31000] }],
   });
   const syncEl = document.getElementById("sync");
@@ -178,11 +178,11 @@
   const fitEl = document.getElementById("fit");
   const sizes = { axes: {}, headers: {} };
   const fitOptions = () => ({
-    chart: { events: { ...events(fitEl), canvasResize: onResize } },
+    chart: { events: { ...events(fitEl), partResize: onResize } },
     xAxis: { categories: months },
     yAxis: { range: { mode: "independent" } },
     trellis: { columns: "region", rows: "seg" },
-    canvas: { fit: "standard", cell: { width: 360, height: 220 }, axes: sizes.axes, headers: sizes.headers },
+    layout: { fit: "standard", cell: { width: 360, height: 220 }, axes: sizes.axes, headers: sizes.headers },
     series: [{ name: "Orders", data: indData }],
   });
   function onResize(ev) {

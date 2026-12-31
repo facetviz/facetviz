@@ -59,16 +59,27 @@ function axisNames(path: string): (axis: unknown) => unknown {
   return (axis) => (Array.isArray(axis) ? each(one)(axis) : one(axis));
 }
 
+const EVENTS = [
+  ["canvasClick", "partClick"],
+  ["canvasDoubleClick", "partDoubleClick"],
+  ["canvasContextMenu", "partContextMenu"],
+  ["canvasResize", "partResize"],
+  ["canvasNaturalSize", "layoutNaturalSize"],
+] as const;
+
 /** The same options under their current names. */
 export function currentNames<T extends Partial<ChartOptions>>(options: T): T {
   let out = options;
   for (const axis of ["xAxis", "yAxis"]) out = within(out, axis, axisNames(axis));
   out = within(out, "panes", each((pane) => within(pane, "yAxis", axisNames("panes[].yAxis"))));
-  out = within(out, "canvas", (canvas) => {
-    let c = within(canvas, "axes", each(axisNames("canvas.axes[]")));
-    c = within(c, "headers", each((h) => rename(h, "visible", "enabled", "canvas.headers[].")));
-    return within(c, "fieldLabels", each((l) => rename(l, "visible", "enabled", "canvas.fieldLabels.columns / rows.")));
+  out = rename(out, "canvas", "layout");
+  out = within(out, "layout", (layout) => {
+    let l = within(layout, "axes", each(axisNames("layout.axes[]")));
+    l = within(l, "headers", each((h) => rename(h, "visible", "enabled", "layout.headers[].")));
+    return within(l, "fieldLabels", each((f) => rename(f, "visible", "enabled", "layout.fieldLabels.columns / rows.")));
   });
+  out = within(out, "chart", (chart) => within(rename(chart, "responsive", "autoCompact", "chart."), "events", (events) =>
+    EVENTS.reduce((e, [old, now]) => rename(e, old, now, "chart.events."), events)));
   const palette = out?.chart?.colors;
   if (palette !== undefined) {
     warn("chart.colors", "colors");

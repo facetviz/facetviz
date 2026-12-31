@@ -54,7 +54,7 @@ export interface SeriesRenderContext {
    */
   registerHover: (el: SVGElement, p: Point, opts?: { center?: { x: number; y: number } }) => void;
   /**
-   * True when `chart.responsive` (default on) has decided this render is too
+   * True when `chart.autoCompact` (default on) has decided this render is too
    * small for data-style labels -- the same signal that clears a cartesian
    * or pie series' own `dataLabels.enabled` for the render (see `Chart`'s
    * `suppressDataLabels`/`applyResponsiveOverrides`). A series whose value

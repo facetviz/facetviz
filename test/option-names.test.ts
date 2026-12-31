@@ -38,6 +38,8 @@ describe('options under their names before 0.4', () => {
     ['yAxis.visible', { yAxis: [{ visible: false }] }, { yAxis: [{ enabled: false }] }],
     ['chart.colors', { colors: ['#111'], chart: { colors: ['#abc'] } }, { colors: ['#abc'] }],
     ['yAxis.range.start / end', { yAxis: { range: { mode: 'fixed', start: 0, end: 20 } } }, { yAxis: { min: 0, max: 20 } }],
+    ['chart.responsive', { chart: { width: 90, height: 90, responsive: false } }, { chart: { width: 90, height: 90, autoCompact: false } }],
+    ['canvas', { canvas: { axes: { 'yAxis[0]': { min: -50 } } } }, { layout: { axes: { 'yAxis[0]': { min: -50 } } } }],
     ['yAxis.range.includeZero', { yAxis: { range: { includeZero: false } } }, { yAxis: { startOnZero: false } }],
   ])('%s draws as its new name does, and says so once', async (old, before, now) => {
     const expected = await draw(now);
@@ -71,7 +73,7 @@ describe('options under their names before 0.4', () => {
       panes: [{ yAxis: { visible: false } }, {}],
       responsive: [{ condition: { maxWidth: 1 }, options: { yAxis: { visible: false } } }],
     } as Partial<ChartOptions>)).toEqual({
-      canvas: { headers: { Region: { enabled: false } }, fieldLabels: { rows: { enabled: true } }, axes: { 'yAxis[0]': { enabled: false } } },
+      layout: { headers: { Region: { enabled: false } }, fieldLabels: { rows: { enabled: true } }, axes: { 'yAxis[0]': { enabled: false } } },
       panes: [{ yAxis: { enabled: false } }, {}],
       responsive: [{ condition: { maxWidth: 1 }, options: { yAxis: { enabled: false } } }],
     });
@@ -92,9 +94,19 @@ describe('options under their names before 0.4', () => {
     expect((card.chart!.options.yAxis as { enabled?: boolean }).enabled).toBe(true);
   });
 
+  it('calls event handlers given by their old names', async () => {
+    const { FacetViz } = await load();
+    const [canvasClick, partClick] = [vi.fn(), vi.fn()];
+    for (const events of [{ canvasClick }, { partClick }]) new FacetViz(el, base({ chart: { width: 400, height: 300, events } }));
+    el.querySelectorAll('[data-fv-kind="axis"][data-fv-id="yAxis[0]"]').forEach((axis) => axis.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+    expect(canvasClick).toHaveBeenCalledTimes(1);
+    expect(partClick).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it('gives nothing to warn about without old names', async () => {
     const { currentNames } = await import('../src/core/option-names.js');
-    const options = base({ xAxis: [{}, {}], canvas: { axes: {}, headers: {} }, panes: [{}], responsive: [] });
+    const options = base({ xAxis: [{}, {}], layout: { axes: {}, headers: {} }, panes: [{}], responsive: [] });
     expect(currentNames(options)).toBe(options);
   });
 });

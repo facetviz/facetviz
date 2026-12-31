@@ -526,7 +526,7 @@ export interface AxisLabelOptions {
 
 export interface AxisOptions {
   /**
-   * This axis's canvas address, reported in canvas events (`data-fv-id` on
+   * This axis's address, reported in part events (`data-fv-id` on
    * its elements). Defaults to `xAxis[0]`, `xAxis[1]`, `yAxis[0]`, `yAxis[1]`.
    */
   id?: string;
@@ -887,8 +887,8 @@ export interface PlotOptions {
   [type: string]: Partial<SeriesOptions> | undefined;
 }
 
-/** One header level, set by its field name in `canvas.headers`. */
-export interface CanvasHeaderOptions {
+/** One header level, set by its field name in `layout.headers`. */
+export interface LayoutHeaderOptions {
   /** Draw this level. When false, it takes no room. Default true. */
   enabled?: boolean;
   /** @deprecated Use `enabled`. Works until 1.0. */
@@ -908,7 +908,7 @@ export interface CanvasHeaderOptions {
 }
 
 /** Lines between header groups, through the panes and the header levels. */
-export interface CanvasDividerOptions {
+export interface LayoutDividerOptions {
   /**
    * Which changes draw a line: a header `level` number (that level and every
    * level outside it), `'all'` (every category too) or `'none'`. Default: every
@@ -921,7 +921,7 @@ export interface CanvasDividerOptions {
 }
 
 /** Every other group shaded, across the panes and its header cells. */
-export interface CanvasBandOptions {
+export interface LayoutBandOptions {
   /** Pane fill of the shaded groups. */
   color?: string;
   /** Header cell fill of the shaded groups. Default none. */
@@ -933,7 +933,7 @@ export interface CanvasBandOptions {
 }
 
 /** The names of the header fields, beside their levels. */
-export interface CanvasFieldLabelOptions {
+export interface LayoutFieldLabelOptions {
   enabled?: boolean;
   /** @deprecated Use `enabled`. Works until 1.0. */
   visible?: boolean;
@@ -943,7 +943,7 @@ export interface CanvasFieldLabelOptions {
   style?: Record<string, string>;
 }
 
-export interface CanvasOptions {
+export interface LayoutOptions {
   /** Px between panes of a chart with series in several panes. Default 16. */
   paneGap?: number;
   /**
@@ -959,7 +959,7 @@ export interface CanvasOptions {
    * How panes take the chart's room: `entire` (default) fills it both ways;
    * `width` fits pane columns to the width with fixed-height pane rows,
    * `height` the other way round, `standard` fixes both. With a fixed
-   * direction the chart grows (or shrinks) to the canvas's natural size,
+   * direction the chart grows (or shrinks) to the panes' natural size,
    * so a host can scroll it.
    */
   fit?: "entire" | "width" | "height" | "standard";
@@ -969,16 +969,16 @@ export interface CanvasOptions {
    */
   cell?: { width?: number; height?: number };
   /**
-   * Axis settings by canvas address (`xAxis[0]`, `yAxis[1]`, or an axis's own
+   * Axis settings by address (`xAxis[0]`, `yAxis[1]`, or an axis's own
    * `id`), laid over that axis's options.
    */
   axes?: Record<string, AxisOptions>;
   /** Per header level, by field name. */
-  headers?: Record<string, CanvasHeaderOptions>;
+  headers?: Record<string, LayoutHeaderOptions>;
   /** Dividers between column groups / row groups. */
-  dividers?: { columns?: CanvasDividerOptions; rows?: CanvasDividerOptions };
-  banding?: { columns?: CanvasBandOptions; rows?: CanvasBandOptions };
-  fieldLabels?: { columns?: CanvasFieldLabelOptions; rows?: CanvasFieldLabelOptions };
+  dividers?: { columns?: LayoutDividerOptions; rows?: LayoutDividerOptions };
+  banding?: { columns?: LayoutBandOptions; rows?: LayoutBandOptions };
+  fieldLabels?: { columns?: LayoutFieldLabelOptions; rows?: LayoutFieldLabelOptions };
 }
 
 /** One pane of a chart with series in several panes. */
@@ -1102,32 +1102,42 @@ export interface ChartEvents {
   load?: (chart: unknown) => void;
   render?: (chart: unknown) => void;
   click?: (ev: FacetVizPointEvent) => void;
-  /** A part of the canvas (an axis, axis title, the plot area, a title…) clicked. */
-  canvasClick?: (ev: CanvasObjectEvent) => void;
-  /** A part of the canvas double-clicked. */
-  canvasDoubleClick?: (ev: CanvasObjectEvent) => void;
+  /** A part of the chart that isn't a mark (an axis, axis title, the plot area, a title…) clicked. */
+  partClick?: (ev: PartEvent) => void;
+  /** Such a part double-clicked. */
+  partDoubleClick?: (ev: PartEvent) => void;
   /**
    * An axis band or header level dragged to a new thickness. Setting this
    * puts a resize handle on each band's edge facing the panes. `phase` is
    * `move` while dragging and `end` on release; facetviz only reports it —
-   * store `size` in `canvas.axes[id].size` / `canvas.headers[id].size`.
+   * store `size` in `layout.axes[id].size` / `layout.headers[id].size`.
    */
-  canvasResize?: (ev: CanvasResizeEvent) => void;
-  /** With a fixed `canvas.fit`: the size the chart took to hold its canvas. */
-  canvasNaturalSize?: (size: { width: number; height: number }) => void;
+  partResize?: (ev: PartResizeEvent) => void;
+  /** With a fixed `layout.fit`: the size the chart took to hold its panes. */
+  layoutNaturalSize?: (size: { width: number; height: number }) => void;
   /**
-   * A part of the canvas right-clicked. When set, the browser's own context
-   * menu doesn't open over canvas parts.
+   * Such a part right-clicked. When set, the browser's own context menu
+   * doesn't open over it.
    */
-  canvasContextMenu?: (ev: CanvasObjectEvent) => void;
+  partContextMenu?: (ev: PartEvent) => void;
+  /** @deprecated Use `partClick`. Works until 1.0. */
+  canvasClick?: (ev: PartEvent) => void;
+  /** @deprecated Use `partDoubleClick`. Works until 1.0. */
+  canvasDoubleClick?: (ev: PartEvent) => void;
+  /** @deprecated Use `partResize`. Works until 1.0. */
+  canvasResize?: (ev: PartResizeEvent) => void;
+  /** @deprecated Use `layoutNaturalSize`. Works until 1.0. */
+  canvasNaturalSize?: (size: { width: number; height: number }) => void;
+  /** @deprecated Use `partContextMenu`. Works until 1.0. */
+  canvasContextMenu?: (ev: PartEvent) => void;
 }
 
 /**
- * The kinds of canvas part a canvas event can report. `grid` is an axis's
+ * The kinds of part a part event can report. `grid` is an axis's
  * grid lines or alternate bands, `plotLine` / `plotBand` its reference
  * lines and bands; each carries the axis's id.
  */
-export type CanvasObjectKind =
+export type PartKind =
   | "axis"
   | "axisTitle"
   | "grid"
@@ -1140,10 +1150,10 @@ export type CanvasObjectKind =
   | "header"
   | "fieldLabel";
 
-export interface CanvasResizeEvent {
+export interface PartResizeEvent {
   phase: "move" | "end";
   kind: "axis" | "header";
-  /** The axis's canvas id, or the header's field. */
+  /** The axis's id, or the header's field. */
   id: string;
   /** The new thickness in px. */
   size: number;
@@ -1151,9 +1161,9 @@ export interface CanvasResizeEvent {
   side: "left" | "right" | "top" | "bottom";
 }
 
-export interface CanvasObjectEvent {
+export interface PartEvent {
   type: "click" | "dblclick" | "contextmenu";
-  kind: CanvasObjectKind;
+  kind: PartKind;
   /** The part's address: an axis's id, `plotArea`, `title`, `subtitle`, `legend`; a header's field. */
   id: string;
   /** A header cell's value, outer levels first (`['East', 'Tech']`); on an
@@ -1336,6 +1346,8 @@ export interface ChartOptions {
      * axis lines. Explicit margin options are never compacted. Default `true`;
      * pass `false` to preserve the full-size layout and every configured element.
      */
+    autoCompact?: boolean;
+    /** @deprecated Use `autoCompact`. Works until 1.0. */
     responsive?: boolean;
     /**
      * Scale every chrome font size (title, subtitle, axis labels, legend,
@@ -1353,7 +1365,7 @@ export interface ChartOptions {
      * one's measured size on the side it is anchored to, instead of letting
      * it overlay the plot. The reservation is measured at the text's real
      * rendered size for *this* chart's dimensions, so it tracks
-     * `scaleFonts`/`responsive` scaling automatically -- a card a quarter the
+     * `scaleFonts`/`autoCompact` scaling automatically -- a card a quarter the
      * width reserves what the text actually occupies there, rather than a
      * hand-tuned `spacing` value that was right at only one size.
      *
@@ -1389,8 +1401,10 @@ export interface ChartOptions {
   /** Colours cycled through by series without an explicit colour. */
   colors?: string[];
   trellis?: TrellisOptions;
-  /** Header levels, dividers, banding and field labels of a chart laid out as a canvas (the nested x axis). */
-  canvas?: CanvasOptions;
+  /** Header levels, dividers, banding and field labels of nested axes and small multiples, and how panes are sized. */
+  layout?: LayoutOptions;
+  /** @deprecated Use `layout`. Works until 1.0. */
+  canvas?: LayoutOptions;
   /**
    * With series in several panes (`series.pane`): each pane's settings, by
    * pane number — its value axis (laid over `yAxis`; its title defaults to
@@ -1444,3 +1458,20 @@ export interface SubLabel {
    *  short with "…", the whole text on hover. */
   dotWhenCrowded?: boolean;
 }
+
+/** @deprecated Use `LayoutOptions`. Works until 1.0. */
+export type CanvasOptions = LayoutOptions;
+/** @deprecated Use `LayoutHeaderOptions`. Works until 1.0. */
+export type CanvasHeaderOptions = LayoutHeaderOptions;
+/** @deprecated Use `LayoutDividerOptions`. Works until 1.0. */
+export type CanvasDividerOptions = LayoutDividerOptions;
+/** @deprecated Use `LayoutBandOptions`. Works until 1.0. */
+export type CanvasBandOptions = LayoutBandOptions;
+/** @deprecated Use `LayoutFieldLabelOptions`. Works until 1.0. */
+export type CanvasFieldLabelOptions = LayoutFieldLabelOptions;
+/** @deprecated Use `PartEvent`. Works until 1.0. */
+export type CanvasObjectEvent = PartEvent;
+/** @deprecated Use `PartResizeEvent`. Works until 1.0. */
+export type CanvasResizeEvent = PartResizeEvent;
+/** @deprecated Use `PartKind`. Works until 1.0. */
+export type CanvasObjectKind = PartKind;

@@ -8,7 +8,7 @@ function render(options: ChartOptions): HTMLElement {
   Object.defineProperty(el, 'clientWidth', { value: 600, configurable: true });
   Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
   document.body.appendChild(el);
-  new FacetViz(el, { ...options, chart: { animation: false, responsive: false, ...options.chart } });
+  new FacetViz(el, { ...options, chart: { animation: false, autoCompact: false, ...options.chart } });
   return el;
 }
 
@@ -28,12 +28,12 @@ describe('axis objects', () => {
   it('takes settings by canvas address, over the axis options', () => {
     const el = column([1, 2, 3, 4], {
       yAxis: { title: { text: 'Old' } },
-      canvas: { axes: { 'yAxis[0]': { title: { text: 'Sales' } }, 'xAxis[0]': { title: { text: 'Month' } } } },
+      layout: { axes: { 'yAxis[0]': { title: { text: 'Sales' } }, 'xAxis[0]': { title: { text: 'Month' } } } },
     });
     expect(el.querySelector('[data-fv-kind="axisTitle"][data-fv-id="yAxis[0]"]')!.textContent).toBe('Sales');
     expect(el.querySelector('[data-fv-kind="axisTitle"][data-fv-id="xAxis[0]"]')!.textContent).toBe('Month');
     // An axis's own id is its address too.
-    const own = column([1, 2, 3, 4], { yAxis: { id: 'sales@rows' }, canvas: { axes: { 'sales@rows': { title: { text: 'By id' } } } } });
+    const own = column([1, 2, 3, 4], { yAxis: { id: 'sales@rows' }, layout: { axes: { 'sales@rows': { title: { text: 'By id' } } } } });
     expect(own.querySelector('[data-fv-kind="axisTitle"][data-fv-id="sales@rows"]')!.textContent).toBe('By id');
   });
 

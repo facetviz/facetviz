@@ -8,7 +8,7 @@ function render(options: Partial<ChartOptions>): HTMLElement {
   Object.defineProperty(el, 'clientWidth', { value: 600, configurable: true });
   Object.defineProperty(el, 'clientHeight', { value: 400, configurable: true });
   document.body.appendChild(el);
-  new FacetViz(el, { ...options, chart: { animation: false, responsive: false, ...options.chart } } as ChartOptions);
+  new FacetViz(el, { ...options, chart: { animation: false, autoCompact: false, ...options.chart } } as ChartOptions);
   return el;
 }
 

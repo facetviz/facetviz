@@ -17,9 +17,9 @@ const data: [string, number][] = [
 
 function chart(options: Partial<ChartOptions>) {
   const el = container(600, 400);
-  const canvasClick = vi.fn();
-  const canvasDoubleClick = vi.fn();
-  const canvasContextMenu = vi.fn();
+  const partClick = vi.fn();
+  const partDoubleClick = vi.fn();
+  const partContextMenu = vi.fn();
   new FacetViz(el, {
     title: { text: 'Sales' },
     subtitle: { text: 'By month' },
@@ -27,9 +27,9 @@ function chart(options: Partial<ChartOptions>) {
     yAxis: { title: { text: 'Amount' } },
     series: [{ type: 'column', name: 'S', data }],
     ...options,
-    chart: { animation: false, events: { canvasClick, canvasDoubleClick, canvasContextMenu }, ...options.chart },
+    chart: { animation: false, events: { partClick, partDoubleClick, partContextMenu }, ...options.chart },
   } as ChartOptions);
-  return { el, canvasClick, canvasDoubleClick, canvasContextMenu };
+  return { el, partClick, partDoubleClick, partContextMenu };
 }
 
 const fire = (el: Element, type: string) => {
@@ -81,29 +81,29 @@ describe('canvas parts', () => {
   });
 
   it('reports a click, double-click and right-click on a part', () => {
-    const { el, canvasClick, canvasDoubleClick, canvasContextMenu } = chart({});
+    const { el, partClick, partDoubleClick, partContextMenu } = chart({});
     const title = el.querySelector('[data-fv-kind="axisTitle"][data-fv-id="yAxis[0]"]')!;
     fire(title, 'click');
-    expect(canvasClick).toHaveBeenCalledTimes(1);
-    expect(canvasClick.mock.calls[0][0]).toMatchObject({ type: 'click', kind: 'axisTitle', id: 'yAxis[0]' });
+    expect(partClick).toHaveBeenCalledTimes(1);
+    expect(partClick.mock.calls[0][0]).toMatchObject({ type: 'click', kind: 'axisTitle', id: 'yAxis[0]' });
 
     const label = el.querySelector('[data-fv-kind="axis"][data-fv-id="xAxis[0]"] text')!;
     fire(label, 'dblclick');
-    expect(canvasDoubleClick.mock.calls[0][0]).toMatchObject({ type: 'dblclick', kind: 'axis', id: 'xAxis[0]' });
+    expect(partDoubleClick.mock.calls[0][0]).toMatchObject({ type: 'dblclick', kind: 'axis', id: 'xAxis[0]' });
 
     const right = fire(el.querySelector('[data-fv-kind="plotArea"]')!, 'contextmenu');
     expect(right.defaultPrevented).toBe(true);
-    expect(canvasContextMenu.mock.calls[0][0]).toMatchObject({ type: 'contextmenu', kind: 'plotArea', id: 'plotArea' });
+    expect(partContextMenu.mock.calls[0][0]).toMatchObject({ type: 'contextmenu', kind: 'plotArea', id: 'plotArea' });
   });
 
   it('leaves clicks on marks to point events', () => {
-    const { el, canvasClick } = chart({});
+    const { el, partClick } = chart({});
     fire(el.querySelector('.facet-point')!, 'click');
-    expect(canvasClick).not.toHaveBeenCalled();
+    expect(partClick).not.toHaveBeenCalled();
   });
 
   it('gives each small-multiples cell its own instance', () => {
-    const { el, canvasClick } = chart({
+    const { el, partClick } = chart({
       title: undefined,
       subtitle: undefined,
       trellis: { columns: 'region' },
@@ -116,7 +116,7 @@ describe('canvas parts', () => {
     // Pane keys: row#column, nothing on rows here.
     expect(areas.map((a) => a.getAttribute('data-fv-instance'))).toEqual(['#region=East', '#region=West']);
     fire(areas[1], 'click');
-    expect(canvasClick.mock.calls[0][0]).toMatchObject({ kind: 'plotArea', instance: '#region=West' });
+    expect(partClick.mock.calls[0][0]).toMatchObject({ kind: 'plotArea', instance: '#region=West' });
   });
 
   it('marks the nested x axis and its title', () => {

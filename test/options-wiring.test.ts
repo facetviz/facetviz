@@ -821,7 +821,7 @@ describe('configuration option wiring', () => {
   it('keeps data labels on small charts when responsive rendering is disabled', () => {
     const el = container();
     new FacetViz(el, {
-      chart: { ...baseChart, width: 120, height: 120, responsive: false },
+      chart: { ...baseChart, width: 120, height: 120, autoCompact: false },
       xAxis: { categories: ['A'] },
       series: [{
         dataLabels: { enabled: true, format: 'value:{y}' },
@@ -1071,7 +1071,7 @@ describe('configuration option wiring', () => {
   it("divides every nested leaf through the plot with groupLines: 'all'", () => {
     const el = container();
     new FacetViz(el, {
-      chart: { ...baseChart, type: 'column', responsive: false },
+      chart: { ...baseChart, type: 'column', autoCompact: false },
       xAxis: {
         dimensions: ['product', 'category', 'city'],
         groupLines: 'all',
@@ -1133,7 +1133,7 @@ describe('configuration option wiring', () => {
     const separatorsOf = (xAxis: Record<string, unknown>) => {
       const el = container();
       new FacetViz(el, {
-        chart: { ...baseChart, type: 'column', responsive: false },
+        chart: { ...baseChart, type: 'column', autoCompact: false },
         xAxis: { dimensions: ['product', 'category', 'city'], ...xAxis },
         series: [{ data }],
       });
@@ -1167,7 +1167,7 @@ describe('configuration option wiring', () => {
     const linesOf = (groupLines?: 'all') => {
       const el = container();
       new FacetViz(el, {
-        chart: { ...baseChart, type: 'bar', responsive: false },
+        chart: { ...baseChart, type: 'bar', autoCompact: false },
         xAxis: { dimensions: ['region', 'quarter'], ...(groupLines ? { groupLines } : {}) },
         series: [{ data: [
           { y: 2, region: 'East', quarter: 'Q1' },
@@ -1190,7 +1190,7 @@ describe('configuration option wiring', () => {
   it('keeps the nested-axis title clear of separators when opposite is true', () => {
     const el = container();
     new FacetViz(el, {
-      chart: { ...baseChart, type: 'column', responsive: false },
+      chart: { ...baseChart, type: 'column', autoCompact: false },
       xAxis: {
         dimensions: ['product', 'category', 'city'],
         opposite: true,

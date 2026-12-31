@@ -11,7 +11,7 @@ function render(options: Partial<ChartOptions>, width = 260): HTMLElement {
     xAxis: { categories: ['Home Office', 'Consumer', 'Corporate'] },
     series: [{ type: 'column', name: 'Sales', data: [1, 2, 3] }],
     ...options,
-    chart: { animation: false, responsive: false, ...options.chart },
+    chart: { animation: false, autoCompact: false, ...options.chart },
   } as ChartOptions);
   return el;
 }

@@ -26,14 +26,28 @@ The old names work until 1.0. Each one still in use warns once on the console.
   | Old | New |
   | --- | --- |
   | `xAxis.visible`, `yAxis.visible` | `xAxis.enabled`, `yAxis.enabled` |
-  | `canvas.headers[…].visible` | `canvas.headers[…].enabled` |
-  | `canvas.fieldLabels.columns.visible`, `.rows.visible` | `canvas.fieldLabels.columns.enabled`, `.rows.enabled` |
+  | `layout.headers[…].visible` | `layout.headers[…].enabled` |
+  | `layout.fieldLabels.columns.visible`, `.rows.visible` | `layout.fieldLabels.columns.enabled`, `.rows.enabled` |
   | `chart.colors` | `colors` |
   | axis `range: { mode: 'fixed', start, end }` | axis `min`, `max` |
   | axis `range.includeZero` | axis `startOnZero` |
 
-  `chart.options` reads back under the new names, whichever you gave.
   `series.visible` keeps its name: it is a state the legend changes.
+
+- **Names that meant two things now mean one** (#13). "Canvas" was both the
+  layout of panes and the surface large charts are drawn on, and
+  `chart.responsive` had nothing to do with the `responsive` rules:
+
+  | Old | New |
+  | --- | --- |
+  | `canvas` | `layout` |
+  | `chart.responsive` | `chart.autoCompact` |
+  | `chart.events.canvasClick`, `canvasDoubleClick`, `canvasContextMenu`, `canvasResize` | `partClick`, `partDoubleClick`, `partContextMenu`, `partResize` |
+  | `chart.events.canvasNaturalSize` | `layoutNaturalSize` |
+  | types `CanvasOptions`, `CanvasHeaderOptions`, `CanvasDividerOptions`, `CanvasBandOptions`, `CanvasFieldLabelOptions` | the same, starting `Layout…` |
+  | types `CanvasObjectEvent`, `CanvasResizeEvent`, `CanvasObjectKind` | `PartEvent`, `PartResizeEvent`, `PartKind` |
+
+`chart.options` reads back under the new names, whichever you gave.
 
 ## 0.3.0 — 2027-01-01
 

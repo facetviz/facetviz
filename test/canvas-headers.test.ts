@@ -19,14 +19,14 @@ const data = [
 
 function chart(options: Partial<ChartOptions> = {}) {
   const el = container();
-  const canvasClick = vi.fn();
+  const partClick = vi.fn();
   new FacetViz(el, {
     xAxis: { dimensions: ['region', 'cat', 'q'] },
     series: [{ type: 'column', name: 'S', data }],
     ...options,
-    chart: { animation: false, responsive: false, events: { canvasClick }, ...options.chart },
+    chart: { animation: false, autoCompact: false, events: { partClick }, ...options.chart },
   } as ChartOptions);
-  return { el, canvasClick };
+  return { el, partClick };
 }
 
 const num = (el: Element, a: string) => Number(el.getAttribute(a));
@@ -39,14 +39,14 @@ describe('header levels on the nested axis', () => {
   });
 
   it('draws each header level as its own object, one text per cell, with its path', () => {
-    const { el, canvasClick } = chart();
+    const { el, partClick } = chart();
     expect(headers(el, 'region').map((t) => t.textContent)).toEqual(['East', 'West']);
     expect(headers(el, 'cat').map((t) => t.textContent)).toEqual(['Tech', 'Office', 'Tech']);
     // The categories are the axis's own labels, not a header level.
     expect(headers(el, 'q')).toHaveLength(0);
     const westTech = headers(el, 'cat')[2];
     westTech.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(canvasClick.mock.calls[0][0]).toMatchObject({ kind: 'header', id: 'cat', path: ['West', 'Tech'] });
+    expect(partClick.mock.calls[0][0]).toMatchObject({ kind: 'header', id: 'cat', path: ['West', 'Tech'] });
   });
 
   it('gives every outer group its own pane, each with its own plot area', () => {
@@ -70,15 +70,15 @@ describe('header levels on the nested axis', () => {
 
   it('hides one level and gives its room back to the panes', () => {
     const plotHeight = (o: Partial<ChartOptions>) => num(chart(o).el.querySelector('[data-fv-kind="plotArea"]')!, 'height');
-    const { el } = chart({ canvas: { headers: { cat: { enabled: false } } } });
+    const { el } = chart({ layout: { headers: { cat: { enabled: false } } } });
     expect(headers(el, 'cat')).toHaveLength(0);
     expect(headers(el, 'region')).toHaveLength(2);
-    expect(plotHeight({ canvas: { headers: { cat: { enabled: false } } } }) - plotHeight({})).toBeCloseTo(18, 6);
+    expect(plotHeight({ layout: { headers: { cat: { enabled: false } } } }) - plotHeight({})).toBeCloseTo(18, 6);
   });
 
   it('sizes, styles, formats and fills one level', () => {
     const { el } = chart({
-      canvas: { headers: { region: { size: 40, label: { style: { color: '#c00' }, format: 'R:{value}' }, background: '#eef' } } },
+      layout: { headers: { region: { size: 40, label: { style: { color: '#c00' }, format: 'R:{value}' }, background: '#eef' } } },
     });
     const [east] = headers(el, 'region');
     expect(east.textContent).toBe('R:East');
@@ -94,10 +94,10 @@ describe('header levels on the nested axis', () => {
     const lines = (o: Partial<ChartOptions>) =>
       [...chart(o).el.querySelectorAll('.facet-nested-group-separator')];
     expect(lines({})).toHaveLength(2); // East | West and Tech | Office
-    expect(lines({ canvas: { dividers: { columns: { level: 0 } } } })).toHaveLength(1); // East | West only
-    expect(lines({ canvas: { dividers: { columns: { level: 'all' } } } })).toHaveLength(3);
-    expect(lines({ canvas: { dividers: { columns: { level: 'none' } } } })).toHaveLength(0);
-    const [styled] = lines({ canvas: { dividers: { columns: { color: '#0a0', width: 2, dashStyle: '4 2' } } } });
+    expect(lines({ layout: { dividers: { columns: { level: 0 } } } })).toHaveLength(1); // East | West only
+    expect(lines({ layout: { dividers: { columns: { level: 'all' } } } })).toHaveLength(3);
+    expect(lines({ layout: { dividers: { columns: { level: 'none' } } } })).toHaveLength(0);
+    const [styled] = lines({ layout: { dividers: { columns: { color: '#0a0', width: 2, dashStyle: '4 2' } } } });
     expect(styled.getAttribute('stroke')).toBe('#0a0');
     expect(styled.getAttribute('stroke-width')).toBe('2');
     expect(styled.getAttribute('stroke-dasharray')).toBe('4 2');
@@ -106,23 +106,23 @@ describe('header levels on the nested axis', () => {
   });
 
   it('bands every other group of a level across the panes and its header cells', () => {
-    const { el } = chart({ canvas: { banding: { columns: { color: '#f3f3f3', headerColor: '#ddd', level: 1 } } } });
+    const { el } = chart({ layout: { banding: { columns: { color: '#f3f3f3', headerColor: '#ddd', level: 1 } } } });
     const bands = [...el.querySelectorAll('.facet-canvas-band')];
     // cat groups: East/Tech, East/Office, West/Tech -> the second is shaded.
     const plotBands = bands.filter((b) => !b.classList.contains('facet-canvas-header-band'));
     expect(plotBands).toHaveLength(1);
     expect(plotBands[0].getAttribute('fill')).toBe('#f3f3f3');
     expect(bands.filter((b) => b.classList.contains('facet-canvas-header-band'))).toHaveLength(1);
-    const region = chart({ canvas: { banding: { columns: { color: '#eee', level: 0 } } } }).el;
+    const region = chart({ layout: { banding: { columns: { color: '#eee', level: 0 } } } }).el;
     expect(region.querySelectorAll('.facet-canvas-band')).toHaveLength(1); // West
   });
 
   it('shows field labels beside their levels when asked', () => {
-    const { el, canvasClick } = chart({ canvas: { fieldLabels: { columns: { enabled: true } } } });
+    const { el, partClick } = chart({ layout: { fieldLabels: { columns: { enabled: true } } } });
     const labels = [...el.querySelectorAll('text[data-fv-kind="fieldLabel"]')];
     expect(labels.map((l) => l.textContent)).toEqual(['region', 'cat', 'q']);
     labels[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(canvasClick.mock.calls[0][0]).toMatchObject({ kind: 'fieldLabel', id: 'region' });
+    expect(partClick.mock.calls[0][0]).toMatchObject({ kind: 'fieldLabel', id: 'region' });
     expect(chart().el.querySelectorAll('[data-fv-kind="fieldLabel"]')).toHaveLength(0);
   });
 

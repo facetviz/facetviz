@@ -54,7 +54,7 @@ export function resolveChartOptions(user: ChartOptions): ChartOptions {
 }
 
 /**
- * Each axis with its `canvas.axes` settings laid over it (by its `id`, or
+ * Each axis with its `layout.axes` settings laid over it (by its `id`, or
  * `xAxis[0]`…), and its `range` read into the bounds the scales use:
  * `fixed` start / end (older names) become `min` / `max`, `includeZero` `startOnZero`.
  */
@@ -63,7 +63,7 @@ function resolveAxes(
   kind: "xAxis" | "yAxis",
   options: ChartOptions,
 ): AxisOptions | AxisOptions[] | undefined {
-  const byId = options.canvas?.axes ?? {};
+  const byId = options.layout?.axes ?? {};
   const list = Array.isArray(axis) ? [...axis] : axis ? [axis] : [];
   // An address past the given axes (yAxis[1] with one y axis) adds it.
   for (const id of Object.keys(byId)) {

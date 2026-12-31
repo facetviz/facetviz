@@ -14,7 +14,7 @@ function render(options: Partial<ChartOptions>): HTMLElement {
       { type: 'line', name: 'Margin', data: [0.1, 0.3, 0.2], pane: 1 },
     ],
     ...options,
-    chart: { animation: false, responsive: false, ...options.chart },
+    chart: { animation: false, autoCompact: false, ...options.chart },
   } as ChartOptions);
   return el;
 }
@@ -110,7 +110,7 @@ describe('series in panes', () => {
   });
 
   it('lays panes side by side with paneLayout columns, each with its own value axis and categories', () => {
-    const el = render({ canvas: { paneLayout: 'columns' } });
+    const el = render({ layout: { paneLayout: 'columns' } });
     const [a, b] = areas(el);
     expect(num(a, 'y')).toBeCloseTo(num(b, 'y'), 6);
     expect(num(b, 'x')).toBeGreaterThan(num(a, 'x') + num(a, 'width') + 20);
@@ -122,14 +122,14 @@ describe('series in panes', () => {
   });
 
   it('stacks horizontal bars\' panes down with paneLayout rows', () => {
-    const el = render({ chart: { type: 'bar' }, canvas: { paneLayout: 'rows' }, series: [{ name: 'Sales', data: [10, 20, 30] }, { name: 'Units', data: [1, 2, 3], pane: 1 }] });
+    const el = render({ chart: { type: 'bar' }, layout: { paneLayout: 'rows' }, series: [{ name: 'Sales', data: [10, 20, 30] }, { name: 'Units', data: [1, 2, 3], pane: 1 }] });
     const [a, b] = areas(el);
     expect(num(a, 'x')).toBeCloseTo(num(b, 'x'), 6);
     expect(num(b, 'y')).toBeGreaterThan(num(a, 'y') + num(a, 'height'));
   });
 
   it('names panes laid across in a header above each, not a rotated axis title', () => {
-    const el = render({ canvas: { paneLayout: 'columns' } });
+    const el = render({ layout: { paneLayout: 'columns' } });
     const names = [...el.querySelectorAll('.facet-pane-names text')];
     expect(names.map((t) => t.textContent)).toEqual(['Sales', 'Margin']);
     const [a, b] = areas(el);
@@ -147,7 +147,7 @@ describe('series in panes', () => {
   });
 
   it('names panes by their own titles when given, in headers laid across', () => {
-    const el = render({ canvas: { paneLayout: 'columns' }, panes: [{ yAxis: { title: { text: 'Sales' } } }, { yAxis: { title: { text: 'Margin' } } }], series: [{ type: 'column', name: 'East', data: [1, 2, 3] }, { type: 'column', name: 'East', data: [4, 5, 6], pane: 1 }] });
+    const el = render({ layout: { paneLayout: 'columns' }, panes: [{ yAxis: { title: { text: 'Sales' } } }, { yAxis: { title: { text: 'Margin' } } }], series: [{ type: 'column', name: 'East', data: [1, 2, 3] }, { type: 'column', name: 'East', data: [4, 5, 6], pane: 1 }] });
     expect([...el.querySelectorAll('.facet-pane-names text')].map((t) => t.textContent)).toEqual(['Sales', 'Margin']);
     // No rotated axis title besides the header.
     expect([...el.querySelectorAll('[data-fv-kind="axisTitle"][data-fv-id="yAxis[0]"]')].every((t) => t.closest('.facet-pane-names'))).toBe(true);

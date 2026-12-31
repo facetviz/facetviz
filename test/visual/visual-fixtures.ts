@@ -128,7 +128,7 @@ if (requestedTheme) {
   mount(`theme-${requestedTheme}`, `${requestedTheme} theme`, themeFixtures[index]);
 } else if (mode === 'responsive') {
   const item = fixture('line', {
-    chart: { width: 218, height: 178, responsive: true },
+    chart: { width: 218, height: 178, autoCompact: true },
     title: { text: 'Compact' },
     xAxis: { categories, title: { text: 'Month' } },
     yAxis: { title: { text: 'Value' } },
