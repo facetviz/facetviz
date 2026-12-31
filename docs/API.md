@@ -710,7 +710,7 @@ title, the legend, an axis, a header level) is turned on and off with
 `enabled`; a single yes/no setting is named for what it does (`ticks`,
 `startOnZero`). `series.visible` is not a switch but a state, which the legend
 changes. Names from before 0.4 still work, with a console warning, until 1.0:
-see the [changelog](../CHANGELOG.md).
+see the [migration guide](MIGRATION.md).
 
 | Key            | Type                                             | Default       | Description                                                           |
 | -------------- | ------------------------------------------------ | ------------- | --------------------------------------------------------------------- |
