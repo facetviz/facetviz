@@ -24,6 +24,8 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Fails when an exported type changes without its report.
+      - run: npm run test:api
 
   bundle-size:
     runs-on: ubuntu-latest

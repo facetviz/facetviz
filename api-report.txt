@@ -1,0 +1,2550 @@
+The public API of the package: every exported name and its type.
+Written by `npm run test:api -- --update`; CI fails when it is out of date.
+
+======== facetviz ========
+
+interface AccessibilityOptions {
+    enabled?: boolean;
+    description?: string;
+    keyboardNavigation?: boolean;
+    pointDescriptionFormatter?: (ctx: AccessibilityPointContext) => string;
+}
+
+interface AccessibilityPointContext {
+    seriesName: string;
+    seriesIndex: number;
+    pointIndex: number;
+    x: number | string;
+    y?: number;
+    low?: number;
+    high?: number;
+    point: PointOptions;
+}
+
+interface AnimationOptions {
+    enabled?: boolean;
+    duration?: number;
+    easing?: string;
+}
+
+interface AnnotationOptions {
+    x?: number | string;
+    y?: number;
+    text?: string;
+    shape?: "label" | "callout" | "circle";
+    dx?: number;
+    dy?: number;
+    radius?: number;
+    color?: string;
+    backgroundColor?: string;
+    borderColor?: string;
+    borderWidth?: number;
+    padding?: number;
+    style?: Record<string, string>;
+    xAxis?: 0 | 1;
+    yAxis?: 0 | 1;
+    zIndex?: "below" | "above";
+}
+
+interface AppendDataOptions {
+    maxPoints?: number;
+}
+
+type AreaFillColor = string | LinearGradientColor;
+
+interface AxisLabelOptions {
+    enabled?: boolean;
+    format?: string;
+    formatter?: (value: number | string) => string;
+    rotation?: number;
+    autoRotation?: number[];
+    shrinkToFit?: boolean | number;
+    step?: number;
+    maxWidth?: number;
+    overflow?: "ellipsis" | "hide";
+    keepLast?: boolean;
+    subLabel?: (category: string, index: number) => SubLabel | null | undefined;
+    align?: 'left' | 'center' | 'right';
+    verticalAlign?: 'top' | 'middle' | 'bottom';
+    wrap?: boolean;
+    position?: "outer" | "inner";
+    offset?: number;
+    style?: Record<string, string>;
+}
+
+interface AxisOptions {
+    id?: string;
+    enabled?: boolean;
+    visible?: boolean;
+    opposite?: boolean;
+    categories?: string[];
+    type?: "linear" | "log" | "category" | "datetime";
+    crosshair?: boolean;
+    title?: AxisTitleOptions;
+    min?: number;
+    max?: number;
+    tickCount?: number;
+    labels?: AxisLabelOptions;
+    gridLineDashStyle?: string;
+    gridLinePlacement?: 'on' | 'between';
+    gridLineWidth?: number;
+    gridLineColor?: string;
+    alternateGridColor?: string;
+    minorTickInterval?: number | "auto";
+    minorGridLineWidth?: number;
+    minorGridLineColor?: string;
+    minorGridLineDashStyle?: string;
+    tickLength?: number;
+    tickColor?: string;
+    tickPosition?: "outside" | "inside";
+    zeroLine?: boolean | {
+        color?: string;
+        width?: number;
+        dashStyle?: string;
+    };
+    minorTicks?: boolean;
+    lineColor?: string;
+    lineWidth?: number;
+    ticks?: boolean;
+    plotLines?: PlotLineOptions[];
+    plotBands?: PlotBandOptions[];
+    reversed?: boolean;
+    startOnZero?: boolean;
+    range?: {
+        mode?: "auto" | "uniform" | "independent" | "fixed";
+        start?: number | "auto";
+        end?: number | "auto";
+        includeZero?: boolean;
+    };
+    log?: {
+        mode?: "positive" | "symmetric";
+        base?: number;
+    };
+    tickInterval?: number | "none";
+    tickOrigin?: number;
+    size?: number;
+    sync?: boolean;
+    alignTicks?: boolean;
+    alignZero?: boolean;
+    dimension?: string;
+    dimensions?: string[];
+    groupLines?: "groups" | "all" | "none";
+    aggregate?: "sum" | "avg" | "count" | "min" | "max";
+}
+
+interface AxisTitleOptions {
+    text?: string;
+    enabled?: boolean;
+    align?: "start" | "center" | "end";
+    margin?: number;
+    offset?: number;
+    position?: "outer" | "center";
+    style?: Record<string, string>;
+    subtitle?: string;
+    subtitleStyle?: Record<string, string>;
+}
+
+abstract class BaseSeries {
+    readonly type: ChartType;
+    readonly name: string;
+    readonly options: SeriesOptions;
+    points: Point[];
+    visible: boolean;
+    index: number;
+    color: string;
+    hiddenPoints: Set<number>;
+    constructor(options: SeriesOptions, categories?: string[]);
+    protected visiblePoints(): Point[];
+    abstract capabilities(): SeriesCapabilities;
+    percentTotal(): number;
+    drawsWithoutPoints(): boolean;
+    fitsLabelsPerSegment(): boolean;
+    valueExtent(): [
+        number,
+        number
+    ];
+    dataExtent(): [
+        number,
+        number
+    ];
+    positiveValueExtent(): [
+        number,
+        number
+    ] | undefined;
+    protected pointValues(p: Point): Array<number | undefined>;
+    abstract render(ctx: SeriesRenderContext): void;
+    renderCanvas(_ctx: SeriesRenderContext, _c: CanvasRenderingContext2D): CanvasHit[] | null;
+    legendItems?(colors: string[]): LegendEntry[] | undefined;
+    onLegendToggle?(index: number): void;
+    filterByDimensions(filters: Record<string, unknown>): BaseSeries;
+    withPoints(points: Point[]): BaseSeries;
+    withOptions(patch: Partial<SeriesOptions>): BaseSeries;
+    protected event(kind: FacetVizPointEvent["type"], p: Point, dom?: Event): FacetVizPointEvent;
+}
+
+interface BoostOptions {
+    enabled?: boolean;
+    threshold?: number;
+}
+
+interface BoxColors {
+    lower?: string;
+    upper?: string;
+    median?: string;
+    whisker?: string;
+    border?: string;
+}
+
+interface BoxplotPointOptions {
+    min?: number;
+    q1?: number;
+    median?: number;
+    q3?: number;
+    max?: number;
+    outliers?: number[];
+    outlierCount?: number;
+    boxColors?: BoxColors;
+    outlierMarker?: MarkerOptions;
+}
+
+interface BoxplotSeriesOptions {
+    boxColors?: BoxColors;
+    outlierMarker?: MarkerOptions;
+}
+
+interface BubbleSeriesOptions {
+    sizeRange?: [
+        number,
+        number
+    ];
+}
+
+type BuiltInChartType = "bar" | "column" | "arearange" | "areasplinerange" | "line" | "spline" | "step" | "area" | "areaspline" | "pie" | "donut" | "scatter" | "jitter" | "boxplot" | "dumbbell" | "lollipop" | "slope" | "butterfly" | "columnrange" | "radialbar" | "heatmap" | "bullet" | "candlestick" | "gauge" | "waterfall" | "histogram" | "timeline" | "funnel" | "treegraph" | "bubble" | "radar" | "sunburst" | "treemap" | "map" | "decomp" | "sankey" | "calendar" | "gantt" | "marimekko" | "errorbar" | "tick" | "sparkline";
+
+interface BulletPointOptions {
+    target?: number;
+    ranges?: number[];
+}
+
+interface CalendarPointOptions {
+    date?: number | string;
+}
+
+interface CandlestickPointOptions {
+    open?: number;
+    close?: number;
+}
+
+type CanvasBandOptions = LayoutBandOptions;
+
+type CanvasDividerOptions = LayoutDividerOptions;
+
+type CanvasFieldLabelOptions = LayoutFieldLabelOptions;
+
+type CanvasHeaderOptions = LayoutHeaderOptions;
+
+type CanvasObjectEvent = PartEvent;
+
+type CanvasObjectKind = PartKind;
+
+type CanvasOptions = LayoutOptions;
+
+type CanvasResizeEvent = PartResizeEvent;
+
+// Card (is FacetCard)
+class FacetCard {
+    readonly container: HTMLElement;
+    constructor(container: HTMLElement | string, options: FacetCardOptions);
+    update(options: Clearable<FacetCardOptions>): void;
+    setValue(value: CardValue): void;
+    reflow(): void;
+    destroy(): void;
+}
+
+interface CardAccentOptions {
+    color: string;
+    side?: "left" | "top" | "right" | "bottom";
+    width?: number;
+}
+
+interface CardAccessibilityOptions {
+    enabled?: boolean;
+    description?: string;
+}
+
+interface CardBadgeItem extends CardItemBase {
+    type: "badge";
+    text: string;
+    tone?: CardTone;
+    color?: string;
+    backgroundColor?: string;
+    size?: number | string;
+}
+
+interface CardBand {
+    to: number;
+    color: string;
+}
+
+interface CardBarItem extends CardItemBase {
+    type: "bar";
+    value: number;
+    min?: number;
+    max: number;
+    target?: number;
+    bands?: CardBand[];
+    color?: string;
+    trackColor?: string;
+    targetColor?: string;
+    height?: number;
+    rounded?: boolean;
+    label?: string;
+}
+
+interface CardBreakdownItem {
+    label: string;
+    value: CardValue;
+    format?: string;
+    color?: string;
+}
+
+interface CardBreakdownOptions {
+    items: CardBreakdownItem[];
+}
+
+interface CardChangeItem extends CardItemBase {
+    type: "change";
+    value?: number;
+    previousValue?: number;
+    difference?: number;
+    percentChange?: number;
+    display?: "difference" | "percent" | "both";
+    label?: string;
+    format?: string;
+    percentFormat?: string;
+    favorableDirection?: "increase" | "decrease" | "neutral";
+    icon?: "arrow" | "triangle" | "none";
+    pill?: boolean;
+    size?: number | string;
+    weight?: number | string;
+    positiveColor?: string;
+    negativeColor?: string;
+    neutralColor?: string;
+    color?: string;
+    formatter?: (context: CardComparisonContext) => string;
+}
+
+interface CardChartItem extends CardItemBase {
+    type: "chart";
+    chart: ChartOptions;
+    height?: number;
+}
+
+interface CardComparisonContext {
+    value: CardValue;
+    previousValue?: number;
+    difference?: number;
+    percentChange?: number;
+    direction: "up" | "down" | "flat";
+}
+
+interface CardComparisonOptions {
+    previousValue?: number;
+    difference?: number;
+    percentChange?: number;
+    display?: "difference" | "percent" | "both";
+    label?: string;
+    format?: string;
+    percentFormat?: string;
+    favorableDirection?: "increase" | "decrease" | "neutral";
+    showIcon?: boolean;
+    layout?: "inline" | "split";
+    currentLabel?: string;
+    previousLabel?: string;
+    positiveColor?: string;
+    negativeColor?: string;
+    neutralColor?: string;
+    formatter?: (context: CardComparisonContext) => string;
+}
+
+interface CardContextOptions {
+    min: number;
+    average: number;
+    max: number;
+    message?: string;
+    format?: string;
+    minLabel?: string;
+    averageLabel?: string;
+    maxLabel?: string;
+}
+
+interface CardDividerItem extends CardItemBase {
+    type: "divider";
+    color?: string;
+    vertical?: boolean;
+}
+
+interface CardForecastOptions {
+    data: Array<number | [
+        number | string,
+        number
+    ]>;
+    range?: Array<[
+        number | string,
+        number,
+        number
+    ]>;
+    label?: string;
+    rangeLabel?: string;
+    color?: string;
+    height?: number;
+}
+
+interface CardGoalOptions {
+    target: number;
+    current?: number;
+    label?: string;
+    format?: string;
+    color?: string;
+    trackColor?: string;
+}
+
+interface CardIconItem extends CardItemBase {
+    type: "icon";
+    path: string | string[];
+    viewBox?: string;
+    size?: number;
+    color?: string;
+    fill?: boolean;
+    strokeWidth?: number;
+    backgroundColor?: string;
+}
+
+interface CardImageItem extends CardItemBase {
+    type: "image";
+    src: string;
+    alt?: string;
+    height?: number;
+    fit?: "contain" | "cover";
+    radius?: number;
+}
+
+type CardItem = CardStackItem | CardTextItem | CardValueItem | CardChangeItem | CardChartItem | CardBarItem | CardRingItem | CardBadgeItem | CardIconItem | CardImageItem | CardDividerItem | CardSpacerItem;
+
+interface CardItemBase {
+    id?: string;
+    tooltip?: string;
+    grow?: boolean;
+    width?: number | string;
+    pin?: CardItemPin;
+    className?: string;
+    style?: CardStyle;
+}
+
+type CardItemPin = "top-left" | "top-right" | "bottom-left" | "bottom-right";
+
+interface CardProgressOptions {
+    target: number;
+    value?: number;
+    label?: string;
+    targetLabel?: string;
+    format?: string;
+    color?: string;
+    trackColor?: string;
+}
+
+interface CardRangeOptions {
+    min: number;
+    max: number;
+    value?: number;
+    target?: number;
+    minLabel?: string;
+    maxLabel?: string;
+    targetLabel?: string;
+    format?: string;
+}
+
+interface CardRingItem extends CardItemBase {
+    type: "ring";
+    value: number;
+    min?: number;
+    max: number;
+    size?: number;
+    thickness?: number;
+    color?: string;
+    trackColor?: string;
+    label?: string;
+    labelColor?: string;
+    rounded?: boolean;
+}
+
+interface CardRow {
+    items: CardItem[];
+    id?: string;
+    justify?: "start" | "center" | "end" | "between" | "around";
+    align?: "start" | "center" | "end" | "baseline" | "stretch";
+    gap?: number;
+    grow?: boolean;
+    nowrap?: boolean;
+    style?: CardStyle;
+}
+
+interface CardSpacerItem extends CardItemBase {
+    type: "spacer";
+    size?: number;
+}
+
+interface CardStackItem extends CardItemBase {
+    type: "stack";
+    items: CardItem[];
+    gap?: number;
+    align?: "start" | "center" | "end" | "stretch";
+}
+
+interface CardStatusOptions {
+    text: string;
+    detail?: string;
+    tone?: CardTone;
+    color?: string;
+    backgroundColor?: string;
+}
+
+type CardStyle = Record<string, string | number | undefined>;
+
+interface CardStyleOptions {
+    root?: CardStyle;
+    body?: CardStyle;
+    content?: CardStyle;
+    title?: CardStyle;
+    subtitle?: CardStyle;
+    value?: CardStyle;
+    comparison?: CardStyle;
+    comparisonLabel?: CardStyle;
+    status?: CardStyle;
+    progress?: CardStyle;
+    breakdown?: CardStyle;
+    goal?: CardStyle;
+    range?: CardStyle;
+    context?: CardStyle;
+    summary?: CardStyle;
+    chart?: CardStyle;
+    footer?: CardStyle;
+}
+
+interface CardSummaryItem {
+    label: string;
+    value: CardValue;
+    tone?: CardTone;
+    color?: string;
+}
+
+interface CardSummaryOptions {
+    items: CardSummaryItem[];
+}
+
+interface CardTextItem extends CardItemBase {
+    type: "text";
+    text: string | CardTextSpan[];
+    size?: number | string;
+    weight?: number | string;
+    color?: string;
+    italic?: boolean;
+    align?: "left" | "center" | "right";
+    nowrap?: boolean;
+}
+
+interface CardTextSpan {
+    text: string;
+    color?: string;
+    size?: number | string;
+    weight?: number | string;
+    italic?: boolean;
+}
+
+interface CardTitleOptions {
+    text: string;
+    subtitle?: string;
+}
+
+type CardTone = "positive" | "negative" | "warning" | "neutral" | "info";
+
+type CardValue = number | string;
+
+interface CardValueContext {
+    value: CardValue;
+}
+
+interface CardValueItem extends CardItemBase {
+    type: "value";
+    value: CardValue;
+    format?: string;
+    formatter?: (context: CardValueContext) => string;
+    size?: number | string;
+    weight?: number | string;
+    color?: string;
+    italic?: boolean;
+    align?: "left" | "center" | "right";
+    countUp?: {
+        value: number;
+        format: (value: number) => string;
+        duration?: number;
+    };
+}
+
+class CategoryScale implements Scale {
+    constructor(cfg: CategoryScaleConfig);
+    scale(value: number | string): number;
+    scaleIndex(i: number): number;
+    ticks(): Array<number | string>;
+    tickLabel(value: number | string): string;
+    bandwidth(): number;
+    fullStep(): number;
+    range(): [
+        number,
+        number
+    ];
+}
+
+// Chart (is FacetViz)
+class FacetViz {
+    readonly container: HTMLElement;
+    readonly options: Readonly<ChartOptions>;
+    constructor(container: HTMLElement | string, options: ChartOptions);
+    reflow(): void;
+    render(): void;
+    get size(): {
+        width: number;
+        height: number;
+    };
+    drillUp(): void;
+    on<K extends keyof ChartEventMap>(event: K, listener: (payload: ChartEventMap[K]) => void): () => void;
+    batchUpdate(callback: (chart: FacetViz) => void): void;
+    update(options: ChartOptionsUpdate): void;
+    setData(seriesIndex: number, data: SeriesOptions["data"]): void;
+    addPoint(seriesIndex: number, point: SeriesOptions["data"][number]): void;
+    appendData(seriesIndex: number, points: readonly SeriesOptions["data"][number][], options?: AppendDataOptions): void;
+    setSize(width?: number | null, height?: number | null): void;
+    get legendItems(): LegendItem[];
+    get hasLegend(): boolean;
+    getSVG(): string;
+    downloadSVG(filename?: string): void;
+    downloadPNG(filename?: string, scale?: number): Promise<void>;
+    toPNGBlob(scale?: number): Promise<Blob | null>;
+    destroy(): void;
+}
+
+interface ChartEventMap {
+    render: FacetViz;
+    "point:click": FacetVizPointEvent;
+    "point:contextMenu": FacetVizPointEvent;
+    "point:mouseOver": FacetVizPointEvent;
+    "point:mouseOut": FacetVizPointEvent;
+    drilldown: {
+        id: string;
+        series: SeriesOptions;
+    };
+    drillup: Record<string, never>;
+}
+
+interface ChartEvents {
+    load?: (chart: FacetViz) => void;
+    render?: (chart: FacetViz) => void;
+    click?: (ev: FacetVizPointEvent) => void;
+    partClick?: (ev: PartEvent) => void;
+    partDoubleClick?: (ev: PartEvent) => void;
+    partResize?: (ev: PartResizeEvent) => void;
+    layoutNaturalSize?: (size: {
+        width: number;
+        height: number;
+    }) => void;
+    partContextMenu?: (ev: PartEvent) => void;
+    canvasClick?: (ev: PartEvent) => void;
+    canvasDoubleClick?: (ev: PartEvent) => void;
+    canvasResize?: (ev: PartResizeEvent) => void;
+    canvasNaturalSize?: (size: {
+        width: number;
+        height: number;
+    }) => void;
+    canvasContextMenu?: (ev: PartEvent) => void;
+}
+
+interface ChartOptions {
+    chart?: {
+        type?: ChartType;
+        width?: number;
+        height?: number;
+        backgroundColor?: string;
+        spacing?: [
+            number,
+            number,
+            number,
+            number
+        ];
+        plotPadding?: number | [
+            number,
+            number,
+            number,
+            number
+        ];
+        inverted?: boolean;
+        polar?: boolean;
+        polarInnerSize?: number | string;
+        polarInnerBackgroundColor?: string;
+        polarGridLineMode?: "spoke" | "sector";
+        polarGridShape?: "circle" | "polygon";
+        polarRadius?: "linear" | "sqrt";
+        events?: ChartEvents;
+        colors?: string[];
+        animation?: boolean | AnimationOptions;
+        zoom?: "x" | "y" | "xy" | false | ZoomOptions;
+        reflow?: boolean;
+        hoverTogether?: boolean;
+        autoCompact?: boolean;
+        responsive?: boolean;
+        scaleFonts?: boolean;
+        autoSpaceTexts?: boolean;
+        boost?: boolean | BoostOptions;
+    };
+    title?: TitleOptions;
+    subtitle?: TitleOptions;
+    xAxis?: AxisOptions | AxisOptions[];
+    yAxis?: AxisOptions | AxisOptions[];
+    tooltip?: TooltipOptions;
+    legend?: LegendOptions;
+    plotOptions?: PlotOptions;
+    series: SeriesOptions[];
+    colors?: string[];
+    trellis?: TrellisOptions;
+    layout?: LayoutOptions;
+    canvas?: LayoutOptions;
+    panes?: PaneOptions[];
+    annotations?: AnnotationOptions[];
+    texts?: ChartTextOptions[];
+    responsive?: ResponsiveRule[];
+    drilldown?: DrilldownOptions;
+    accessibility?: AccessibilityOptions;
+    validation?: boolean | ChartValidationOptions;
+    theme?: ThemeInput;
+    locale?: LocaleInput;
+    seriesEvents?: SeriesEvents;
+}
+
+type ChartOptionsUpdate = Clearable<Partial<ChartOptions>>;
+
+// ChartTable (is FacetTable)
+class FacetTable<Row extends FacetTableRow = FacetTableRow> {
+    readonly container: HTMLElement;
+    readonly charts: FacetViz[];
+    constructor(container: HTMLElement | string, options: FacetTableOptions<Row>);
+    setRows(rows: Row[]): void;
+    update(options: Partial<FacetTableOptions<Row>>): void;
+    get page(): number;
+    get pageSize(): number;
+    get pageCount(): number;
+    get sort(): FacetTableSortState<Row> | undefined;
+    get filters(): FacetTableFilterState<Row>[];
+    setFilter(key: keyof Row & string, value?: string): void;
+    clearFilter(key: keyof Row & string): void;
+    clearFilters(): void;
+    sortBy(key: keyof Row & string, direction?: FacetTableSortDirection): void;
+    clearSort(): void;
+    setPage(page: number): void;
+    setPageSize(pageSize: number): void;
+    reflow(): void;
+    destroy(): void;
+}
+
+interface ChartTextOptions {
+    text: string;
+    enabled?: boolean;
+    align?: "left" | "center" | "right";
+    verticalAlign?: "top" | "center" | "bottom";
+    offsetX?: number;
+    offsetY?: number;
+    color?: string;
+    style?: Partial<CSSStyleDeclaration> | Record<string, string>;
+    lineHeight?: number;
+    rotation?: number;
+    className?: string;
+}
+
+type ChartType = BuiltInChartType | (keyof CustomChartTypes & string);
+
+class ChartValidationError extends Error {
+    readonly issues: ChartValidationIssue[];
+    constructor(issues: ChartValidationIssue[]);
+}
+
+interface ChartValidationIssue {
+    code: string;
+    severity: ChartValidationSeverity;
+    path: string;
+    message: string;
+    suggestion?: string;
+}
+
+interface ChartValidationOptions {
+    mode?: "warn" | "error" | "silent";
+    onIssue?: (issue: ChartValidationIssue) => void;
+}
+
+interface ChartValidationResult {
+    valid: boolean;
+    errors: ChartValidationIssue[];
+    warnings: ChartValidationIssue[];
+    issues: ChartValidationIssue[];
+}
+
+type ChartValidationSeverity = "error" | "warning";
+
+interface ColumnOptions {
+    columnWidth?: number;
+    grouping?: boolean;
+    borderRadius?: number;
+    borderRadiusEnds?: "end" | "both";
+    fillGap?: boolean;
+    groupPadding?: number;
+    pointPadding?: number;
+    maxColumnWidth?: number;
+}
+
+interface CustomChartTypes {
+}
+
+const DEFAULT_COLORS: string[];
+
+interface DataLabelOptions {
+    allowOverlap?: boolean;
+    nudge?: boolean;
+    enabled?: boolean;
+    format?: string;
+    formatter?: (ctx: LabelContext) => string;
+    color?: string;
+    colorOf?: (ctx: LabelContext) => string | null | undefined;
+    opacity?: number;
+    fontSize?: string;
+    fontWeight?: string;
+    fontStyle?: "normal" | "italic";
+    textDecoration?: "none" | "underline" | "line-through";
+    fontFamily?: string;
+    align?: "left" | "center" | "right";
+    position?: "outside" | "inside" | "center" | "base" | "top" | "bottom" | "left" | "right";
+    crossAlign?: "start" | "center" | "end";
+    distance?: number;
+    offsetX?: number;
+    offsetY?: number;
+    rotation?: number;
+    every?: number;
+    only?: "first" | "last" | "ends";
+    first?: DataLabelPointOptions;
+    last?: DataLabelPointOptions;
+    pointOf?: (ctx: LabelContext) => DataLabelPointOptions | null | undefined;
+    backgroundColor?: string;
+}
+
+type DataLabelPointOptions = Omit<DataLabelOptions, "only" | "first" | "last" | "pointOf" | "every">;
+
+interface DecompPointOptions {
+    level?: number;
+    opened?: boolean;
+    more?: boolean;
+    valueText?: string;
+}
+
+interface DecompSeriesOptions {
+    levels?: string[];
+}
+
+interface DrilldownOptions {
+    series: DrilldownSeries[];
+}
+
+interface DrilldownSeries extends SeriesOptions {
+    id: string;
+}
+
+interface DumbbellPointOptions {
+    lowColor?: string;
+    highColor?: string;
+    connectorColor?: string;
+    connectorWidth?: number;
+}
+
+interface DumbbellSeriesOptions {
+    lowColor?: string;
+    highColor?: string;
+    connectorColor?: string;
+    connectorWidth?: number;
+}
+
+interface FacetCardOptions {
+    title?: string | CardTitleOptions;
+    value?: CardValue;
+    format?: string;
+    valueFormatter?: (context: CardValueContext) => string;
+    label?: string;
+    comparison?: CardComparisonOptions | false;
+    progress?: CardProgressOptions | false;
+    breakdown?: CardBreakdownOptions | false;
+    goal?: CardGoalOptions | false;
+    status?: CardStatusOptions | false;
+    range?: CardRangeOptions | false;
+    forecast?: CardForecastOptions | false;
+    context?: CardContextOptions | false;
+    summary?: CardSummaryOptions | false;
+    chart?: ChartOptions | false;
+    layout?: "vertical" | "horizontal";
+    chartHeight?: number;
+    footer?: string;
+    rows?: CardRow[];
+    rowsAlign?: "start" | "center" | "end" | "between";
+    rowGap?: number;
+    accent?: CardAccentOptions | false;
+    className?: string;
+    theme?: ThemeInput;
+    style?: CardStyleOptions;
+    accessibility?: CardAccessibilityOptions;
+    locale?: LocaleInput;
+}
+
+interface FacetTableAppearanceOptions {
+    headerRow?: FacetTableHeaderAppearance;
+    rowsAndColumns?: FacetTableRowsAndColumnsAppearance;
+    borders?: FacetTableBorderAppearance;
+}
+
+interface FacetTableBorderAppearance {
+    horizontalBorders?: boolean;
+    verticalBorders?: boolean;
+    outsideBorder?: boolean;
+    borderColor?: string;
+    borderWidth?: number | string;
+}
+
+interface FacetTableCellChartOptions<Row extends FacetTableRow> {
+    type?: ChartType;
+    height?: number;
+    minWidth?: number;
+    scale?: "independent" | "shared";
+    options?: Omit<ChartOptions, "series"> | ((value: unknown, row: Row, rowIndex: number) => Omit<ChartOptions, "series">);
+    series?: "value" | ((value: unknown, row: Row, rowIndex: number) => SeriesOptions[]);
+}
+
+interface FacetTableCellDescriptor<Value = unknown> {
+    [property: string]: unknown;
+    value: Value;
+    prefix?: string | number;
+    suffix?: string | number;
+    style?: FacetTableStyle;
+}
+
+type FacetTableCellFormatter<Row extends FacetTableRow> = (value: unknown, row: Row, rowIndex: number) => string | Node;
+
+interface FacetTableColumn<Row extends FacetTableRow> {
+    key: keyof Row & string;
+    header?: string;
+    width?: number | string;
+    resizable?: boolean;
+    minResizeWidth?: number;
+    horizontalAlign?: "left" | "center" | "right";
+    align?: "left" | "center" | "right";
+    verticalAlign?: "top" | "middle" | "bottom";
+    role?: "dimension" | "value";
+    style?: FacetTableColumnStyle<Row>;
+    headerStyle?: FacetTableStyle;
+    sortable?: boolean | FacetTableColumnSortOptions<Row>;
+    filterable?: boolean | FacetTableColumnFilterOptions<Row>;
+    format?: string;
+    formatter?: FacetTableCellFormatter<Row>;
+    chart?: FacetTableCellChartOptions<Row>;
+}
+
+type FacetTableColumnDefinition<Row extends FacetTableRow> = FacetTableColumn<Row> | FacetTableColumnGroup<Row>;
+
+interface FacetTableColumnFilterOptions<Row extends FacetTableRow> {
+    initialValue?: string;
+    placeholder?: string;
+    predicate?: (value: unknown, filterValue: string, row: Row, rowIndex: number) => boolean;
+}
+
+interface FacetTableColumnGroup<Row extends FacetTableRow> {
+    header: string;
+    columns: FacetTableColumnDefinition<Row>[];
+    horizontalAlign?: "left" | "center" | "right";
+    align?: "left" | "center" | "right";
+    verticalAlign?: "top" | "middle" | "bottom";
+    headerStyle?: FacetTableStyle;
+}
+
+interface FacetTableColumnSortOptions<Row extends FacetTableRow> {
+    initialDirection?: FacetTableSortDirection;
+    compare?: (a: unknown, b: unknown, rowA: Row, rowB: Row) => number;
+}
+
+type FacetTableColumnStyle<Row extends FacetTableRow> = FacetTableStyle | ((value: unknown, row: Row, rowIndex: number) => FacetTableStyle);
+
+interface FacetTableFilterState<Row extends FacetTableRow> {
+    key: keyof Row & string;
+    value: string;
+}
+
+interface FacetTableHeaderAppearance {
+    fillColor?: string;
+    textColor?: string;
+    textSize?: number | string;
+    alignment?: "left" | "center" | "right";
+    bold?: boolean;
+    italic?: boolean;
+}
+
+interface FacetTableLayoutOptions {
+    tableLayout?: "auto" | "fixed";
+    rowDensity?: FacetTableRowDensity;
+    bodyTextSize?: number | string;
+    showHeaderRow?: boolean;
+    wrapText?: boolean;
+    freezeHeaderRow?: boolean;
+    freezeFirstColumn?: boolean;
+}
+
+interface FacetTableOptions<Row extends FacetTableRow> {
+    rows: Row[];
+    columns: FacetTableColumnDefinition<Row>[];
+    caption?: string;
+    className?: string;
+    layout?: FacetTableLayoutOptions;
+    emptyText?: string;
+    style?: FacetTableStyleOptions<Row>;
+    appearance?: FacetTableAppearanceOptions;
+    pagination?: boolean | FacetTablePaginationOptions;
+    sortIndicator?: FacetTableSortIndicator;
+    onRowClick?: (row: Row, rowIndex: number, event: MouseEvent | KeyboardEvent) => void;
+    onRowContextMenu?: (row: Row, rowIndex: number, event: MouseEvent | KeyboardEvent) => void;
+    onColumnResize?: (key: string, width: number) => void;
+    onSortChange?: (sort: FacetTableSortState<Row> | undefined) => void;
+    locale?: LocaleInput;
+}
+
+interface FacetTablePaginationLabels {
+    first?: string;
+    previous?: string;
+    next?: string;
+    last?: string;
+    page?: string;
+    of?: string;
+    rows?: string;
+    perPage?: string;
+}
+
+interface FacetTablePaginationOptions {
+    enabled?: boolean;
+    pageSize?: number;
+    page?: number;
+    pageSizeOptions?: number[];
+    showPageSize?: boolean;
+    showPageNumbers?: boolean;
+    maxPageButtons?: number;
+    alwaysShow?: boolean;
+    align?: "left" | "center" | "right";
+    labels?: FacetTablePaginationLabels;
+    onPageChange?: (page: number, pageSize: number) => void;
+}
+
+type FacetTableRow = object;
+
+type FacetTableRowDensity = "responsive" | "compact" | "cozy" | "crazy" | "comfortable";
+
+interface FacetTableRowMetadata {
+    rowType?: "detail" | "subtotal" | "grandTotal";
+    groupPath?: ReadonlyArray<unknown>;
+}
+
+interface FacetTableRowsAndColumnsAppearance {
+    textColor?: string;
+    rowFill?: string;
+    dimensionAlignment?: "left" | "center" | "right";
+    valueAlignment?: "left" | "center" | "right";
+    displayEmptyCellAs?: string;
+    bandedRows?: boolean;
+    bandedRowsAlternateColor?: string;
+    bandedColumns?: boolean;
+    bandedColumnsAlternateColor?: string;
+    emphasizeFirstColumn?: boolean;
+    emphasizeLastColumn?: boolean;
+    highlightRowOnHover?: boolean;
+    hoverColor?: string;
+}
+
+type FacetTableSortDirection = "asc" | "desc";
+
+type FacetTableSortIndicator = FacetTableSortIndicatorPaths | ((direction: FacetTableSortDirection | undefined) => Element);
+
+interface FacetTableSortIndicatorPaths {
+    paths: {
+        asc: string[];
+        desc: string[];
+        none: string[];
+    };
+    viewBox?: string;
+    size?: number;
+    unsortedOpacity?: number;
+}
+
+interface FacetTableSortState<Row extends FacetTableRow> {
+    key: keyof Row & string;
+    direction: FacetTableSortDirection;
+}
+
+type FacetTableStyle = Record<string, string | number>;
+
+interface FacetTableStyleOptions<Row extends FacetTableRow> {
+    root?: FacetTableStyle;
+    table?: FacetTableStyle;
+    caption?: FacetTableStyle;
+    head?: FacetTableStyle;
+    headerRow?: FacetTableStyle;
+    headerCell?: FacetTableStyle;
+    columnGroupHeader?: FacetTableStyle;
+    sortButton?: FacetTableStyle;
+    sortIndicator?: FacetTableStyle;
+    headerControls?: FacetTableStyle;
+    filterButton?: FacetTableStyle;
+    activeFilterButton?: FacetTableStyle;
+    filterIndicator?: FacetTableStyle;
+    filterPanel?: FacetTableStyle;
+    filterInput?: FacetTableStyle;
+    filterActions?: FacetTableStyle;
+    filterActionButton?: FacetTableStyle;
+    body?: FacetTableStyle;
+    row?: FacetTableStyle | ((row: Row, rowIndex: number) => FacetTableStyle);
+    subtotalRow?: FacetTableStyle;
+    grandTotalRow?: FacetTableStyle;
+    cell?: FacetTableStyle | ((value: unknown, row: Row, rowIndex: number, column: FacetTableColumn<Row>) => FacetTableStyle);
+    valueCell?: FacetTableStyle;
+    chartCell?: FacetTableStyle;
+    chartHost?: FacetTableStyle;
+    emptyCell?: FacetTableStyle;
+    pagination?: FacetTableStyle;
+    paginationInfo?: FacetTableStyle;
+    paginationButton?: FacetTableStyle;
+    activePageButton?: FacetTableStyle;
+    pageSizeLabel?: FacetTableStyle;
+    pageSizeSelect?: FacetTableStyle;
+}
+
+interface FacetVizPointEvent {
+    type: "click" | "contextMenu" | "mouseOver" | "mouseOut";
+    seriesName: string;
+    seriesIndex: number;
+    pointIndex: number;
+    x: number | string;
+    y: number | undefined;
+    point: PointOptions;
+    domEvent?: Event;
+}
+
+interface GanttPointOptions {
+    start?: number;
+    end?: number;
+}
+
+interface GaugeSeriesOptions {
+    min?: number;
+    max?: number;
+    minLabel?: string;
+    maxLabel?: string;
+    color?: string;
+    trackColor?: string;
+    thickness?: number | string;
+    roundedEnds?: boolean;
+    startAngle?: number;
+    endAngle?: number;
+    markers?: Array<{
+        value: number;
+        label?: string;
+        color?: string;
+        labelPosition?: "outside" | "inside";
+        fontSize?: string;
+        opacity?: number;
+    }>;
+    showMinMax?: boolean;
+    showMinLabel?: boolean;
+    showMaxLabel?: boolean;
+    centerFormatter?: (value: number) => string;
+    centerFontSize?: string;
+    namePosition?: "top" | "center" | "bottom";
+    trackOpacity?: number;
+    bands?: Array<{
+        from: number;
+        to: number;
+        color: string;
+        opacity?: number;
+    }>;
+    needle?: boolean | {
+        color?: string;
+        width?: number;
+        length?: number;
+        opacity?: number;
+    };
+    valueBand?: boolean;
+    valueOpacity?: number;
+}
+
+type GradientCoordinate = number | `${number}%`;
+
+type GradientOffset = number | `${number}%`;
+
+interface HeatmapSeriesOptions {
+    columnLabels?: 'bottom' | 'top';
+    axisLine?: boolean;
+    columns?: Array<string | number>;
+    rows?: Array<string | number>;
+    borderRadius?: number;
+    opacity?: number;
+}
+
+interface HistogramSeriesOptions {
+    bins?: number;
+}
+
+interface HoverStateOptions {
+    enabled?: boolean;
+    scale?: number;
+    brightness?: number;
+    borderWidth?: number;
+    borderColor?: string;
+}
+
+const LIGHT_THEME: Theme;
+
+interface LabelContext {
+    x: number | string;
+    y: number | undefined;
+    point: PointOptions;
+    series: string;
+    name?: string | number;
+    index?: number;
+    color?: string;
+    low?: number;
+    high?: number;
+    percentage?: number;
+    total?: number;
+}
+
+interface LayoutBandOptions {
+    color?: string;
+    headerColor?: string;
+    level?: number;
+    size?: number;
+}
+
+interface LayoutDividerOptions {
+    level?: number | "all" | "none";
+    color?: string;
+    width?: number;
+    dashStyle?: string;
+}
+
+interface LayoutFieldLabelOptions {
+    enabled?: boolean;
+    visible?: boolean;
+    text?: string;
+    style?: Record<string, string>;
+}
+
+interface LayoutHeaderOptions {
+    enabled?: boolean;
+    visible?: boolean;
+    size?: number;
+    label?: {
+        style?: Record<string, string>;
+        rotation?: number;
+        format?: string;
+    };
+    background?: string;
+}
+
+interface LayoutOptions {
+    paneGap?: number;
+    paneLayout?: "rows" | "columns";
+    fit?: "entire" | "width" | "height" | "standard";
+    cell?: {
+        width?: number;
+        height?: number;
+    };
+    axes?: Record<string, AxisOptions>;
+    headers?: Record<string, LayoutHeaderOptions>;
+    dividers?: {
+        columns?: LayoutDividerOptions;
+        rows?: LayoutDividerOptions;
+    };
+    banding?: {
+        columns?: LayoutBandOptions;
+        rows?: LayoutBandOptions;
+    };
+    fieldLabels?: {
+        columns?: LayoutFieldLabelOptions;
+        rows?: LayoutFieldLabelOptions;
+    };
+}
+
+interface LegendColorKey {
+    label?: string;
+    items: {
+        label: string;
+        color: string;
+    }[];
+}
+
+interface LegendColorScale {
+    label?: string;
+    min: string;
+    max: string;
+    colors: string[];
+    zero?: number;
+    series?: number[];
+}
+
+interface LegendItem {
+    label: string;
+    color: string;
+    visible: boolean;
+    scale?: {
+        min: string;
+        max: string;
+        colors: string[];
+        zero?: number;
+    };
+    heading?: boolean;
+    key?: boolean;
+    inert?: boolean;
+}
+
+interface LegendItemClickEvent {
+    series: string;
+    visible: boolean;
+}
+
+interface LegendOptions {
+    enabled?: boolean;
+    colorScales?: LegendColorScale[];
+    colorKeys?: LegendColorKey[];
+    order?: string[];
+    align?: "left" | "center" | "right";
+    verticalAlign?: "top" | "bottom";
+    layout?: "horizontal" | "vertical";
+    margin?: number;
+    padding?: number;
+    offsetX?: number;
+    offsetY?: number;
+    symbolPadding?: number;
+    itemNote?: (label: string) => string | null | undefined;
+    itemGap?: number;
+    rowGap?: number;
+    itemStyle?: Record<string, string>;
+}
+
+interface LinearGradientColor {
+    linearGradient: {
+        x1?: GradientCoordinate;
+        y1?: GradientCoordinate;
+        x2?: GradientCoordinate;
+        y2?: GradientCoordinate;
+        gradientUnits?: "objectBoundingBox" | "userSpaceOnUse";
+    };
+    stops: Array<[
+        offset: GradientOffset,
+        color: string
+    ] | [
+        offset: GradientOffset,
+        color: string,
+        opacity: number
+    ]>;
+}
+
+class LinearScale implements Scale {
+    constructor(cfg: LinearScaleConfig);
+    scale(value: number | string): number;
+    invert(pixel: number): number;
+    ticks(): number[];
+    tickLabel(value: number | string): string;
+    bandwidth(): number;
+    range(): [
+        number,
+        number
+    ];
+    get domain(): [
+        number,
+        number
+    ];
+    withTicks(ticks: number[]): LinearScale;
+}
+
+type LocaleInput = string | LocaleOptions;
+
+interface LocaleOptions {
+    language?: string;
+    decimal?: string;
+    thousands?: string;
+    units?: [
+        string,
+        string,
+        string,
+        string
+    ];
+    months?: string[];
+    shortMonths?: string[];
+    days?: string[];
+    shortDays?: string[];
+    words?: Partial<LocaleWords>;
+}
+
+type LocaleWords = {
+    [K in keyof typeof WORDS]: string;
+};
+
+class LogScale implements Scale {
+    constructor(cfg: LogScaleConfig);
+    get domain(): [
+        number,
+        number
+    ];
+    scale(value: number | string): number;
+    invert(pixel: number): number;
+    ticks(): number[];
+    tickLabel(value: number | string): string;
+    bandwidth(): number;
+    range(): [
+        number,
+        number
+    ];
+}
+
+interface MapFeature {
+    id: string;
+    name?: string;
+    geometry: MapGeometry | null;
+}
+
+interface MapGeometry {
+    type: 'Polygon' | 'MultiPolygon';
+    coordinates: Ring[] | Ring[][];
+}
+
+interface MapPointOptions {
+    key?: string | null;
+    lon?: number;
+    lat?: number;
+    radius?: number;
+}
+
+// MapRing (is Ring)
+type Ring = [
+    number,
+    number
+][];
+
+interface MapSeriesOptions {
+    features?: MapFeature[];
+    projection?: 'equalEarth' | 'mercator' | 'planar';
+    emptyColor?: string;
+    borderColor?: string;
+    borderWidth?: number;
+    fit?: 'all' | 'data';
+    center?: number | 'auto';
+    minSpan?: number;
+    focus?: string[];
+    around?: 'hide' | 'faint';
+}
+
+interface MarkerOptions {
+    enabled?: boolean;
+    radius?: number;
+    symbol?: "circle" | "square" | "diamond" | "triangle" | "rectangle" | "line";
+    fillColor?: string;
+    lineColor?: string;
+    lineWidth?: number;
+    height?: number;
+    width?: number;
+}
+
+interface PaneOptions {
+    yAxis?: AxisOptions;
+    weight?: number;
+}
+
+interface PartEvent {
+    type: "click" | "dblclick" | "contextmenu";
+    kind: PartKind;
+    id: string;
+    path?: string[];
+    instance?: string;
+    domEvent: MouseEvent;
+}
+
+type PartKind = "axis" | "axisTitle" | "grid" | "plotLine" | "plotBand" | "plotArea" | "title" | "subtitle" | "legend" | "header" | "fieldLabel";
+
+interface PartResizeEvent {
+    phase: "move" | "end";
+    kind: "axis" | "header";
+    id: string;
+    size: number;
+    side: "left" | "right" | "top" | "bottom";
+}
+
+interface PieCenterLabelOptions {
+    enabled?: boolean;
+    format?: string;
+    formatter?: (ctx: LabelContext) => string;
+    idle?: string;
+    color?: string;
+    fontSize?: string;
+    fontWeight?: string;
+    fontFamily?: string;
+}
+
+interface PieSeriesOptions {
+    innerSize?: string;
+    outerSize?: string;
+    startAngle?: number;
+    centerLabel?: PieCenterLabelOptions;
+    total?: number;
+    dimensions?: string[];
+}
+
+type PivotAggregate<Row extends FacetTableRow> = PivotAggregateOperation | ((values: unknown[], rows: Row[]) => unknown);
+
+type PivotAggregateOperation = "sum" | "average" | "avg" | "count" | "min" | "max";
+
+interface PivotDataOptions<Row extends FacetTableRow> {
+    rows: ReadonlyArray<PivotFieldInput<Row>>;
+    columns: ReadonlyArray<PivotFieldInput<Row>>;
+    measures: ReadonlyArray<PivotMeasure<Row>>;
+    subtotals?: boolean;
+    grandTotals?: boolean | PivotGrandTotalsOptions;
+    emptyValue?: unknown;
+    subtotalLabel?: string | ((value: unknown, key: keyof Row & string, path: unknown[]) => string);
+    grandTotalLabel?: string;
+}
+
+interface PivotDataResult {
+    rows: PivotTableRow[];
+    columns: FacetTableColumnDefinition<PivotTableRow>[];
+}
+
+interface PivotField<Row extends FacetTableRow> {
+    key: keyof Row & string;
+    header?: string;
+    order?: PivotFieldOrder;
+    formatter?: (value: unknown) => string;
+}
+
+type PivotFieldInput<Row extends FacetTableRow> = (keyof Row & string) | PivotField<Row>;
+
+type PivotFieldOrder = "asc" | "desc" | ReadonlyArray<unknown> | ((a: unknown, b: unknown) => number);
+
+interface PivotGrandTotalsOptions {
+    rows?: boolean;
+    columns?: boolean;
+}
+
+interface PivotMeasure<Row extends FacetTableRow> {
+    key: keyof Row & string;
+    header?: string;
+    aggregate?: PivotAggregate<Row>;
+    format?: string;
+    width?: number | string;
+    horizontalAlign?: "left" | "center" | "right";
+    verticalAlign?: "top" | "middle" | "bottom";
+    sortable?: boolean | FacetTableColumnSortOptions<PivotTableRow>;
+    filterable?: boolean | FacetTableColumnFilterOptions<PivotTableRow>;
+    style?: FacetTableColumnStyle<PivotTableRow>;
+    headerStyle?: FacetTableStyle;
+    chart?: FacetTableCellChartOptions<PivotTableRow>;
+}
+
+type PivotTableRow = Record<string, unknown> & FacetTableRowMetadata;
+
+interface PlotBandOptions {
+    from: number | string;
+    to: number | string;
+    color?: string;
+    borderColor?: string;
+    borderWidth?: number;
+    zIndex?: "above" | "below";
+    group?: Array<number | string>;
+    groupPadding?: number;
+    panel?: Record<string, string>;
+    whiskers?: [
+        number,
+        number
+    ];
+    label?: {
+        text: string;
+        align?: "left" | "center" | "right";
+        color?: string;
+    };
+}
+
+interface PlotLineOptions {
+    value: number | string;
+    color?: string;
+    width?: number;
+    dashStyle?: string;
+    zIndex?: "above" | "below";
+    group?: Array<number | string>;
+    groupPadding?: number;
+    panel?: Record<string, string>;
+    label?: {
+        text: string;
+        align?: "left" | "center" | "right";
+        verticalAlign?: "above" | "below";
+        color?: string;
+    };
+}
+
+interface PlotOptions {
+    series?: Partial<SeriesOptions>;
+    [type: string]: Partial<SeriesOptions> | undefined;
+}
+
+type PointInput = number | [
+    number | string,
+    number
+] | [
+    number | string,
+    number,
+    number
+] | PointOptions | null;
+
+interface PointOptions extends BoxplotPointOptions, DumbbellPointOptions, CandlestickPointOptions, BulletPointOptions, WaterfallPointOptions, SankeyPointOptions, MapPointOptions, DecompPointOptions, GanttPointOptions, CalendarPointOptions, ScatterPointOptions, ColumnOptions {
+    x?: number | string;
+    y?: number;
+    low?: number;
+    high?: number;
+    hover?: boolean;
+    name?: string;
+    z?: number;
+    value?: number;
+    id?: string;
+    parent?: string;
+    drilldown?: string;
+    color?: string;
+    colorIndex?: number;
+    blank?: boolean;
+    last?: boolean;
+    columnShare?: number;
+    x0?: number;
+    x1?: number;
+    custom?: Record<string, unknown>;
+}
+
+interface RadialBarSeriesOptions {
+    startAngle?: number;
+    endAngle?: number;
+}
+
+class Renderer {
+    readonly root: SVGSVGElement;
+    constructor(width: number, height: number);
+    setSize(width: number, height: number): void;
+    create<K extends keyof SVGElementTagNameMap>(tag: K, attrs?: Attrs, parent?: SVGElement): SVGElementTagNameMap[K];
+    group(attrs?: Attrs, parent?: SVGElement): SVGGElement;
+    attr(el: SVGElement, attrs: Attrs): void;
+    text(content: string, x: number, y: number, attrs?: Attrs, parent?: SVGElement): SVGTextElement;
+    measureText(content: string, attrs?: Attrs): {
+        width: number;
+        height: number;
+    };
+    static path(segments: Array<(string | number)[]>): string;
+    clear(): void;
+    mount(container: HTMLElement): void;
+}
+
+type ResponsiveChartOptions = Partial<Pick<ChartOptions, "chart" | "title" | "subtitle" | "xAxis" | "yAxis" | "tooltip" | "legend" | "trellis" | "annotations" | "texts" | "accessibility">>;
+
+interface ResponsiveCondition {
+    minWidth?: number;
+    maxWidth?: number;
+    minHeight?: number;
+    maxHeight?: number;
+}
+
+interface ResponsiveRule {
+    condition: ResponsiveCondition;
+    options: ResponsiveChartOptions;
+}
+
+interface SankeyPointOptions {
+    from?: string;
+    to?: string;
+    weight?: number;
+}
+
+interface Scale {
+    scale(value: number | string): number;
+    ticks(): Array<number | string>;
+    tickLabel(value: number | string): string;
+    bandwidth(): number;
+    range(): [
+        number,
+        number
+    ];
+    invert?(pixel: number): number;
+}
+
+interface ScatterPointOptions {
+    radius?: number;
+}
+
+interface ScatterSeriesOptions {
+    jitter?: number;
+    radius?: number;
+}
+
+interface SeriesCapabilities {
+    grouped: boolean;
+    cartesian: boolean;
+    stackable: boolean;
+    pointLegend?: boolean;
+}
+
+type SeriesConstructor = new (options: SeriesOptions, categories?: string[]) => BaseSeries;
+
+interface SeriesEvents {
+    click?: (ev: FacetVizPointEvent) => void;
+    contextMenu?: (ev: FacetVizPointEvent) => void;
+    mouseOver?: (ev: FacetVizPointEvent) => void;
+    mouseOut?: (ev: FacetVizPointEvent) => void;
+    legendItemClick?: (ev: LegendItemClickEvent) => void;
+}
+
+interface SeriesOptions extends BoxplotSeriesOptions, WaterfallSeriesOptions, DumbbellSeriesOptions, GaugeSeriesOptions, HistogramSeriesOptions, PieSeriesOptions, BubbleSeriesOptions, ScatterSeriesOptions, SparklineSeriesOptions, RadialBarSeriesOptions, MapSeriesOptions, DecompSeriesOptions, HeatmapSeriesOptions, ColumnOptions {
+    type?: ChartType;
+    name?: string;
+    data: PointInput[];
+    color?: string;
+    fillColor?: AreaFillColor;
+    stack?: string | number;
+    stacking?: StackingMode;
+    xAxis?: 0 | 1;
+    yAxis?: 0 | 1;
+    pane?: number;
+    visible?: boolean;
+    showInLegend?: boolean;
+    legendGroup?: string;
+    legendKey?: string;
+    legendLabel?: string;
+    inert?: boolean;
+    columnShare?: number;
+    labelAtEnd?: boolean;
+    lineWidth?: number;
+    borderColor?: string;
+    borderWidth?: number;
+    dashStyle?: string;
+    opacity?: number;
+    stackBySign?: boolean;
+    blendPointColors?: boolean;
+    size?: number;
+    marker?: MarkerOptions;
+    dataLabels?: DataLabelOptions;
+    fillOpacity?: number;
+    states?: {
+        hover?: HoverStateOptions;
+    };
+    tooltip?: SeriesTooltipOptions;
+    custom?: Record<string, unknown>;
+}
+
+interface SeriesRenderContext {
+    renderer: Renderer;
+    plot: Rect;
+    xScale: Scale;
+    yScale: Scale;
+    color: string;
+    colors: string[];
+    inverted: boolean;
+    polar: boolean;
+    groupCount: number;
+    groupIndex: number;
+    columnCentres?: Map<string, number>;
+    radialCategories?: Array<number | string>;
+    radialValueMax?: number;
+    radialSeriesIndex?: number;
+    onPointEvent: (kind: 'click' | 'contextMenu' | 'mouseOver' | 'mouseOut', p: Point, dom: Event) => void;
+    registerHover: (el: SVGElement, p: Point, opts?: {
+        center?: {
+            x: number;
+            y: number;
+        };
+    }) => void;
+    suppressDataLabels: boolean;
+    background?: string;
+}
+
+type SeriesTooltipOptions = Pick<TooltipOptions, "enabled" | "format" | "formatter" | "valueSuffix" | "valuePrefix" | "valueDecimals">;
+
+interface SparklineOptions {
+    last?: boolean | {
+        color?: string;
+    };
+    min?: boolean | {
+        color?: string;
+    };
+    max?: boolean | {
+        color?: string;
+    };
+}
+
+interface SparklineSeriesOptions {
+    sparkline?: SparklineOptions;
+}
+
+type StackingMode = "normal" | "percent";
+
+interface SubLabel {
+    text: string;
+    color?: string;
+    weight?: string;
+    size?: number;
+    align?: 'left' | 'center' | 'right';
+    aligns?: ('left' | 'center' | 'right' | null | undefined)[];
+    ownStyle?: boolean;
+    replace?: boolean;
+    dotWhenCrowded?: boolean;
+}
+
+interface TextRun {
+    text: string;
+    bold?: boolean;
+    italic?: boolean;
+    underline?: boolean;
+    color?: string;
+    opacity?: number;
+    size?: number;
+}
+
+interface Theme {
+    name: string;
+    colors: string[];
+    backgroundColor: string;
+    fontFamily: string;
+    title: {
+        color: string;
+        fontSize: string;
+        fontWeight: string;
+    };
+    subtitle: {
+        color: string;
+        fontSize: string;
+    };
+    axis: {
+        labelColor: string;
+        titleColor: string;
+        lineColor: string;
+        gridLineColor: string;
+    };
+    dataLabel: {
+        color: string;
+    };
+    legend: {
+        color: string;
+        hiddenColor: string;
+    };
+    tooltip: {
+        backgroundColor: string;
+        borderColor: string;
+        color: string;
+    };
+    neutralColor: string;
+}
+
+type ThemeInput = string | (DeepPartial<Theme> & {
+    base?: string;
+});
+
+interface TitleOptions {
+    text?: string;
+    enabled?: boolean;
+    align?: "left" | "center" | "right";
+    alignTo?: "chart" | "plot";
+    verticalAlign?: "top" | "bottom";
+    margin?: number;
+    offsetY?: number;
+    style?: Partial<CSSStyleDeclaration> | Record<string, string>;
+}
+
+interface TooltipContext {
+    series: string;
+    seriesIndex?: number;
+    seriesOptions?: SeriesOptions;
+    x: number | string;
+    y: number | undefined;
+    point: PointOptions;
+    color: string;
+    name?: string | number;
+    index?: number;
+    percentage?: number;
+    total?: number;
+    low?: number;
+    high?: number;
+    box?: {
+        min: number;
+        q1: number;
+        median: number;
+        q3: number;
+        max: number;
+        outliers?: number[];
+    };
+    points?: TooltipContext[];
+}
+
+interface TooltipOptions {
+    enabled?: boolean;
+    format?: string;
+    formatter?: (ctx: TooltipContext) => string;
+    shared?: boolean;
+    backgroundColor?: string;
+    borderColor?: string;
+    color?: string;
+    valueSuffix?: string;
+    valuePrefix?: string;
+    valueDecimals?: number;
+}
+
+interface TrellisOptions {
+    columns?: string;
+    rows?: string;
+    columnOrder?: string[];
+    rowOrder?: string[];
+    gap?: number;
+    sharedY?: boolean;
+    sharedX?: boolean;
+    table?: boolean;
+}
+
+interface WaterfallPointOptions {
+    isSum?: boolean;
+    isIntermediateSum?: boolean;
+    isTotal?: boolean;
+    hidden?: boolean;
+}
+
+interface WaterfallSeriesOptions {
+    upColor?: string;
+    downColor?: string;
+    sumColor?: string;
+}
+
+interface ZoomOptions {
+    type?: "x" | "y" | "xy" | false;
+}
+
+function abbreviateNumber(value: number, decimals?: number): string;
+
+function computeBoxStats(values: number[]): {
+    min: number;
+    q1: number;
+    median: number;
+    q3: number;
+    max: number;
+};
+
+function createSeries(type: ChartType, options: SeriesOptions, categories?: string[]): BaseSeries;
+
+function formatDate(value: string | number | Date, pattern: string): string;
+
+function formatNumber(value: number | undefined, opts?: {
+    decimals?: number;
+    prefix?: string;
+    suffix?: string;
+    thousands?: boolean;
+}): string;
+
+function formatString(template: string, ctx: Record<string, unknown>): string;
+
+function formatValue(value: number, spec: string): string;
+
+function groupThousands(numStr: string, sep?: string): string;
+
+const isRich: (s: string) => boolean;
+
+function isSeriesTypeRegistered(type: string): boolean;
+
+function pivotData<Row extends FacetTableRow>(data: ReadonlyArray<Row>, options: PivotDataOptions<Row>): PivotDataResult;
+
+const plainText: (s: string) => string;
+
+function registerAllSeries(): void;
+
+function registerSeriesType(type: string, ctor: SeriesConstructor): void;
+
+function registerSeriesTypes(types: readonly string[], ctor: SeriesConstructor): void;
+
+function registerTheme(name: string, theme: Theme): void;
+
+function resolveTheme(input?: ThemeInput): Theme;
+
+function richSlice(s: string, chars: number): string;
+
+function richText(runs: TextRun[]): string;
+
+function runsOf(s: string): TextRun[];
+
+function validateChartOptions(options: unknown): ChartValidationResult;
+
+Also, as above: FacetCard, FacetTable, FacetViz
+
+======== facetviz/core ========
+
+Also, as above: AccessibilityOptions, AccessibilityPointContext, AnimationOptions, AnnotationOptions, AppendDataOptions, AreaFillColor, AxisLabelOptions, AxisOptions, AxisTitleOptions, BaseSeries, BoostOptions, BoxColors, BoxplotPointOptions, BoxplotSeriesOptions, BubbleSeriesOptions, BuiltInChartType, BulletPointOptions, CalendarPointOptions, CandlestickPointOptions, CanvasBandOptions, CanvasDividerOptions, CanvasFieldLabelOptions, CanvasHeaderOptions, CanvasObjectEvent, CanvasObjectKind, CanvasOptions, CanvasResizeEvent, Card (is FacetCard), CardAccentOptions, CardAccessibilityOptions, CardBadgeItem, CardBand, CardBarItem, CardBreakdownItem, CardBreakdownOptions, CardChangeItem, CardChartItem, CardComparisonContext, CardComparisonOptions, CardContextOptions, CardDividerItem, CardForecastOptions, CardGoalOptions, CardIconItem, CardImageItem, CardItem, CardItemBase, CardItemPin, CardProgressOptions, CardRangeOptions, CardRingItem, CardRow, CardSpacerItem, CardStackItem, CardStatusOptions, CardStyle, CardStyleOptions, CardSummaryItem, CardSummaryOptions, CardTextItem, CardTextSpan, CardTitleOptions, CardTone, CardValue, CardValueContext, CardValueItem, CategoryScale, Chart (is FacetViz), ChartEventMap, ChartEvents, ChartOptions, ChartOptionsUpdate, ChartTable (is FacetTable), ChartTextOptions, ChartType, ChartValidationError, ChartValidationIssue, ChartValidationOptions, ChartValidationResult, ChartValidationSeverity, ColumnOptions, CustomChartTypes, DEFAULT_COLORS, DataLabelOptions, DataLabelPointOptions, DecompPointOptions, DecompSeriesOptions, DrilldownOptions, DrilldownSeries, DumbbellPointOptions, DumbbellSeriesOptions, FacetCard, FacetCardOptions, FacetTable, FacetTableAppearanceOptions, FacetTableBorderAppearance, FacetTableCellChartOptions, FacetTableCellDescriptor, FacetTableCellFormatter, FacetTableColumn, FacetTableColumnDefinition, FacetTableColumnFilterOptions, FacetTableColumnGroup, FacetTableColumnSortOptions, FacetTableColumnStyle, FacetTableFilterState, FacetTableHeaderAppearance, FacetTableLayoutOptions, FacetTableOptions, FacetTablePaginationLabels, FacetTablePaginationOptions, FacetTableRow, FacetTableRowDensity, FacetTableRowMetadata, FacetTableRowsAndColumnsAppearance, FacetTableSortDirection, FacetTableSortIndicator, FacetTableSortIndicatorPaths, FacetTableSortState, FacetTableStyle, FacetTableStyleOptions, FacetViz, FacetVizPointEvent, GanttPointOptions, GaugeSeriesOptions, GradientCoordinate, GradientOffset, HeatmapSeriesOptions, HistogramSeriesOptions, HoverStateOptions, LIGHT_THEME, LabelContext, LayoutBandOptions, LayoutDividerOptions, LayoutFieldLabelOptions, LayoutHeaderOptions, LayoutOptions, LegendColorKey, LegendColorScale, LegendItem, LegendItemClickEvent, LegendOptions, LinearGradientColor, LinearScale, LocaleInput, LocaleOptions, LocaleWords, LogScale, MapFeature, MapGeometry, MapPointOptions, MapRing (is Ring), MapSeriesOptions, MarkerOptions, PaneOptions, PartEvent, PartKind, PartResizeEvent, PieCenterLabelOptions, PieSeriesOptions, PivotAggregate, PivotAggregateOperation, PivotDataOptions, PivotDataResult, PivotField, PivotFieldInput, PivotFieldOrder, PivotGrandTotalsOptions, PivotMeasure, PivotTableRow, PlotBandOptions, PlotLineOptions, PlotOptions, PointInput, PointOptions, RadialBarSeriesOptions, Renderer, ResponsiveChartOptions, ResponsiveCondition, ResponsiveRule, SankeyPointOptions, Scale, ScatterPointOptions, ScatterSeriesOptions, SeriesCapabilities, SeriesConstructor, SeriesEvents, SeriesOptions, SeriesRenderContext, SeriesTooltipOptions, SparklineOptions, SparklineSeriesOptions, StackingMode, SubLabel, TextRun, Theme, ThemeInput, TitleOptions, TooltipContext, TooltipOptions, TrellisOptions, WaterfallPointOptions, WaterfallSeriesOptions, ZoomOptions, abbreviateNumber, createSeries, formatDate, formatNumber, formatString, formatValue, groupThousands, isRich, isSeriesTypeRegistered, pivotData, plainText, registerSeriesType, registerSeriesTypes, registerTheme, resolveTheme, richSlice, richText, runsOf, validateChartOptions
+
+======== facetviz/extend ========
+
+type Attrs = Record<string, string | number | undefined | null>;
+
+interface CanvasHit {
+    point: Point;
+    x: number;
+    y: number;
+    rect?: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+}
+
+interface CategoryScaleConfig {
+    categories: Array<number | string>;
+    range: [
+        number,
+        number
+    ];
+    reversed?: boolean;
+    padding?: number;
+    format?: (v: number | string) => string;
+}
+
+interface LegendEntry {
+    label: string;
+    color: string;
+    visible: boolean;
+}
+
+interface LinearScaleConfig {
+    domain: [
+        number,
+        number
+    ];
+    range: [
+        number,
+        number
+    ];
+    tickCount?: number;
+    reversed?: boolean;
+    ticks?: number[];
+    format?: (v: number) => string;
+    nice?: boolean;
+    niceMin?: boolean;
+    niceMax?: boolean;
+    endTicks?: boolean;
+}
+
+interface LogScaleConfig {
+    tickCount?: number;
+    domain: [
+        number,
+        number
+    ];
+    range: [
+        number,
+        number
+    ];
+    reversed?: boolean;
+    format?: (v: number) => string;
+    nice?: boolean;
+    niceMin?: boolean;
+    niceMax?: boolean;
+    base?: number;
+    ticks?: number[];
+}
+
+interface Point {
+    x: number | string;
+    index: number;
+    y?: number;
+    low?: number;
+    high?: number;
+    box?: {
+        min: number;
+        q1: number;
+        median: number;
+        q3: number;
+        max: number;
+        outliers?: number[];
+    };
+    name?: string;
+    color?: string;
+    options: PointOptions;
+    stackLow?: number;
+    stackHigh?: number;
+    stackEnd?: boolean;
+    stackStart?: boolean;
+    percent?: number;
+}
+
+interface Rect {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+function orient(ctx: Pick<SeriesRenderContext, 'xScale' | 'yScale' | 'inverted'>): {
+    catScale: Scale;
+    valScale: Scale;
+    at: (cat: number, val: number) => {
+        x: number;
+        y: number;
+    };
+    box: (cat: number, catSize: number, v0: number, v1: number, minSize?: number) => {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+};
+
+Also, as above: BaseSeries, CategoryScale, LinearScale, LogScale, Renderer, Scale, SeriesCapabilities, SeriesConstructor, SeriesRenderContext, createSeries, isSeriesTypeRegistered, registerSeriesType, registerSeriesTypes
+
+======== facetviz/series/all ========
+
+Also, as above: registerAllSeries
+
+======== facetviz/series/area ========
+
+class AreaSeries extends LineSeries {
+    protected buildPath(pts: Pt[]): string;
+    render(ctx: SeriesRenderContext): void;
+    renderCanvas(ctx: SeriesRenderContext, c: CanvasRenderingContext2D): CanvasHit[] | null;
+}
+
+const registerAreaSeries: () => void;
+
+======== facetviz/series/boxplot ========
+
+class BoxplotSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    protected pointValues(p: Point): Array<number | undefined>;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerBoxplotSeries: () => void;
+
+Also, as above: computeBoxStats
+
+======== facetviz/series/bubble ========
+
+class BubbleSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerBubbleSeries: () => void;
+
+======== facetviz/series/bullet ========
+
+class BulletSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerBulletSeries: () => void;
+
+======== facetviz/series/calendar ========
+
+class CalendarSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerCalendarSeries: () => void;
+
+======== facetviz/series/candlestick ========
+
+class CandlestickSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    protected pointValues(p: Point): Array<number | undefined>;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerCandlestickSeries: () => void;
+
+======== facetviz/series/column ========
+
+class ColumnSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    fitsLabelsPerSegment(): boolean;
+    protected pointValues(p: Point): Array<number | undefined>;
+    dataExtent(): [
+        number,
+        number
+    ];
+    render(ctx: SeriesRenderContext): void;
+    renderCanvas(ctx: SeriesRenderContext, c: CanvasRenderingContext2D): CanvasHit[] | null;
+    barCentres(ctx: SeriesRenderContext): Map<string, number>;
+}
+
+const registerColumnSeries: () => void;
+
+======== facetviz/series/columnrange ========
+
+class ColumnRangeSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    protected pointValues(p: Point): Array<number | undefined>;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerColumnRangeSeries: () => void;
+
+======== facetviz/series/decomp ========
+
+class DecompSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerDecompSeries: () => void;
+
+======== facetviz/series/dumbbell ========
+
+class DumbbellSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    protected pointValues(p: Point): Array<number | undefined>;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerDumbbellSeries: () => void;
+
+======== facetviz/series/errorbar ========
+
+class ErrorBarSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    protected pointValues(p: Point): Array<number | undefined>;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerErrorBarSeries: () => void;
+
+======== facetviz/series/funnel ========
+
+class FunnelSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerFunnelSeries: () => void;
+
+======== facetviz/series/gantt ========
+
+class GanttSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerGanttSeries: () => void;
+
+======== facetviz/series/gauge ========
+
+class GaugeSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerGaugeSeries: () => void;
+
+======== facetviz/series/heatmap ========
+
+class HeatmapSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerHeatmapSeries: () => void;
+
+======== facetviz/series/histogram ========
+
+class HistogramSeries extends BaseSeries {
+    constructor(options: SeriesOptions, categories?: string[]);
+    capabilities(): SeriesCapabilities;
+    valueExtent(): [
+        number,
+        number
+    ];
+    positiveValueExtent(): [
+        number,
+        number
+    ] | undefined;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerHistogramSeries: () => void;
+
+======== facetviz/series/line ========
+
+class LineSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    protected pixelSegments(ctx: SeriesRenderContext): Array<Array<{
+        pt: Pt;
+        p: Point;
+    }>>;
+    protected pixelPoints(ctx: SeriesRenderContext): Array<{
+        pt: Pt;
+        p: Point;
+    }>;
+    protected buildPath(pts: Pt[]): string;
+    protected segmentPath(ctx: SeriesRenderContext, segment: Array<{
+        pt: Pt;
+        p: Point;
+    }>, closed: boolean): string;
+    render(ctx: SeriesRenderContext): void;
+    protected renderBlended(ctx: SeriesRenderContext, g: SVGGElement, segments: Array<Array<{
+        pt: Pt;
+        p: Point;
+    }>>): void;
+    protected renderMarkers(ctx: SeriesRenderContext, g: SVGGElement, data: Array<{
+        pt: Pt;
+        p: Point;
+    }>): void;
+}
+
+const registerLineSeries: () => void;
+
+======== facetviz/series/lollipop ========
+
+class LollipopSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    protected pointValues(p: Point): Array<number | undefined>;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerLollipopSeries: () => void;
+
+======== facetviz/series/map ========
+
+class MapSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    drawsWithoutPoints(): boolean;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerMapSeries: () => void;
+
+======== facetviz/series/marimekko ========
+
+class MarimekkoSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(_ctx: SeriesRenderContext): void;
+}
+
+const registerMarimekkoSeries: () => void;
+
+======== facetviz/series/pie ========
+
+class PieSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    percentTotal(): number;
+    render(ctx: SeriesRenderContext): void;
+    legendItems(colors: string[]): LegendEntry[] | undefined;
+    onLegendToggle(index: number): void;
+}
+
+const registerPieSeries: () => void;
+
+======== facetviz/series/radar ========
+
+class RadarSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(_ctx: SeriesRenderContext): void;
+}
+
+const registerRadarSeries: () => void;
+
+======== facetviz/series/radialbar ========
+
+class RadialBarSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerRadialBarSeries: () => void;
+
+======== facetviz/series/range ========
+
+class RangeSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    protected pointValues(p: Point): Array<number | undefined>;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerRangeSeries: () => void;
+
+======== facetviz/series/sankey ========
+
+class SankeySeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerSankeySeries: () => void;
+
+======== facetviz/series/scatter ========
+
+class ScatterSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerScatterSeries: () => void;
+
+======== facetviz/series/slope ========
+
+class SlopeSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerSlopeSeries: () => void;
+
+======== facetviz/series/sparkline ========
+
+class SparklineSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerSparklineSeries: () => void;
+
+======== facetviz/series/sunburst ========
+
+class SunburstSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerSunburstSeries: () => void;
+
+======== facetviz/series/tick ========
+
+class TickSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerTickSeries: () => void;
+
+======== facetviz/series/timeline ========
+
+class TimelineSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerTimelineSeries: () => void;
+
+======== facetviz/series/treegraph ========
+
+class TreegraphSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerTreegraphSeries: () => void;
+
+======== facetviz/series/treemap ========
+
+class TreemapSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerTreemapSeries: () => void;
+
+======== facetviz/series/waterfall ========
+
+class WaterfallSeries extends BaseSeries {
+    capabilities(): SeriesCapabilities;
+    valueExtent(): [
+        number,
+        number
+    ];
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerWaterfallSeries: () => void;
+
+======== Used by the types above, but not exported ========
+
+type Clearable<T> = T extends readonly unknown[] | ((...args: never[]) => unknown) ? T : T extends object ? {
+    [K in keyof T]?: Clearable<T[K]> | null;
+} : T;
+
+type DeepPartial<T> = {
+    [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> : T[K];
+};
+
+interface Pt {
+    x: number;
+    y: number;
+}
+
+const WORDS: {
+    back: string;
+    resetZoom: string;
+    moreItems: string;
+    maximum: string;
+    upperQuartile: string;
+    median: string;
+    lowerQuartile: string;
+    minimum: string;
+    outliers: string;
+    chart: string;
+    chartDescription: string;
+    boxDescription: string;
+    oneOutlier: string;
+    manyOutliers: string;
+    rangeDescription: string;
+    flowDescription: string;
+    candleDescription: string;
+    spanDescription: string;
+    unknown: string;
+    noData: string;
+    filterPlaceholder: string;
+    applyFilter: string;
+    clearFilter: string;
+    firstPage: string;
+    previousPage: string;
+    nextPage: string;
+    lastPage: string;
+    page: string;
+    of: string;
+    rows: string;
+    rowsPerPage: string;
+    pagination: string;
+    filterColumn: string;
+    filterValue: string;
+    resizeColumn: string;
+    cellChart: string;
+    row: string;
+    achieved: string;
+    target: string;
+    ofTarget: string;
+    ofGoal: string;
+    current: string;
+    previous: string;
+    low: string;
+    average: string;
+    high: string;
+    card: string;
+};
