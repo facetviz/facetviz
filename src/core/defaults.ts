@@ -36,6 +36,10 @@ export const LAYOUT = {
   axisLabelGap: 8,
   /** Gap between tick labels and the axis title, for horizontal (x) axes. */
   axisTitleGap: 22,
+  /** Default gap between a side axis's labels and its title, and the least it
+   * shrinks to on a small chart: under 6px the title's letters touch them. */
+  sideTitleGap: 8,
+  minSideTitleGap: 6,
   tickLength: 5,
   defaultLeftAxisWidth: 44,
   defaultBottomAxisHeight: 34,
