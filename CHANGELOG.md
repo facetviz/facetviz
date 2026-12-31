@@ -17,6 +17,21 @@ Pin `~0.2.0` to take only patches.
 
 ## Unreleased
 
+### Behaviour
+
+- **A chart given no `yAxis` option draws no y axis line or tick marks**, as
+  one given `yAxis: {}` has since 0.1.108. To bring them back, set
+  `yAxis: { lineWidth: 1, ticks: true }`.
+
+### Fixed
+
+- **A radar chart's series were drawn far outside the chart** when their
+  values were above 1. The outer ring is now the largest value.
+- **A butterfly chart's side names were drawn over its tick labels.** They
+  have a line of their own below them.
+- **A side axis's title touched its tick labels on a small chart.** The gap
+  between them still shrinks with the chart, but no further than 6px.
+
 ### Project
 
 - **The licence is now MIT** (was the Prosperity Public License 3.0.0): free

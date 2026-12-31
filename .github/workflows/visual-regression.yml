@@ -37,7 +37,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      # The large-data tests run in WebKit too (playwright.performance.config.ts).
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:performance:typecheck
       # Bundle size has its own job (ci.yml): a size over budget no longer
       # stops the performance tests from running.

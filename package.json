@@ -54,7 +54,7 @@
     "test:watch": "vitest",
     "test:visual": "playwright test",
     "test:visual:typecheck": "tsc -p test/visual/tsconfig.json",
-    "test:visual:update": "playwright test --update-snapshots",
+    "test:visual:update": "playwright test --update-snapshots=all",
     "test:performance": "playwright test -c playwright.performance.config.ts",
     "test:performance:typecheck": "tsc -p test/performance/tsconfig.json",
     "test:modular": "node scripts/check-modular-bundles.mjs",
