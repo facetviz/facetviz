@@ -2105,24 +2105,34 @@ import {
   FacetTable,
   ChartTable, // table renderer alias
   registerSeriesType,
-  isSeriesTypeRegistered,
-  createSeries, // custom series extensibility
+  isSeriesTypeRegistered, // your own chart types
   validateChartOptions,
   ChartValidationError,
-  BaseSeries, // base class for custom series
-  LinearScale,
-  LogScale,
-  CategoryScale, // scales
-  Renderer, // SVG helper
   computeBoxStats, // boxplot summary helper
   DEFAULT_COLORS, // default palette
 } from "facetviz";
+
+// For writing your own chart types. Experimental: may change in any minor release.
+import {
+  BaseSeries, // the class to extend
+  Renderer, // SVG helper
+  LinearScale,
+  LogScale,
+  CategoryScale,
+  createSeries,
+} from "facetviz/extend";
 
 // Modular bundle: register only selected renderer families before use.
 import { FacetViz, validateChartOptions } from "facetviz/core";
 import "facetviz/series/line"; // line, spline, step
 import "facetviz/series/pie"; // pie, donut
 ```
+
+`BaseSeries`, `Renderer` and the scales can still be imported from `facetviz`
+until 1.0, marked deprecated there.
+
+`chart.options` holds the options in use, defaults included. It is for reading;
+change options with `chart.update()`.
 
 In TypeScript, add your own chart types to `CustomChartTypes` and `type`
 accepts them, while a misspelled one is still an error:

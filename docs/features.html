@@ -403,7 +403,7 @@ const blob = await chart.toPNGBlob(2);</code></pre>
             <h3>Own a renderer when your domain needs one</h3>
             <p>Extend <code>BaseSeries</code>, declare capabilities, and register a stable type name. Custom types participate in the same scales, tooltips, events, themes, and validation flow as built-ins.</p>
           </div>
-          <pre><code class="language-js">import { BaseSeries, registerSeriesType } from 'facetviz';
+          <pre><code class="language-js">import { BaseSeries, registerSeriesType } from 'facetviz/extend';
 
 class ThresholdSeries extends BaseSeries {
   render(context) { /* draw with context.renderer */ }
