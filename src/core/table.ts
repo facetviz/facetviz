@@ -7,6 +7,7 @@
  */
 
 import { FacetViz } from "./chart.js";
+import { withLocale, word, localNumber, type LocaleInput } from "./locale.js";
 import { currentNames } from "./option-names.js";
 import type { ChartOptions, ChartType, PointInput, SeriesOptions } from "./options.js";
 import { formatString, merge, minOf, maxOf } from "./utils.js";
@@ -364,6 +365,8 @@ export interface FacetTableOptions<Row extends FacetTableRow> {
   /** A header click changed the sort; `undefined` when it went back to the
    * rows' own order. Not called by `sortBy()` / `clearSort()`. */
   onSortChange?: (sort: FacetTableSortState<Row> | undefined) => void;
+  /** Month names, number separators and built-in words: a language tag (`'de-DE'`) or each on its own. Its charts take it too. */
+  locale?: LocaleInput;
 }
 
 interface PendingChart<Row extends FacetTableRow> {
@@ -573,6 +576,10 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
   }
 
   private render(): void {
+    withLocale(this.options.locale, () => this.draw());
+  }
+
+  private draw(): void {
     this.chartHosts.clear();
     this.destroyCharts();
     this.clampPage();
@@ -678,7 +685,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     handle.className = "facet-table-resize-handle";
     handle.setAttribute("role", "separator");
     handle.setAttribute("aria-orientation", "vertical");
-    handle.setAttribute("aria-label", `Resize ${column.header ?? column.key}`);
+    handle.setAttribute("aria-label", word("resizeColumn", { column: column.header ?? column.key }));
     // A focusable separator is a widget with a value: the column's width.
     const showWidth = (w: number) => handle.setAttribute("aria-valuenow", String(Math.round(w)));
     handle.setAttribute("aria-valuemin", String(min));
@@ -878,7 +885,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     button.className = "facet-table-filter-button";
     button.classList.toggle("is-active", !!activeValue);
     button.dataset.active = String(!!activeValue);
-    button.setAttribute("aria-label", `Filter ${column.header ?? column.key}`);
+    button.setAttribute("aria-label", word("filterColumn", { column: column.header ?? column.key }));
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", panelId);
     button.style.display = "inline-flex";
@@ -933,8 +940,8 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     input.type = "search";
     input.className = "facet-table-filter-input";
     input.value = activeValue;
-    input.placeholder = filterOptions?.placeholder ?? "Filter…";
-    input.setAttribute("aria-label", `Filter value for ${column.header ?? column.key}`);
+    input.placeholder = filterOptions?.placeholder ?? word("filterPlaceholder");
+    input.setAttribute("aria-label", word("filterValue", { column: column.header ?? column.key }));
     input.style.width = "100%";
     input.style.padding = "6px 8px";
     input.style.border = "1px solid var(--facet-table-border-color, #d1d5db)";
@@ -952,8 +959,8 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     actions.style.gap = "6px";
     actions.style.marginTop = "8px";
     applyStyle(actions, this.options.style?.filterActions);
-    const clear = filterActionButton("Clear", this.options.style?.filterActionButton);
-    const apply = filterActionButton("Apply", this.options.style?.filterActionButton);
+    const clear = filterActionButton(word("clearFilter"), this.options.style?.filterActionButton);
+    const apply = filterActionButton(word("applyFilter"), this.options.style?.filterActionButton);
     apply.type = "submit";
     apply.style.background = "var(--facet-table-filter-apply-background, #4f46e5)";
     apply.style.color = "var(--facet-table-filter-apply-color, #fff)";
@@ -1005,7 +1012,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
       const row = document.createElement("tr");
       const cell = document.createElement("td");
       cell.colSpan = columns.length;
-      cell.textContent = this.options.emptyText ?? "No data";
+      cell.textContent = this.options.emptyText ?? word("noData");
       cell.className = "facet-table-empty";
       cell.style.padding = "12px 10px";
       cell.style.textAlign = "center";
@@ -1262,7 +1269,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     const labels = paginationLabels(options.labels);
     const nav = document.createElement("nav");
     nav.className = "facet-table-pagination";
-    nav.setAttribute("aria-label", "Table pagination");
+    nav.setAttribute("aria-label", word("pagination"));
     nav.style.display = "flex";
     nav.style.alignItems = "center";
     nav.style.flexWrap = "wrap";
@@ -1384,7 +1391,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
             rowIndex,
             column,
           })
-        : String(value);
+        : localNumber(value);
     const prefix = descriptor?.prefix == null ? "" : String(descriptor.prefix);
     const suffix = descriptor?.suffix == null ? "" : String(descriptor.suffix);
     if (typeof formatted === "string") cell.textContent = `${prefix}${formatted}${suffix}`;
@@ -1707,6 +1714,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
         xAxis: { enabled: false },
         yAxis: { enabled: false },
         legend: { enabled: false },
+        locale: this.options.locale,
         series: item.series,
       } as ChartOptions,
       own && currentNames(own as Partial<ChartOptions>),
@@ -1719,7 +1727,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
       const rowName = this.rowName(item.row, item.rowIndex);
       options.accessibility = {
         ...options.accessibility,
-        description: `${item.column.header ?? item.column.key} for ${rowName}`,
+        description: word("cellChart", { column: item.column.header ?? item.column.key, row: rowName }),
       };
     }
     return new FacetViz(item.host, options);
@@ -1727,9 +1735,9 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
 
   private rowName(row: Row, rowIndex: number): string {
     const labelColumn = this.leafColumns().find((column) => !column.chart);
-    if (!labelColumn) return `row ${rowIndex + 1}`;
+    if (!labelColumn) return word("row", { number: rowIndex + 1 });
     const value = unwrapCellValue(row[labelColumn.key]);
-    return value == null || value === "" ? `row ${rowIndex + 1}` : String(value);
+    return value == null || value === "" ? word("row", { number: rowIndex + 1 }) : String(value);
   }
 
   private destroyCharts(): void {
@@ -2009,14 +2017,14 @@ function paginationLabels(
   labels: FacetTablePaginationLabels | undefined,
 ): Required<FacetTablePaginationLabels> {
   return {
-    first: labels?.first ?? "First",
-    previous: labels?.previous ?? "Previous",
-    next: labels?.next ?? "Next",
-    last: labels?.last ?? "Last",
-    page: labels?.page ?? "Page",
-    of: labels?.of ?? "of",
-    rows: labels?.rows ?? "rows",
-    perPage: labels?.perPage ?? "Rows per page",
+    first: labels?.first ?? word("firstPage"),
+    previous: labels?.previous ?? word("previousPage"),
+    next: labels?.next ?? word("nextPage"),
+    last: labels?.last ?? word("lastPage"),
+    page: labels?.page ?? word("page"),
+    of: labels?.of ?? word("of"),
+    rows: labels?.rows ?? word("rows"),
+    perPage: labels?.perPage ?? word("rowsPerPage"),
   };
 }
 

@@ -8,6 +8,7 @@
 
 import type { ChartOptions } from "./options.js";
 import type { resolveTheme } from "./theme.js";
+import { keepLocale, localNumber } from "./locale.js";
 import { formatValue } from "./utils.js";
 
 type Theme = ReturnType<typeof resolveTheme>;
@@ -745,8 +746,9 @@ function countUp(el: HTMLElement, count: NonNullable<CardValueItem["countUp"]>, 
   const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || typeof requestAnimationFrame !== "function" || !Number.isFinite(count.value)) return;
   const duration = count.duration ?? 700;
+  const format = keepLocale(count.format);
   let start: number | undefined;
-  el.textContent = count.format(0);
+  el.textContent = format(0);
   const frame = (now: number) => {
     start ??= now;
     const t = Math.min(1, (now - start) / duration);
@@ -754,7 +756,7 @@ function countUp(el: HTMLElement, count: NonNullable<CardValueItem["countUp"]>, 
       el.textContent = written;
       return;
     }
-    el.textContent = count.format(count.value * (1 - Math.pow(1 - t, 3)));
+    el.textContent = format(count.value * (1 - Math.pow(1 - t, 3)));
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -772,7 +774,7 @@ export function formatCardValue(value: CardValue | undefined, format?: string): 
   if (value === undefined) return "";
   if (typeof value !== "number") return String(value);
   if (!Number.isFinite(value)) return "—";
-  return format ? formatValue(value, format) : String(value);
+  return format ? formatValue(value, format) : localNumber(value);
 }
 
 export function toneColor(tone: CardTone, theme: Theme): string {
@@ -791,7 +793,7 @@ export function colorMix(foreground: string, background: string, percent: number
 export function signedFormat(value: number, format?: string): string {
   const sign = value > 0 ? "+" : value < 0 ? "−" : "";
   const magnitude = Math.abs(value);
-  return `${sign}${format ? formatValue(magnitude, format) : String(magnitude)}`;
+  return `${sign}${format ? formatValue(magnitude, format) : localNumber(magnitude)}`;
 }
 
 const UNITLESS_STYLES = new Set([

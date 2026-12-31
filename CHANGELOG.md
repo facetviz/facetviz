@@ -74,11 +74,15 @@ The old names work until 1.0. Each one still in use warns once on the console.
 - **Every type an option uses is exported**, among them `AnimationOptions`,
   `ZoomOptions`, `BoostOptions`, `DrilldownOptions`, `ColumnOptions`,
   `HeatmapSeriesOptions` and `RadialBarSeriesOptions`.
-
 - **`facetviz/extend`, for writing your own chart types** (#16): `BaseSeries`,
   `Renderer`, the scales and the types they need. It is experimental, and may
   change in any minor release. Importing these from `facetviz` still works until
   1.0, but is marked deprecated in your editor; there is no console warning.
+
+- **`locale`, for charts, tables and cards** (#17). `locale: 'de-DE'` writes
+  month and day names and number separators the German way; `words` sets
+  the library's own words, such as "Reset zoom", "Back" and "Rows per page",
+  screen reader text included. Without it, everything reads as before.
 
 ## 0.3.0 — 2027-01-01
 

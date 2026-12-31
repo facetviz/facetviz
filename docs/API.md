@@ -720,6 +720,7 @@ see the [changelog](../CHANGELOG.md).
 | `xAxis`        | [`AxisOptions`](#axisoptions) \| `AxisOptions[]` | `{}`          | X-axis config; arrays support a primary axis plus one secondary axis. |
 | `yAxis`        | [`AxisOptions`](#axisoptions) \| `AxisOptions[]` | `{}`          | Y-axis config; arrays support a primary axis plus one secondary axis. |
 | `tooltip`      | [`TooltipOptions`](#tooltipoptions)              | enabled       | Hover tooltip config.                                                 |
+| `locale`       | [`string \| LocaleOptions`](#locale)              | English       | Month names, number separators and built-in words.                    |
 | `legend`       | [`LegendOptions`](#legendoptions)                | enabled       | Legend config and placement.                                          |
 | `plotOptions`  | [`PlotOptions`](#plotoptions)                    | –             | Defaults applied to all series or per type.                           |
 | `series`       | [`SeriesOptions[]`](#seriesoptions)              | **required**  | One entry per data series.                                            |
@@ -1332,6 +1333,38 @@ series: [{
 The helpers are exported for standalone use:
 `formatString`, `formatValue`, `formatNumber`, `formatDate`, `abbreviateNumber`,
 `groupThousands`.
+
+---
+
+### Locale
+
+`locale` sets the language of one chart, table or card. A table or card passes
+its own to the charts inside it.
+
+```ts
+locale: "de-DE"; // month and day names, and separators: 1.234,5
+
+locale: {
+  language: "de-DE",
+  words: { resetZoom: "Zoom zurücksetzen", back: "Zurück" },
+}
+```
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `language` | `string` | English | A language tag. Names and separators come from the browser; the keys below win over it. |
+| `decimal` | `string` | `'.'` | Decimal separator |
+| `thousands` | `string` | `','` | Between groups of three digits, where a format asks for them (`,.0f`) |
+| `units` | `[string, string, string, string]` | `['k', 'M', 'B', 'T']` | Thousand, million, billion and trillion in `s` formats |
+| `months`, `shortMonths` | `string[]` | English | January to December, for `%B` and `%b` |
+| `days`, `shortDays` | `string[]` | English | Sunday to Saturday, for `%A` and `%a` |
+| `words` | `Partial<LocaleWords>` | English | The library's own words. Your editor lists them all; `{count}` and the like are filled in. |
+
+Words aren't translated by `language`: those you leave out stay English. A
+formatter of yours that calls `formatValue()` or `formatDate()` while the chart
+draws gets the chart's locale; called anywhere else, they are in English.
+Format strings themselves keep their English form (`,.2f`), and dates keep the
+order you give them (`%d. %b`).
 
 ---
 

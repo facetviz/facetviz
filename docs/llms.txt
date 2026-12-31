@@ -693,6 +693,9 @@ interface ChartOptions {
   series: SeriesOptions[];                    // REQUIRED
   colors?: string[];                          // palette; overrides the theme's
   theme?: 'light'|'dark'|'high-contrast'|'pastel'|ThemeObject;
+  locale?: string | { language?: string; decimal?: string; thousands?: string;   // 'de-DE'; also on FacetTable and FacetCard
+             units?: [string,string,string,string]; months?: string[]; shortMonths?: string[];
+             days?: string[]; shortDays?: string[]; words?: { resetZoom?: string; back?: string; /* … */ } };
   trellis?: { columns?: string; rows?: string; gap?: number;
               sharedX?: boolean; sharedY?: boolean; table?: boolean };
   annotations?: Array<{ x?: number|string; y?: number; text?: string;

@@ -4,6 +4,7 @@
  * each stage shows its name and value centred inside.
  */
 
+import { localNumber } from '../core/locale.js';
 import { maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { paletteColor, textOn } from '../core/colors.js';
@@ -54,7 +55,7 @@ export class FunnelSeries extends BaseSeries {
       const dl = this.options.dataLabels;
       if (dl?.enabled !== false) {
         const lctx = { x: p.x ?? i, y: p.y ?? undefined, point: p.options, series: this.name, name: p.name, index: p.index, color };
-        const text = dl?.formatter ? dl.formatter(lctx) : p.y == null ? String(p.name ?? p.x) : `${p.name ?? p.x}: ${p.y}`;
+        const text = dl?.formatter ? dl.formatter(lctx) : p.y == null ? String(p.name ?? p.x) : `${p.name ?? p.x}: ${localNumber(p.y)}`;
         // Inside the stage when it fits, else beside it in the text colour
         // (white on a sliver would vanish into the background).
         // Texts never take the pointer: the stage under them does.

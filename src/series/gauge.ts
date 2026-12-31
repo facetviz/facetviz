@@ -8,6 +8,7 @@
  * Self-contained (non-cartesian).
  */
 
+import { localNumber } from "../core/locale.js";
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from "./base.js";
 import { FONTS } from "../core/defaults.js";
 import { THEME, scaledFontPx } from "../core/theme.js";
@@ -347,7 +348,7 @@ export class GaugeSeries extends BaseSeries {
     const endAttrs = { ...FONTS.dataLabel, "font-size": scaledFontPx(11) };
     const nameAttrs = { ...FONTS.subtitle };
     const nameFontSize = parseFloat(String(FONTS.subtitle["font-size"] ?? "12")) || 12;
-    const centerValue = opts.centerFormatter ? opts.centerFormatter(raw) : String(raw);
+    const centerValue = opts.centerFormatter ? opts.centerFormatter(raw) : localNumber(raw);
     const off = raw > max ? "▲" : raw < min ? "▼" : "";
     const showMin = opts.showMinMax !== false && opts.showMinLabel !== false;
     const showMax = opts.showMinMax !== false && opts.showMaxLabel !== false;

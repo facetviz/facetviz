@@ -19,6 +19,7 @@
 import type { ThemeInput } from "./theme.js";
 import type { FacetViz } from "./chart.js";
 import type { Clearable } from "./utils.js";
+import type { LocaleInput } from "./locale.js";
 // Per-type option fields are colocated with the series that owns them and
 // composed back into the public `PointOptions`/`SeriesOptions` here — mirrors
 // how a chart library can keep each chart type's shape in its own
@@ -1470,6 +1471,13 @@ export interface ChartOptions {
    * Explicit `colors` / `chart.backgroundColor` / axis colours still win.
    */
   theme?: ThemeInput;
+  /**
+   * Month names, number separators and the built-in words ("Reset zoom",
+   * "Back"): a language tag such as `'de-DE'`, which sets the names and
+   * separators from the browser, or each on its own. Words stay English until
+   * given in `words`. Default English.
+   */
+  locale?: LocaleInput;
   /** Wire series-level events without repeating on every series. */
   seriesEvents?: SeriesEvents;
 }

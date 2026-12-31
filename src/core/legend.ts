@@ -12,6 +12,7 @@ import type { Renderer } from './renderer.js';
 import type { LegendOptions } from './options.js';
 import { FONTS } from './defaults.js';
 import { THEME } from './theme.js';
+import { word } from './locale.js';
 import { sanitizeStyle } from './utils.js';
 
 export interface LegendItem {
@@ -423,7 +424,7 @@ export class Legend {
     for (let i = 0; i < shown; i++) this.drawItem(g, items[i], i, at(i).x, at(i).y);
     if (shown < items.length) {
       const { x: mx, y: my } = at(shown);
-      const more = this.cfg.renderer.text(`+${items.length - shown} more`, mx, my + Legend.metrics(options).lineHeight / 2, {
+      const more = this.cfg.renderer.text(word('moreItems', { count: items.length - shown }), mx, my + Legend.metrics(options).lineHeight / 2, {
         ...FONTS.legend,
         ...sanitizeStyle(options.itemStyle),
         fill: THEME.legend.hiddenColor,
