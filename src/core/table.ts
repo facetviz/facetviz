@@ -1700,7 +1700,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
           animation: false,
           backgroundColor: "transparent",
           spacing: [2, 2, 2, 2],
-          responsive: false,
+          autoCompact: false,
           scaleFonts: false,
           reflow: false,
         },

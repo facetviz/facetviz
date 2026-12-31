@@ -13,7 +13,7 @@ const NAMES = ['Northwest', 'Southeast', 'Central', 'Mountain'];
 const draw = (width: number, labels: object) => {
   const el = container(width, 400);
   new FacetViz(el, {
-    chart: { animation: false, responsive: false },
+    chart: { animation: false, autoCompact: false },
     xAxis: { categories: NAMES, labels: { style: { fontSize: '36px' }, ...labels } },
     series: [{ type: 'column', name: 'S', data: [3, 5, 4, 2] }],
   });

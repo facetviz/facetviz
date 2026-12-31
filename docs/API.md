@@ -751,7 +751,7 @@ see the [changelog](../CHANGELOG.md).
 | `polarGridShape`            | `'circle' \| 'polygon'`            | `'circle'`       | Value rings as circles, or polygons straight from spoke to spoke (a radar's web); needs 3+ categories.             |
 | `polarRadius`               | `'linear' \| 'sqrt'`              | `'linear'`       | How values map to radius on a polar chart: `'sqrt'` makes a wedge's area (not its length) grow with its value, as a rose's should. |
 | `events`                    | [`ChartEvents`](#events)           | –                | Chart-level `load` / `render` / `click` callbacks.                                                                |
-| `responsive`                | `boolean`                          | `true`           | Compact default axis-title/legend gaps on constrained charts, hide data labels when the plot area (inside axes, title and legend) is under 100 px on its short side (stacked columns and bars instead drop only the labels that don't fit their own segment), and hide axis lines below 110 px; explicit margins stay fixed and `false` disables automatic simplification. |
+| `autoCompact`               | `boolean`                          | `true`           | Compact default axis-title/legend gaps on constrained charts, hide data labels when the plot area (inside axes, title and legend) is under 100 px on its short side (stacked columns and bars instead drop only the labels that don't fit their own segment), and hide axis lines below 110 px; explicit margins stay fixed and `false` disables automatic simplification. |
 | `scaleFonts`                | `boolean`                          | `true`           | Scale default and explicitly configured chart font sizes with chart dimensions. Set `false` when a supplied `fontSize` must remain an exact CSS pixel value. |
 
 > The chart is **responsive**: the SVG scales down (`max-width: 100%`) to never
@@ -1353,7 +1353,7 @@ The helpers are exported for standalone use:
 | `itemStyle`     | `Record<string,string>`         | –              | Extra item text attributes.                                                    |
 
 The full-size contextual `margin` defaults are `10` for a top legend, `22` for
-a bottom legend, and `8` for a left/right legend. With `chart.responsive` on,
+a bottom legend, and `8` for a left/right legend. With `chart.autoCompact` on,
 these defaults taper on constrained charts; an explicit `margin` never tapers.
 
 **Placement matrix**
@@ -1456,11 +1456,11 @@ for just that one point. See [Boxplot options](#boxplot-options) and
 ## TrellisOptions
 
 Splits one dataset into a grid of panes (small multiples) by data fields. The
-fields are header levels on the canvas (one header object per value, the
+fields are header levels (one header object per value, the
 field's name above), every row × column value pair is a pane (one with no data
 too), value axes run down the left of each pane row and category axes along the
 bottom row; the bottom axis's title is drawn once under the panes.
-`canvas.headers`, `canvas.banding`, `canvas.dividers` and `canvas.fieldLabels`
+`layout.headers`, `layout.banding`, `layout.dividers` and `layout.fieldLabels`
 (`rows` / `columns`) apply.
 
 | Key       | Type      | Default   | Description                                                                         |
@@ -1502,12 +1502,12 @@ xAxis: { dimensions: ['Region', 'Category'], aggregate: 'sum', opposite: true },
   series stops at its pane's edge (it does not run across groups).
 - Each header level is its own object: its cells are `text` elements with
   `data-fv-kind="header"`, `data-fv-id` = the field and `data-fv-path` = the
-  cell's values, outer first; `canvasClick` reports `{ kind: 'header', id, path }`.
+  cell's values, outer first; `partClick` reports `{ kind: 'header', id, path }`.
 
-#### Header levels, dividers, banding, field labels (`canvas`)
+#### Header levels, dividers, banding, field labels (`layout`)
 
 ```ts
-canvas: {
+layout: {
   headers: { Region: { size: 24, label: { style: { fontWeight: '700' } }, background: '#f6f7fb' },
              Category: { enabled: false } },          // hide one level; its room goes to the panes
   dividers: { columns: { level: 0, color: '#999', width: 1, dashStyle: '4 2' } },
@@ -1711,16 +1711,16 @@ concentric arc bars and dumbbell connectors become circular arcs.
 Register callbacks in config, or subscribe via [`chart.on()`](#instance-methods).
 
 **`ChartEvents`** (`chart.events`): `load(chart)`, `render(chart)`, `click(ev)`,
-`canvasClick(ev)`, `canvasDoubleClick(ev)`, `canvasContextMenu(ev)`.
+`partClick(ev)`, `partDoubleClick(ev)`, `partContextMenu(ev)`.
 
 ### Axis objects
 
-Every axis is addressed by its canvas id (`xAxis[0]`, `yAxis[1]`, or its own
-`id`), and `canvas.axes[id]` sets any axis option on it:
+Every axis is addressed by its id (`xAxis[0]`, `yAxis[1]`, or its own
+`id`), and `layout.axes[id]` sets any axis option on it:
 
 ```ts
 yAxis: [{ id: 'sales@rows' }, { id: 'target@rows:dual', sync: true }],
-canvas: { axes: { 'sales@rows': { min: 0, title: { text: 'Sales', subtitle: 'in $K' } } } },
+layout: { axes: { 'sales@rows': { min: 0, title: { text: 'Sales', subtitle: 'in $K' } } } },
 ```
 
 | Option | Description |
@@ -1741,8 +1741,8 @@ Give series a `pane` number and the chart stacks the panes down (side by side
 for horizontal bars): each pane has its own value axis and scale, and they
 share the category axis, labelled along the bottom pane. `panes[i]` sets
 pane `i`'s value axis (laid over `yAxis`; its title defaults to its series'
-names) and its share of the height (`weight`); `canvas.paneGap` the space
-between panes (default 16). `canvas.paneLayout: 'rows' | 'columns'` picks
+names) and its share of the height (`weight`); `layout.paneGap` the space
+between panes (default 16). `layout.paneLayout: 'rows' | 'columns'` picks
 the direction; the other way from the default each pane has its own value
 axis (in the gap before it) and category labels, and is named in a header
 (above each column, at the left of each row) instead of an axis title. With small multiples
@@ -1763,35 +1763,35 @@ panes: [{ weight: 2 }, { yAxis: { labels: { format: '{value}%' } } }],
 
 ### Fit and resizing
 
-`canvas.fit` sets how panes take the room: `'entire'` (default) fills it both
+`layout.fit` sets how panes take the room: `'entire'` (default) fills it both
 ways; `'width'` fits pane columns to the width and gives pane rows a fixed
 height; `'height'` the other way round; `'standard'` fixes both.
-`canvas.cell` is the fixed size in px — `width` per pane column (per category
+`layout.cell` is the fixed size in px — `width` per pane column (per category
 on a nested axis; defaults 200 / 40), `height` per pane row (160 / 24). With a
-fixed direction the chart renders at its canvas's natural size (`chart.size`,
-the `canvasNaturalSize` event) and keeps it rather than shrinking into its
+fixed direction the chart renders at its panes' natural size (`chart.size`,
+the `layoutNaturalSize` event) and keeps it rather than shrinking into its
 box, so put it in a scrolling container.
 
-Listening for `chart.events.canvasResize` puts a resize handle on every axis
+Listening for `chart.events.partResize` puts a resize handle on every axis
 band's and header level's edge facing the panes. A drag draws a guide and
 reports `{ phase: 'move' | 'end', kind: 'axis' | 'header', id, size, side }`;
 facetviz only reports — store the size and redraw:
 
 ```ts
-canvasResize: (ev) => {
+partResize: (ev) => {
   if (ev.phase !== 'end') return;
   (ev.kind === 'axis' ? sizes.axes : sizes.headers)[ev.id] = { size: ev.size };
-  chart.update({ canvas: { axes: sizes.axes, headers: sizes.headers } });
+  chart.update({ layout: { axes: sizes.axes, headers: sizes.headers } });
 }
 ```
 
-### Canvas parts
+### Parts of the chart
 
-Every part of the canvas carries `data-fv-kind` and `data-fv-id` (and
-`data-fv-instance` when it repeats), and the `canvas*` events report which
+Every part of the chart that isn't a mark carries `data-fv-kind` and `data-fv-id` (and
+`data-fv-instance` when it repeats), and the `part*` events report which
 part was clicked, double-clicked or right-clicked. Clicks on marks stay
-point events. With `canvasContextMenu` set, the browser's own menu doesn't
-open over canvas parts.
+point events. With `partContextMenu` set, the browser's own menu doesn't
+open over these parts.
 
 | `kind`      | `id`                                          | What it is                                   |
 | ----------- | --------------------------------------------- | -------------------------------------------- |
@@ -1805,13 +1805,13 @@ open over canvas parts.
 | `header`    | the header's field (with `path`)              | A header cell of a nested axis level         |
 | `fieldLabel` | the field                                    | A header field's name                         |
 
-**`CanvasObjectEvent`** (`ev`): `type` (`'click'` / `'dblclick'` /
+**`PartEvent`** (`ev`): `type` (`'click'` / `'dblclick'` /
 `'contextmenu'`), `kind`, `id`, `instance` (a pane's key on small multiples
 and nested axes, e.g. `'seg=Consumer#region=East'`, or `'left'` / `'right'` on a butterfly), `domEvent`.
 
 ```ts
 yAxis: [{ id: 'sales@rows' }, { id: 'profit@rows:dual' }],
-chart: { events: { canvasClick: (ev) => openSettings(ev.kind, ev.id) } }
+chart: { events: { partClick: (ev) => openSettings(ev.kind, ev.id) } }
 ```
 
 See `docs/canvas.html`.

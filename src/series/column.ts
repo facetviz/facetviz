@@ -393,7 +393,7 @@ export class ColumnSeries extends BaseSeries {
       // size needs the same FONT_SCALE_STATE multiplier applied by hand, or
       // it would stay pinned at its author-time px value while every other
       // unset bar on the same chart grows/shrinks with it. Same
-      // responsive:false / reference-size-render opt-out as fonts, since
+      // autoCompact:false / reference-size-render opt-out as fonts, since
       // FONT_SCALE_STATE.scale is 1 then too.
       const explicitColWidth =
         p.options.columnWidth ?? this.options.columnWidth ?? this.options.size;

@@ -260,7 +260,7 @@ describe('FacetViz rendering', () => {
     const groupedRects = (columnWidth?: number) => {
       const el = container();
       new FacetViz(el, {
-        chart: { type, animation: false, responsive: false },
+        chart: { type, animation: false, autoCompact: false },
         xAxis: { categories: ['A'] },
         plotOptions: columnWidth === undefined ? undefined : { [type]: { columnWidth } },
         series: [{ data: [1] }, { data: [2] }],
@@ -287,7 +287,7 @@ describe('FacetViz rendering', () => {
     const draw = (maxColumnWidth?: number) => {
       const el = container();
       new FacetViz(el, {
-        chart: { type, animation: false, responsive: false, width: 600, height: 400 },
+        chart: { type, animation: false, autoCompact: false, width: 600, height: 400 },
         xAxis: { categories: ['West'] },
         plotOptions: maxColumnWidth === undefined ? undefined : { [type]: { maxColumnWidth } },
         series: [{ data: [5] }],

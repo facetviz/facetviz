@@ -17,7 +17,7 @@ import type { Renderer, Attrs } from "./renderer.js";
 import type { Rect } from "./axis.js";
 import { markAxisParts } from "./axis.js";
 import type { CanvasLayout, CanvasPlacedCell } from "./canvas-layout.js";
-import type { AxisOptions, CanvasOptions, CanvasHeaderOptions } from "./options.js";
+import type { AxisOptions, LayoutOptions, LayoutHeaderOptions } from "./options.js";
 import { FONTS, LAYOUT } from "./defaults.js";
 import { THEME } from "./theme.js";
 import { formatString, sanitizeStyle } from "./utils.js";
@@ -71,7 +71,7 @@ export interface HeaderTiersConfig {
   /** Levels beyond the panes on the far side (top / right) from the categories. */
   split: boolean;
   axis: AxisOptions;
-  canvas: CanvasOptions;
+  canvas: LayoutOptions;
   spacingScale: number;
 }
 
@@ -123,7 +123,7 @@ export class HeaderTiers {
     return { ...p, width: Math.max(0, p.width), height: Math.max(0, p.height) };
   }
 
-  private header(level: number): CanvasHeaderOptions {
+  private header(level: number): LayoutHeaderOptions {
     return this.cfg.canvas.headers?.[this.cfg.fields[level]] ?? {};
   }
 
@@ -373,7 +373,7 @@ export class HeaderTiers {
     band.removeAttribute("data-fv-kind");
   }
 
-  /** `canvas.banding`: every other group of a header level, in the panes and its header cells. */
+  /** `layout.banding`: every other group of a header level, in the panes and its header cells. */
   private drawBanding(parent: SVGGElement): void {
     const opts = this.cfg.vertical ? this.cfg.canvas.banding?.rows : this.cfg.canvas.banding?.columns;
     if (!opts || (!opts.color && !opts.headerColor) || this.levels < 2) return;

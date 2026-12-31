@@ -676,7 +676,7 @@ interface ChartOptions {
     animation?: boolean | { enabled?: boolean; duration?: number; easing?: string };
     zoom?: 'x' | 'y' | 'xy' | false | { type?: 'x'|'y'|'xy'|false };
     reflow?: boolean;                         // default true
-    responsive?: boolean;                     // default true; hides data labels when the plot area's short side <100px (stacked column/bar: per segment, by fit)
+    autoCompact?: boolean;                    // default true; hides data labels when the plot area's short side <100px (stacked column/bar: per segment, by fit)
     scaleFonts?: boolean;                     // default true; false keeps explicit fontSize values literal
     boost?: boolean | { enabled?: boolean; threshold?: number };
     events?: { render?; click? };
@@ -1032,9 +1032,9 @@ data: `{point.custom.<field>}`; a point or series takes only typed keys plus
 ### Performance and responsiveness
 
 - Leave `chart.reflow:true` for normal responsive layouts.
-- With `chart.responsive` enabled (the default), data labels are hidden when
+- With `chart.autoCompact` enabled (the default), data labels are hidden when
   the chart's shorter side is below 180px and return automatically when it grows.
-  Set `chart.responsive:false` to keep configured labels at every size.
+  Set `chart.autoCompact:false` to keep configured labels at every size.
 - Use root `responsive` rules for size-specific legend, title, axis, tooltip,
   trellis, annotation, chart text, or accessibility overrides. Rules match the rendered
   width/height and do not mutate the stored options.

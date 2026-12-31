@@ -70,14 +70,14 @@ describe('a chart with a fixed fit', () => {
       series: [{ type: 'column', name: 'S', data: trellisData }],
       trellis: { columns: 'cat', rows: 'region' },
       ...options,
-      chart: { animation: false, responsive: false, events, ...options.chart },
+      chart: { animation: false, autoCompact: false, events, ...options.chart },
     } as ChartOptions);
     return { el, chart, svg: el.querySelector('svg')! };
   };
 
   it('grows to its canvas\'s natural size with standard, and keeps it rather than shrinking into its box', () => {
     const naturalSize = vi.fn();
-    const { chart, svg, el } = make({ canvas: { fit: 'standard', cell: { width: 300, height: 250 } } }, { canvasNaturalSize: naturalSize });
+    const { chart, svg, el } = make({ layout: { fit: 'standard', cell: { width: 300, height: 250 } } }, { layoutNaturalSize: naturalSize });
     const { width, height } = chart.size;
     expect(width).toBeGreaterThan(600);
     expect(height).toBeGreaterThan(400);
@@ -91,20 +91,20 @@ describe('a chart with a fixed fit', () => {
   });
 
   it('keeps its width with fit width, taking the height its pane rows need', () => {
-    const { chart, el } = make({ canvas: { fit: 'width', cell: { height: 60 } } });
+    const { chart, el } = make({ layout: { fit: 'width', cell: { height: 60 } } });
     expect(chart.size.width).toBe(600);
     expect(chart.size.height).toBeLessThan(400);
     expect(Number(el.querySelector('[data-fv-kind="plotArea"]')!.getAttribute('height'))).toBeCloseTo(60, 6);
   });
 
   it('works on a plain one-pane chart and a nested axis too', () => {
-    const plain = make({ trellis: undefined, series: [{ type: 'column', name: 'S', data: [1, 2] }], xAxis: { categories: ['A', 'B'] }, canvas: { fit: 'standard', cell: { width: 500, height: 500 } } });
+    const plain = make({ trellis: undefined, series: [{ type: 'column', name: 'S', data: [1, 2] }], xAxis: { categories: ['A', 'B'] }, layout: { fit: 'standard', cell: { width: 500, height: 500 } } });
     expect(Number(plain.el.querySelector('[data-fv-kind="plotArea"]')!.getAttribute('width'))).toBeCloseTo(500, 6);
     const nested = make({
       trellis: undefined,
       xAxis: { dimensions: ['region', 'cat'] },
       series: [{ type: 'column', name: 'S', data: trellisData }],
-      canvas: { fit: 'standard', cell: { width: 100, height: 200 } },
+      layout: { fit: 'standard', cell: { width: 100, height: 200 } },
     });
     const widths = [...nested.el.querySelectorAll('[data-fv-kind="plotArea"]')].map((a) => Number(a.getAttribute('width')));
     expect(widths.map((w) => Math.round(w))).toEqual([200, 200]);
@@ -125,18 +125,18 @@ describe('resize handles', () => {
   const pointer = (type: string, x: number, y: number) =>
     new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 1 });
 
-  it('draws none unless the host listens for canvasResize', () => {
+  it('draws none unless the host listens for partResize', () => {
     const el = container();
     new FacetViz(el, { chart: { type: 'column', animation: false }, xAxis: { categories: ['A'] }, series: [{ name: 'S', data: [1] }] });
     expect(el.querySelectorAll('.facet-resize-handle')).toHaveLength(0);
   });
 
   it('puts a handle on each axis band\'s edge facing the plot, and reports a drag', () => {
-    const canvasResize = vi.fn();
-    const canvasClick = vi.fn();
+    const partResize = vi.fn();
+    const partClick = vi.fn();
     const el = container();
     new FacetViz(el, {
-      chart: { type: 'column', animation: false, responsive: false, events: { canvasResize, canvasClick } },
+      chart: { type: 'column', animation: false, autoCompact: false, events: { partResize, partClick } },
       xAxis: { categories: ['A', 'B'] },
       series: [{ name: 'S', data: [1, 2] }],
     });
@@ -152,7 +152,7 @@ describe('resize handles', () => {
     expect(el.querySelector('.facet-resize-guide')).toBeTruthy();
     left.dispatchEvent(pointer('pointerup', start + 40, 100));
     expect(el.querySelector('.facet-resize-guide')).toBeNull();
-    const [move, end] = canvasResize.mock.calls.map((c) => c[0]);
+    const [move, end] = partResize.mock.calls.map((c) => c[0]);
     expect(move).toMatchObject({ phase: 'move', kind: 'axis', id: 'yAxis[0]', side: 'left' });
     expect(end).toMatchObject({ phase: 'end', kind: 'axis', id: 'yAxis[0]' });
     expect(end.size - move.size).toBe(10);
@@ -161,18 +161,18 @@ describe('resize handles', () => {
     const y = Number(bottom.getAttribute('y')) + 3;
     bottom.dispatchEvent(pointer('pointerdown', 200, y));
     bottom.dispatchEvent(pointer('pointerup', 200, y - 20));
-    const last = canvasResize.mock.calls[canvasResize.mock.calls.length - 1][0];
+    const last = partResize.mock.calls[partResize.mock.calls.length - 1][0];
     expect(last).toMatchObject({ phase: 'end', id: 'xAxis[0]', side: 'bottom' });
     // A handle is no canvas part to click.
     left.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(canvasClick).not.toHaveBeenCalled();
+    expect(partClick).not.toHaveBeenCalled();
   });
 
   it('puts handles on small multiples\' header levels and nested header levels', () => {
-    const canvasResize = vi.fn();
+    const partResize = vi.fn();
     const sm = container();
     new FacetViz(sm, {
-      chart: { animation: false, events: { canvasResize } },
+      chart: { animation: false, events: { partResize } },
       xAxis: { categories: ['Jan'] },
       trellis: { columns: 'cat', rows: 'region' },
       series: [{ type: 'column', name: 'S', data: trellisData }],
@@ -181,7 +181,7 @@ describe('resize handles', () => {
     expect(ids).toEqual(expect.arrayContaining(['header:cat', 'header:region', 'axis:yAxis[0]', 'axis:xAxis[0]']));
     const nested = container();
     new FacetViz(nested, {
-      chart: { animation: false, events: { canvasResize } },
+      chart: { animation: false, events: { partResize } },
       xAxis: { dimensions: ['region', 'cat'] },
       series: [{ type: 'column', name: 'S', data: trellisData }],
     });
@@ -191,6 +191,6 @@ describe('resize handles', () => {
     const y = Number(region.getAttribute('y')) + 3;
     region.dispatchEvent(pointer('pointerdown', 100, y));
     region.dispatchEvent(pointer('pointerup', 100, y - 12));
-    expect(canvasResize.mock.calls[canvasResize.mock.calls.length - 1][0]).toMatchObject({ kind: 'header', id: 'region', side: 'bottom', size: 18 + 12 });
+    expect(partResize.mock.calls[partResize.mock.calls.length - 1][0]).toMatchObject({ kind: 'header', id: 'region', side: 'bottom', size: 18 + 12 });
   });
 });

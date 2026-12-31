@@ -19,11 +19,11 @@ import type {
   TitleOptions,
   TooltipContext,
   TrellisOptions,
-  CanvasOptions,
-  CanvasBandOptions,
-  CanvasDividerOptions,
-  CanvasObjectEvent,
-  CanvasObjectKind,
+  LayoutOptions,
+  LayoutBandOptions,
+  LayoutDividerOptions,
+  PartEvent,
+  PartKind,
   AppendDataOptions,
   MarkerOptions,
   DataLabelOptions,
@@ -192,11 +192,11 @@ export class FacetViz {
   private initialReflowFrame?: number;
   private resizeFrame?: number;
   private destroyed = false;
-  /** How much a fixed `canvas.fit` wants the chart to grow, from this render's layouts. */
+  /** How much a fixed `layout.fit` wants the chart to grow, from this render's layouts. */
   private naturalDelta?: { dw: number; dh: number };
   /** Inside the render pass at the canvas's natural size. */
   private fitting = false;
-  /** While a fixed `canvas.fit` renders at the canvas's natural size: the
+  /** While a fixed `layout.fit` renders at the canvas's natural size: the
    * size it was given, which text keeps scaling by (a larger canvas
    * scrolls; its text doesn't grow). */
   private fontBasis?: { width: number; height: number };
@@ -479,7 +479,7 @@ export class FacetViz {
   /**
    * Hide or restore data labels for one panel, once its plot area is known.
    * Panel renderers call this before building scales, since label headroom
-   * feeds into the value domain. With `chart.responsive` (default on) and a
+   * feeds into the value domain. With `chart.autoCompact` (default on) and a
    * plot whose shorter side is under SMALL_PLOT_DATA_LABEL_THRESHOLD, it
    * clears each series' own `dataLabels.enabled` for this render (restored
    * by `applyResponsiveOverrides`' restore) and sets the
@@ -498,7 +498,7 @@ export class FacetViz {
     cartesian = false,
   ): void {
     const suppress =
-      this.options.chart?.responsive !== false &&
+      this.options.chart?.autoCompact !== false &&
       Math.min(plot.width, plot.height) < SMALL_PLOT_DATA_LABEL_THRESHOLD;
     this.labelsSuppressed = suppress;
     for (const item of series) {
@@ -555,7 +555,7 @@ export class FacetViz {
       this.suppressedLabels.clear();
       this.labelsSuppressed = false;
     };
-    if (this.options.chart?.responsive === false) return restore;
+    if (this.options.chart?.autoCompact === false) return restore;
     const hideAxisLines = Math.min(this.width, this.height) < 110;
     if (!hideAxisLines) return restore;
 
@@ -607,7 +607,7 @@ export class FacetViz {
     }
 
     // Apply the theme (updates shared FONTS + the live THEME read by axes
-    // etc.), scaling chrome fonts to this render's size -- `responsive:
+    // etc.), scaling chrome fonts to this render's size -- `autoCompact:
     // false` opts out, same flag the data-label/axis-line overrides below
     // already respect. `scaleFonts` (default on) additionally makes that
     // scaling apply to a caller's own explicit font sizes, not just the
@@ -615,7 +615,7 @@ export class FacetViz {
     // render every font size verbatim regardless of chart size.
     this.themeArgs = [
       this.theme,
-      this.options.chart?.responsive === false
+      this.options.chart?.autoCompact === false
         ? 1
         : chartFontScale(this.fontBasis?.width ?? this.width, this.fontBasis?.height ?? this.height),
       this.options.chart?.scaleFonts !== false,
@@ -823,12 +823,12 @@ export class FacetViz {
   }
 
   /**
-   * A fixed `canvas.fit`: render once more at the size the canvas needs
+   * A fixed `layout.fit`: render once more at the size the canvas needs
    * (its fixed directions only), and let the SVG keep that size rather than
    * shrinking into its container, so the host can scroll it.
    */
   private fitToCanvas(): void {
-    const fit = this.options.canvas?.fit;
+    const fit = this.options.layout?.fit;
     const fixed = !!fit && fit !== "entire";
     this.renderer.root.style.maxWidth = fixed ? "none" : "100%";
     if (!fixed || !this.naturalDelta || this.fitting) return;
@@ -845,10 +845,10 @@ export class FacetViz {
       this.fitting = false;
       this.fontBasis = undefined;
     }
-    this.options.chart?.events?.canvasNaturalSize?.({ width: this.width, height: this.height });
+    this.options.chart?.events?.layoutNaturalSize?.({ width: this.width, height: this.height });
   }
 
-  /** The chart's current size: with a fixed `canvas.fit`, its canvas's natural size. */
+  /** The chart's current size: with a fixed `layout.fit`, its panes' natural size. */
   get size(): { width: number; height: number } {
     return { width: this.width, height: this.height };
   }
@@ -1159,11 +1159,11 @@ export class FacetViz {
 
   /**
    * Font-size multiplier for positioned texts, matching the `scaleFonts` /
-   * `responsive` opt-outs the chrome scale already honours.
+   * `autoCompact` opt-outs the chrome scale already honours.
    */
   private textScale(): number {
     const chart = this.options.chart;
-    if (chart?.responsive === false || chart?.scaleFonts === false) return 1;
+    if (chart?.autoCompact === false || chart?.scaleFonts === false) return 1;
     return chartTextScale(this.width, this.height);
   }
 
@@ -1292,14 +1292,14 @@ export class FacetViz {
 
   /**
    * Reports clicks, double-clicks and right-clicks on canvas parts (anything
-   * carrying `data-fv-kind`) through `chart.events.canvas*`. Points keep
+   * carrying `data-fv-kind`) through `chart.events.part*`. Points keep
    * their own events: a click on a mark is never a canvas event.
    */
   private installCanvasEvents(): void {
     const events = this.options.chart?.events;
-    if (!events?.canvasClick && !events?.canvasDoubleClick && !events?.canvasContextMenu) return;
+    if (!events?.partClick && !events?.partDoubleClick && !events?.partContextMenu) return;
     const root = this.renderer!.root;
-    const target = (e: MouseEvent): Omit<CanvasObjectEvent, "type"> | null => {
+    const target = (e: MouseEvent): Omit<PartEvent, "type"> | null => {
       const from = e.target as Element | null;
       if (!from || from.closest(".facet-point, .facet-point-hit, .facet-resize-handle")) return null;
       let el = from.closest("[data-fv-kind]");
@@ -1312,7 +1312,7 @@ export class FacetViz {
       const item = from.closest(".facet-axis-label, .facet-legend-item");
       const pathOf = el.hasAttribute("data-fv-path") ? el : item && el.contains(item) ? item : null;
       return {
-        kind: el.getAttribute("data-fv-kind") as CanvasObjectKind,
+        kind: el.getAttribute("data-fv-kind") as PartKind,
         id: el.getAttribute("data-fv-id") ?? "",
         instance: el.getAttribute("data-fv-instance") ?? undefined,
         ...(pathOf?.hasAttribute("data-fv-path") ? { path: pathOf.getAttribute("data-fv-path")!.split("\u001f") } : {}),
@@ -1321,7 +1321,7 @@ export class FacetViz {
     };
     const on = (
       dom: "click" | "dblclick" | "contextmenu",
-      handler: ((ev: CanvasObjectEvent) => void) | undefined,
+      handler: ((ev: PartEvent) => void) | undefined,
     ) => {
       if (!handler) return;
       const listener = (e: Event) => {
@@ -1336,9 +1336,9 @@ export class FacetViz {
       root.addEventListener(dom, listener);
       this.boostHoverCleanups.push(() => root.removeEventListener(dom, listener));
     };
-    on("click", events.canvasClick);
-    on("dblclick", events.canvasDoubleClick);
-    on("contextmenu", events.canvasContextMenu);
+    on("click", events.partClick);
+    on("dblclick", events.partDoubleClick);
+    on("contextmenu", events.partContextMenu);
   }
 
   private noteBand(kind: ResizeBand["kind"], id: string, side: ResizeBand["side"], rect: Rect, size: number): void {
@@ -1391,11 +1391,11 @@ export class FacetViz {
 
   /**
    * Resize handles on every noted band's edge facing the panes, when the
-   * host listens for `canvasResize`: dragging one draws a guide and reports
+   * host listens for `partResize`: dragging one draws a guide and reports
    * the band's new size (phase `move`, then `end`).
    */
   private installResizeHandles(): void {
-    const onResize = this.options.chart?.events?.canvasResize;
+    const onResize = this.options.chart?.events?.partResize;
     if (!onResize || !this.resizeBands.length) return;
     const root = this.renderer.root;
     const g = this.renderer.group({ class: "facet-resize-handles" }, root);
@@ -1463,15 +1463,15 @@ export class FacetViz {
     return [...ids].sort((a, b) => a - b);
   }
 
-  /** `canvas.fit` and `canvas.cell` for {@link layoutCanvas}. */
+  /** `layout.fit` and `layout.cell` for {@link layoutCanvas}. */
   private fitBands(): { fit?: CanvasFit; cell?: { width?: number; height?: number } } {
-    const c = this.options.canvas;
+    const c = this.options.layout;
     return c?.fit && c.fit !== "entire" ? { fit: c.fit, cell: c.cell } : {};
   }
 
   /**
    * Remembers how much bigger (or smaller) than `area` a laid-out canvas
-   * needs to be, for a fixed `canvas.fit` to size the chart after it.
+   * needs to be, for a fixed `layout.fit` to size the chart after it.
    */
   private noteCanvas(layout: CanvasLayout, area: Rect): void {
     const dw = layout.natural.width - area.width;
@@ -1652,7 +1652,7 @@ export class FacetViz {
    * 100px and below.
    */
   private smallChartTaper(maxReduce: number): number {
-    if (this.options.chart?.responsive === false) return 0;
+    if (this.options.chart?.autoCompact === false) return 0;
     const shortSide = Math.min(this.width, this.height);
     const t = Math.max(0, Math.min(1, (300 - shortSide) / 200));
     return t * maxReduce;
@@ -1662,7 +1662,7 @@ export class FacetViz {
   private chromeSpacingScale(
     side: "top" | "bottom" | "left" | "right",
   ): number {
-    if (this.options.chart?.responsive === false) return 1;
+    if (this.options.chart?.autoCompact === false) return 1;
     const ratio = side === "top" || side === "bottom"
       ? this.height / CHROME_SPACING_REFERENCE_HEIGHT
       : this.width / CHROME_SPACING_REFERENCE_WIDTH;
@@ -2577,7 +2577,7 @@ export class FacetViz {
     const categories = this.currentCategories(allVisible);
     const xOpts = firstAxis(this.options.xAxis) ?? {};
     const yOpts0 = axisAt(this.options.yAxis, 0);
-    const canvas = this.options.canvas ?? {};
+    const canvas = this.options.layout ?? {};
     // Horizontal bars: categories down the left of each pane, values along
     // the bottom, the same swap `renderPanel` applies.
     const inverted = this.isInverted(allVisible);
@@ -2594,7 +2594,7 @@ export class FacetViz {
     const independent = yOpts0.range?.mode === "independent" || t.sharedY === false;
 
     // Series in panes (`series.pane`): each pane a measure leaf, innermost
-    // on Rows or Columns (`canvas.paneLayout`; down for vertical charts,
+    // on Rows or Columns (`layout.paneLayout`; down for vertical charts,
     // across for bars), its own value scale shared across the panels.
     const paneIds = [...new Set(allVisible.map((s) => s.options.pane ?? 0))].sort((a, b) => a - b);
     const measured = paneIds.length > 1;
@@ -2964,7 +2964,7 @@ export class FacetViz {
    */
   private drawSmallMultipleHeaders(
     layout: CanvasLayout,
-    o: { colDim?: string; rowDim?: string; outer: Rect; area: Rect; nameRowH: number; canvas: CanvasOptions },
+    o: { colDim?: string; rowDim?: string; outer: Rect; area: Rect; nameRowH: number; canvas: LayoutOptions },
   ): void {
     const { colDim, rowDim, outer, area, nameRowH, canvas } = o;
     const g = this.renderer.group({ class: "facet-trellis-headers" }, this.renderer.root);
@@ -2983,7 +2983,7 @@ export class FacetViz {
 
     // Banding: every other pane row / column, in the panes and its header.
     const bands = this.renderer.group({ class: "facet-canvas-bands" }, g);
-    const band = (opts: CanvasBandOptions | undefined, cells: CanvasPlacedCell[], across: boolean) => {
+    const band = (opts: LayoutBandOptions | undefined, cells: CanvasPlacedCell[], across: boolean) => {
       if (!opts || (!opts.color && !opts.headerColor)) return;
       const size = Math.max(1, Math.floor(opts.size ?? 1));
       cells.forEach((c, i) => {
@@ -3032,7 +3032,7 @@ export class FacetViz {
 
     // Dividers: the outline of the panes and headers, and a line between
     // neighbouring pane columns / rows (in the middle of any gap).
-    const line = (opts: CanvasDividerOptions | undefined, x1: number, y1: number, x2: number, y2: number) => {
+    const line = (opts: LayoutDividerOptions | undefined, x1: number, y1: number, x2: number, y2: number) => {
       if (opts?.level === "none") return;
       this.renderer.create("line", {
         x1, y1, x2, y2,
@@ -3087,7 +3087,7 @@ export class FacetViz {
     // Panes across the value axis's direction are named by a header (above
     // each column, or at the left of each row) rather than an axis title,
     // leaving the panes more room.
-    const layoutOpt = this.options.canvas?.paneLayout;
+    const layoutOpt = this.options.layout?.paneLayout;
     const across = layoutOpt ? layoutOpt === "columns" : inverted;
     const cross = across !== inverted;
     const axisOf = (id: number): AxisOptions => {
@@ -3114,7 +3114,7 @@ export class FacetViz {
     const catSide = inverted ? "left" : "bottom";
     const valueBand = Math.max(...paneIds.map((id) => this.axisReserve(axisOf(id), valueSide, this.valueLabelWidth(seriesOf(id), axisOf(id)))));
     const catBand = this.axisReserve(xOpts, catSide, this.catLabelWidth(visible));
-    const paneGap = this.options.canvas?.paneGap ?? 16;
+    const paneGap = this.options.layout?.paneGap ?? 16;
     const gap = cross ? paneGap + valueBand : paneGap;
     const weights = paneIds.map((id) => paneOpts[id]?.weight ?? 1);
     const names = paneIds.map(nameOf);
@@ -4048,7 +4048,7 @@ export class FacetViz {
     const hasSecondary = secondary.length > 0;
 
     const xOpts = firstAxis(this.options.xAxis) ?? {};
-    const canvas = this.options.canvas ?? {};
+    const canvas = this.options.layout ?? {};
     const split = !!xOpts.opposite;
     // Hidden, the axis draws nothing and keeps only a 6px sliver, as a
     // plain hidden axis does.
