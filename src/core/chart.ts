@@ -232,8 +232,12 @@ export class FacetViz {
     series: BaseSeries;
     point: Point;
   }> = [];
+  /** The axes a drag has zoomed, each with the limits it had before. */
+  private zoomedFrom = new Map<"xAxis" | "yAxis", AxisRange>();
   /** Saved series/title/xAxis levels for drill-down navigation. */
   private drillStack: Array<{
+    /** The drilldown series shown below this level. */
+    id: string;
     series: SeriesOptions[];
     title?: TitleOptions;
     xAxis?: AxisOptions | AxisOptions[];
@@ -243,6 +247,7 @@ export class FacetViz {
   private batchDirty = false;
   private batchPreserveSeriesState = true;
   private batchPreserveAxisRange = true;
+  private batchKeepDrill = true;
   private batchNeedsReflow = false;
   private batchAnimate = false;
   private batchCheckpoints: BatchCheckpoint[] = [];
@@ -360,14 +365,23 @@ export class FacetViz {
   private resolveUpdatedOptions(
     preserveSeriesState: boolean,
     preserveAxisRange = false,
+    keepDrill = false,
   ): void {
     const state = preserveSeriesState ? captureSeriesState(this.series) : [];
+    // Back at the top level, a zoom into the drilled data means nothing.
+    if (this.drillStack.length && !keepDrill) preserveAxisRange = false;
     const xRange = preserveAxisRange ? this.axisRange(this.options.xAxis) : undefined;
     const yRange = preserveAxisRange ? this.axisRange(this.options.yAxis) : undefined;
     const resolved = resolveChartOptions(this.userOptions);
     const target = this.options as unknown as Record<string, unknown>;
     for (const key of Object.keys(target)) delete target[key];
     Object.assign(this.options, resolved);
+    // The options are the top level's again: go back down to where the user
+    // had drilled, unless the data there was replaced.
+    const drilled = keepDrill ? this.drillStack.map((level) => level.id) : [];
+    this.drillStack = [];
+    for (const id of drilled) if (!this.enterDrill(id)) break;
+    if (!preserveAxisRange) this.zoomedFrom.clear();
     if (xRange) this.restoreAxisRange("xAxis", xRange);
     if (yRange) this.restoreAxisRange("yAxis", yRange);
 
@@ -405,13 +419,14 @@ export class FacetViz {
       this.batchDirty = true;
       this.batchPreserveSeriesState &&= behavior.preserveSeriesState;
       this.batchPreserveAxisRange &&= behavior.preserveAxisRange;
+      this.batchKeepDrill &&= behavior.keepDrill;
       this.batchNeedsReflow ||= behavior.setupReflow;
       this.batchAnimate ||= behavior.animate;
       return;
     }
     enforceConfiguredValidation(nextOptions);
     this.userOptions = nextOptions;
-    this.resolveUpdatedOptions(behavior.preserveSeriesState, behavior.preserveAxisRange);
+    this.resolveUpdatedOptions(behavior.preserveSeriesState, behavior.preserveAxisRange, behavior.keepDrill);
     if (behavior.setupReflow) this.setupReflow();
     this.animateNext = behavior.animate;
     this.render();
@@ -426,6 +441,7 @@ export class FacetViz {
     this.resolveUpdatedOptions(
       this.batchPreserveSeriesState,
       this.batchPreserveAxisRange,
+      this.batchKeepDrill,
     );
     if (this.batchNeedsReflow) this.setupReflow();
     this.animateNext = this.batchAnimate;
@@ -437,6 +453,7 @@ export class FacetViz {
     this.batchDirty = false;
     this.batchPreserveSeriesState = true;
     this.batchPreserveAxisRange = true;
+    this.batchKeepDrill = true;
     this.batchNeedsReflow = false;
     this.batchAnimate = false;
   }
@@ -1052,15 +1069,9 @@ export class FacetViz {
       root.removeEventListener("mousedown", down),
     );
 
-    // Reset control when a zoom is active on either axis.
-    const xa = axisAt(this.options.xAxis, 0);
-    const ya = axisAt(this.options.yAxis, 0);
-    const zoomed =
-      xa.min !== undefined ||
-      xa.max !== undefined ||
-      ya.min !== undefined ||
-      ya.max !== undefined;
-    if (zoomed) {
+    // Reset control when a zoom is active on either axis (not the axis's own
+    // min and max, which aren't a zoom's to undo).
+    if (this.zoomedFrom.size) {
       const g = this.renderer.group(
         { class: "facet-zoom-reset", style: "cursor:pointer" },
         root,
@@ -1092,15 +1103,14 @@ export class FacetViz {
         g,
       );
       g.addEventListener("click", () => {
-        this.clearAxisRange("xAxis");
-        this.clearAxisRange("yAxis");
+        this.undoZoom();
         this.animateNext = true;
         this.render();
       });
     }
   }
 
-  /** Set an axis' min/max (single-axis only; leaves multi-axis configs alone). */
+  /** Zoom an axis to min–max (single-axis only; leaves multi-axis configs alone). */
   private setAxisRange(
     axis: "xAxis" | "yAxis",
     min: number,
@@ -1108,15 +1118,23 @@ export class FacetViz {
   ): void {
     const cur = this.options[axis];
     if (Array.isArray(cur)) return;
+    if (!this.zoomedFrom.has(axis)) this.zoomedFrom.set(axis, { min: cur?.min, max: cur?.max });
     this.options[axis] = { ...(cur ?? {}), min, max };
   }
 
-  /** Remove min/max from a single-axis config (used by "Reset zoom"). */
-  private clearAxisRange(axis: "xAxis" | "yAxis"): void {
-    const cur = this.options[axis];
-    if (Array.isArray(cur) || !cur) return;
-    const { min, max, ...rest } = cur;
-    this.options[axis] = rest;
+  /** Give each zoomed axis back the limits it had. */
+  private undoZoom(): void {
+    for (const [axis, { min, max }] of this.zoomedFrom) {
+      const cur = this.options[axis];
+      if (Array.isArray(cur) || !cur) continue;
+      const { min: _min, max: _max, ...rest } = cur;
+      this.options[axis] = {
+        ...rest,
+        ...(min !== undefined ? { min } : {}),
+        ...(max !== undefined ? { max } : {}),
+      };
+    }
+    this.zoomedFrom.clear();
   }
 
   /**
@@ -5905,9 +5923,22 @@ export class FacetViz {
 
   /** Replace the series with the matching drilldown series (click-to-expand). */
   private drillTo(id: string): void {
-    const dd = this.options.drilldown?.series.find((s) => s.id === id);
+    // A zoom was into the data left behind.
+    if (this.options.drilldown?.series.some((s) => s.id === id)) this.undoZoom();
+    const dd = this.enterDrill(id);
     if (!dd) return;
+    this.build();
+    this.animateNext = true;
+    this.render();
+    this.events.emit("drilldown", { id, series: dd });
+  }
+
+  /** Put a drilldown series' options in place, the level left on the stack. */
+  private enterDrill(id: string): SeriesOptions | undefined {
+    const dd = this.options.drilldown?.series.find((s) => s.id === id);
+    if (!dd) return undefined;
     this.drillStack.push({
+      id,
       series: this.options.series,
       title: this.options.title,
       xAxis: this.options.xAxis,
@@ -5918,16 +5949,14 @@ export class FacetViz {
     const xa = axisAt(this.options.xAxis, 0);
     const { categories, ...rest } = xa;
     this.options.xAxis = rest;
-    this.build();
-    this.animateNext = true;
-    this.render();
-    this.events.emit("drilldown", { id, series: dd });
+    return dd;
   }
 
   /** Return to the previous level after a drill-down. */
   drillUp(): void {
     const prev = this.drillStack.pop();
     if (!prev) return;
+    this.undoZoom();
     this.options.series = prev.series;
     this.options.title = prev.title;
     this.options.xAxis = prev.xAxis;
@@ -6177,6 +6206,7 @@ export class FacetViz {
       dirty: this.batchDirty,
       preserveSeriesState: this.batchPreserveSeriesState,
       preserveAxisRange: this.batchPreserveAxisRange,
+      keepDrill: this.batchKeepDrill,
       needsReflow: this.batchNeedsReflow,
       animate: this.batchAnimate,
     };
@@ -6200,6 +6230,7 @@ export class FacetViz {
       this.batchDirty = checkpoint.dirty;
       this.batchPreserveSeriesState = checkpoint.preserveSeriesState;
       this.batchPreserveAxisRange = checkpoint.preserveAxisRange;
+      this.batchKeepDrill = checkpoint.keepDrill;
       this.batchNeedsReflow = checkpoint.needsReflow;
       this.batchAnimate = checkpoint.animate;
       throw error;
@@ -6217,6 +6248,7 @@ export class FacetViz {
     this.commitOptions(nextOptions, {
       preserveSeriesState: options.series === undefined,
       preserveAxisRange: options.xAxis === undefined && options.yAxis === undefined,
+      keepDrill: options.series === undefined && options.drilldown === undefined,
       setupReflow: true,
       animate: true,
     });
@@ -6236,6 +6268,7 @@ export class FacetViz {
     this.commitOptions(nextOptions, {
       preserveSeriesState: true,
       preserveAxisRange: true,
+      keepDrill: false,
       setupReflow: false,
       animate: true,
     });
@@ -6276,6 +6309,7 @@ export class FacetViz {
     this.commitOptions(nextOptions, {
       preserveSeriesState: true,
       preserveAxisRange: true,
+      keepDrill: true,
       setupReflow: false,
       animate: true,
     });
@@ -6290,6 +6324,7 @@ export class FacetViz {
     this.commitOptions(nextOptions, {
       preserveSeriesState: true,
       preserveAxisRange: true,
+      keepDrill: true,
       setupReflow: true,
       animate: false,
     });
@@ -6392,6 +6427,8 @@ interface AxisRange {
 
 interface CommitBehavior {
   preserveSeriesState: boolean;
+  /** Stay where the user has drilled to: the data there isn't replaced. */
+  keepDrill: boolean;
   preserveAxisRange: boolean;
   setupReflow: boolean;
   animate: boolean;
@@ -6401,6 +6438,7 @@ interface BatchCheckpoint {
   userOptions: ChartOptions;
   dirty: boolean;
   preserveSeriesState: boolean;
+  keepDrill: boolean;
   preserveAxisRange: boolean;
   needsReflow: boolean;
   animate: boolean;
