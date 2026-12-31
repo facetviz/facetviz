@@ -26,6 +26,14 @@ const fixture = (
 const lineData = [3, 6, 4, 8, 5, 9];
 const rangeData = categories.map((x, i) => [x, i - 2, i + 5] as [string, number, number]);
 
+const box = (x: number, y: number, w: number, h: number): [number, number][] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
+const mapAreas = [
+  { id: 'north', name: 'North', geometry: { type: 'Polygon', coordinates: [[[5, 50], [18, 47], [34, 50], [32, 60], [16, 62], [5, 50]], box(17, 52, 5, 4)] } },
+  { id: 'west', name: 'West', geometry: { type: 'MultiPolygon', coordinates: [[[[5, 50], [18, 47], [17, 37], [8, 38], [5, 50]]], [box(-1, 40, 4, 4)]] } },
+  { id: 'east', name: 'East', geometry: { type: 'Polygon', coordinates: [[[18, 47], [34, 50], [38, 40], [28, 38], [18, 47]]] } },
+  { id: 'south', name: 'South', geometry: { type: 'Polygon', coordinates: [[[18, 47], [28, 38], [26, 34], [17, 37], [18, 47]]] } },
+];
+
 const fixtures: Fixture[] = [
   fixture('bar', { xAxis: { categories }, series: [{ name: 'North', data: [5, -3, 4, 7, 2, 6] }, { name: 'South', data: [2, 4, 6, 3, 5, 4] }] }),
   fixture('column', { xAxis: { categories }, series: [{ name: 'North', data: [5, 3, 4, 7, 2, 6] }, { name: 'South', data: [2, 4, 6, 3, 5, 4] }] }),
@@ -60,6 +68,23 @@ const fixtures: Fixture[] = [
   fixture('bubble', { xAxis: { title: { text: 'GDP' } }, yAxis: { title: { text: 'Life expectancy' } }, series: [{ name: 'Countries', data: [{ x: 12, y: 72, z: 80 }, { x: 45, y: 81, z: 320 }, { x: 28, y: 76, z: 140 }, { x: 60, y: 83, z: 60 }, { x: 8, y: 65, z: 210 }] }] }),
   fixture('radar', { xAxis: { categories: ['Speed', 'Power', 'Range', 'Control', 'Stamina'] }, series: [{ name: 'Alpha', data: [8, 6, 7, 9, 5] }, { name: 'Bravo', data: [6, 8, 5, 6, 9] }] }),
   fixture('sunburst', { series: [{ name: 'Org', data: [{ id: 'eng', name: 'Eng' }, { id: 'fe', parent: 'eng', name: 'FE', value: 8 }, { id: 'be', parent: 'eng', name: 'BE', value: 12 }, { id: 'sales', name: 'Sales' }, { id: 'inside', parent: 'sales', name: 'Inside', value: 6 }, { id: 'field', parent: 'sales', name: 'Field', value: 5 }] }] }),
+  // Nested frames, a blank cell that keeps its room, and an "Other" laid out last.
+  fixture('treemap', { series: [{ name: 'Sales', data: [
+    { id: 'tech', name: 'Technology' }, { id: 'phones', parent: 'tech', name: 'Phones', value: 32 }, { id: 'laptops', parent: 'tech', name: 'Laptops', value: 21 }, { id: 'audio', parent: 'tech', name: 'Audio', value: 9 },
+    { id: 'home', name: 'Home' }, { id: 'chairs', parent: 'home', name: 'Chairs', value: 18 }, { id: 'tables', parent: 'home', name: 'Tables', value: 12, blank: true },
+    { id: 'other', name: 'Other', value: 26, last: true },
+  ] }] }),
+  // Made-up areas: one with a hole, one with an island, one without data; and dots.
+  fixture('map', { legend: { enabled: false }, series: [{ name: 'Regions', center: 'auto', features: mapAreas, data: [
+    { key: 'north', color: '#2caffe', value: 40 }, { key: 'west', color: '#8fd3fe', value: 18 }, { key: 'east', color: '#544fc5', value: 63 },
+    { name: 'Port', lon: 12, lat: 42, radius: 5, color: '#fe6a35' }, { name: 'Capital', lon: 27, lat: 52, radius: 9, color: '#fe6a35' },
+  ] }] } as ChartOptions),
+  // An opened node in two columns, a name cut short, and more nodes than fit.
+  fixture('decomp', { legend: { enabled: false }, series: [{ name: 'Revenue', levels: ['Total', 'Region', 'Product'], data: [
+    { level: 0, name: 'Revenue', y: 100, valueText: '$100K', opened: true },
+    { level: 1, name: 'West', y: 46, valueText: '$46K', opened: true }, { level: 1, name: 'East', y: 34, valueText: '$34K' }, { level: 1, name: 'Returns', y: -12, valueText: '-$12K' },
+    { level: 2, name: 'Phones', y: 15, valueText: '$15K' }, { level: 2, name: 'Conference room furniture', y: 12, valueText: '$12K' }, { level: 2, name: 'Audio', y: 8, valueText: '$8K' }, { level: 2, name: 'Desks', y: 5, valueText: '$5K' }, { level: 2, name: 'Lamps', y: 4, valueText: '$4K' }, { level: 2, name: 'Paper', y: 2, valueText: '$2K' },
+  ] }] } as ChartOptions),
   fixture('sankey', { legend: { enabled: false }, series: [{ name: 'Flow', data: [{ from: 'Coal', to: 'Grid', weight: 40 }, { from: 'Solar', to: 'Grid', weight: 25 }, { from: 'Wind', to: 'Grid', weight: 20 }, { from: 'Grid', to: 'Homes', weight: 45 }, { from: 'Grid', to: 'Industry', weight: 40 }] }] }),
   fixture('calendar', { legend: { enabled: false }, series: [{ name: 'Commits', data: Array.from({ length: 84 }, (_, i) => ({ date: JAN_1_2026 + i * DAY, value: (i * 7 + i % 5) % 12 })) }] }),
   fixture('gantt', { legend: { enabled: false }, series: [{ name: 'Tasks', data: [{ name: 'Research', start: JAN_1_2026, end: JAN_1_2026 + 7 * DAY }, { name: 'Design', start: JAN_1_2026 + 7 * DAY, end: JAN_1_2026 + 19 * DAY }, { name: 'Build', start: JAN_1_2026 + 19 * DAY, end: JAN_1_2026 + 36 * DAY }, { name: 'Launch', start: JAN_1_2026 + 36 * DAY, end: JAN_1_2026 + 44 * DAY }] }] }),

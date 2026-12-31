@@ -6,7 +6,7 @@ const chartTypes: ChartType[] = [
   'area', 'areaspline', 'pie', 'donut', 'scatter', 'jitter', 'boxplot',
   'dumbbell', 'lollipop', 'slope', 'butterfly', 'columnrange', 'tick', 'radialbar',
   'heatmap', 'bullet', 'candlestick', 'gauge', 'waterfall', 'histogram',
-  'timeline', 'funnel', 'treegraph', 'bubble', 'radar', 'sunburst', 'sankey',
+  'timeline', 'funnel', 'treegraph', 'bubble', 'radar', 'sunburst', 'treemap', 'map', 'decomp', 'sankey',
   'calendar', 'gantt', 'marimekko', 'errorbar', 'sparkline',
 ];
 
