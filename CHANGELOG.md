@@ -13,9 +13,9 @@ FacetViz is on 0.x. Until 1.0:
 - A **patch** bump (0.2.0 → 0.2.1) only adds options or fixes bugs, and never
   changes how an unchanged chart looks on purpose.
 
-Pin `~0.2.0` to take only patches.
+Pin `~0.3.0` to take only patches.
 
-## Unreleased
+## 0.3.0 — 2027-01-01
 
 ### Behaviour
 

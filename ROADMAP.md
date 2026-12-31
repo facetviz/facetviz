@@ -31,28 +31,28 @@ then the 1.0 date moves. The "done when" column doesn't change.
 
 **CI first**, so the fixes after it are protected.
 
-- [ ] Install WebKit in the performance job. ([#1](https://github.com/facetviz/facetviz/issues/1))
-- [ ] Review the 22 changed screenshots one by one: update the intended
+- [x] Install WebKit in the performance job. ([#1](https://github.com/facetviz/facetviz/issues/1))
+- [x] Review the 22 changed screenshots one by one: update the intended
       changes, fix the rest. Don't regenerate them all unseen. ([#2](https://github.com/facetviz/facetviz/issues/2))
-- [ ] Add screenshots for `treemap`, `map` and `decomp`, which have none. ([#3](https://github.com/facetviz/facetviz/issues/3))
-- [ ] Tag every release from now on. ([#4](https://github.com/facetviz/facetviz/issues/4))
+- [x] Add screenshots for `treemap`, `map` and `decomp`, which have none. ([#3](https://github.com/facetviz/facetviz/issues/3))
+- [x] Tag every release from now on. ([#4](https://github.com/facetviz/facetviz/issues/4))
 
 **Then wrong or missing output.**
 
-- [ ] Horizontal (`inverted`) charts: waterfall throws; candlestick,
+- [x] Horizontal (`inverted`) charts: waterfall throws; candlestick,
       histogram, bubble and range draw at invalid positions; annotations on
       bar charts too. ([#5](https://github.com/facetviz/facetviz/issues/5))
-- [ ] Bad data draws what it can: a sankey link that forms a cycle, an invalid
+- [x] Bad data draws what it can: a sankey link that forms a cycle, an invalid
       date in a pivot, and a chart with no `series` all throw today. ([#6](https://github.com/facetviz/facetviz/issues/6))
-- [ ] Dates: `'2024-01-01'` shows as the day before west of UTC, in labels and
+- [x] Dates: `'2024-01-01'` shows as the day before west of UTC, in labels and
       in the calendar chart. ([#7](https://github.com/facetviz/facetviz/issues/7))
-- [ ] Number formats: a prefix such as `Rs` or `USD` breaks the format; small
+- [x] Number formats: a prefix such as `Rs` or `USD` breaks the format; small
       negatives show as `-0`. ([#8](https://github.com/facetviz/facetviz/issues/8))
-- [ ] State: Back stays after the data is replaced; Reset zoom shows for the
+- [x] State: Back stays after the data is replaced; Reset zoom shows for the
       user's own axis limits and erases them; hidden series are remembered by
       position, so new data hides the wrong one. ([#9](https://github.com/facetviz/facetviz/issues/9))
-- [ ] Stacks on two y axes no longer cover each other. ([#10](https://github.com/facetviz/facetviz/issues/10))
-- [ ] Legend items work from the keyboard and are announced as buttons. ([#11](https://github.com/facetviz/facetviz/issues/11))
+- [x] Stacks on two y axes no longer cover each other. ([#10](https://github.com/facetviz/facetviz/issues/10))
+- [x] Legend items work from the keyboard and are announced as buttons. ([#11](https://github.com/facetviz/facetviz/issues/11))
 
 ## Q2: a settled API (0.4)
 
