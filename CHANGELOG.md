@@ -17,6 +17,14 @@ Pin `~0.2.0` to take only patches.
 
 ## Unreleased
 
+### Fixed
+
+- **Date-only strings showed the day before, west of UTC** (#7):
+  `formatDate('2024-01-01', '%Y-%m-%d')` gave `2023-12-31` in New York, and a
+  calendar chart put the day in the wrong cell. A string with no time now keeps
+  its own day in every time zone. Timestamps, `Date` objects and strings with a
+  time are read as before.
+
 ### Project
 
 - **The licence is now MIT** (was the Prosperity Public License 3.0.0): free
