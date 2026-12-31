@@ -17,8 +17,20 @@ Pin `~0.2.0` to take only patches.
 
 ## Unreleased
 
+### Behaviour
+
+- **A chart given no `yAxis` option draws no y axis line or tick marks**, as
+  one given `yAxis: {}` has since 0.1.108. To bring them back, set
+  `yAxis: { lineWidth: 1, ticks: true }`.
+
 ### Fixed
 
+- **A radar chart's series were drawn far outside the chart** when their
+  values were above 1. The outer ring is now the largest value.
+- **A butterfly chart's side names were drawn over its tick labels.** They
+  have a line of their own below them.
+- **A side axis's title touched its tick labels on a small chart.** The gap
+  between them still shrinks with the chart, but no further than 6px.
 - **Date-only strings showed the day before, west of UTC** (#7):
   `formatDate('2024-01-01', '%Y-%m-%d')` gave `2023-12-31` in New York, and a
   calendar chart put the day in the wrong cell. A string with no time now keeps

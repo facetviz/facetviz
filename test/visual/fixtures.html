@@ -27,11 +27,12 @@
         text-transform: uppercase;
         letter-spacing: 0.06em;
       }
-      .chart { width: 418px; height: 278px; }
+      /* At least this tall: the polar fixtures are taller and must not be cut. */
+      .chart { width: 418px; min-height: 278px; }
       .fixture-card.compact { width: 236px; }
-      .fixture-card.compact .chart { width: 218px; height: 178px; }
+      .fixture-card.compact .chart { width: 218px; min-height: 178px; }
       .fixture-card.sparkline { width: 436px; }
-      .fixture-card.sparkline .chart { height: 92px; }
+      .fixture-card.sparkline .chart { min-height: 92px; }
       #status { position: fixed; left: -9999px; }
     </style>
   </head>

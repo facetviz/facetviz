@@ -997,8 +997,10 @@ export class Axis {
     const gap = labelsEnabled
       ? this.labelExtent() + this.labelOffset
       : 0;
-    const defaultMargin = (this.horizontal ? LAYOUT.axisTitleGap : 8) *
-      (this.cfg.spacingScale ?? 1);
+    const spacingScale = this.cfg.spacingScale ?? 1;
+    const defaultMargin = this.horizontal
+      ? LAYOUT.axisTitleGap * spacingScale
+      : Math.max(LAYOUT.minSideTitleGap, LAYOUT.sideTitleGap * spacingScale);
     const margin = this.cfg.options.title?.margin ?? defaultMargin;
     const offset = this.cfg.options.title?.offset ?? 0;
     const align = this.cfg.options.title?.align ?? "center";
