@@ -40,6 +40,9 @@ Pin `~0.2.0` to take only patches.
   empty.
 - **A butterfly chart's side names were drawn over its tick labels.** They
   have a line of their own below them.
+- **Number formats broke on a prefix with an s, f, e or d in it, and showed
+  `-0`** (#8). `'Rs ,.0f'` gives `Rs 1,234`, was `R1.2k ,.0f`; a value that
+  rounds to zero has no sign.
 - **A side axis's title touched its tick labels on a small chart.** The gap
   between them still shrinks with the chart, but no further than 6px.
 - **Date-only strings showed the day before, west of UTC** (#7):
