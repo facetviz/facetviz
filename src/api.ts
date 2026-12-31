@@ -95,6 +95,7 @@ export type {
 
 export type {
   ChartOptions,
+  ChartOptionsUpdate,
   SeriesOptions,
   AreaFillColor,
   LinearGradientColor,
