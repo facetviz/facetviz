@@ -41,6 +41,8 @@ const files = declarations();
 const host = ts.createCompilerHost(options);
 const { fileExists, readFile, getSourceFile } = host;
 host.fileExists = (name) => files.has(name) || fileExists(name);
+// Not on disk, unless the package happens to have been built.
+host.directoryExists = undefined;
 host.readFile = (name) => files.get(name) ?? readFile(name);
 host.getSourceFile = (name, version, ...rest) =>
   files.has(name) ? ts.createSourceFile(name, files.get(name), version, true) : getSourceFile(name, version, ...rest);
