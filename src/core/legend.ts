@@ -24,6 +24,8 @@ export interface LegendItem {
   heading?: boolean;
   /** A colour key's swatch: says what a colour means, toggles nothing. */
   key?: boolean;
+  /** A colour scale tied to no series: shown only. */
+  inert?: boolean;
 }
 
 export interface LegendConfig {
@@ -37,6 +39,8 @@ export interface LegendConfig {
   height: number;
   layout: 'horizontal' | 'vertical';
   onToggle: (index: number) => void;
+  /** Items that toggle something are announced as buttons, and take focus. */
+  accessible?: { focusable: boolean };
 }
 
 const SWATCH = 12;
@@ -267,6 +271,19 @@ export class Legend {
     }
     const item = renderer.group({ class: 'facet-legend-item', style: 'cursor:pointer', 'data-fv-path': it.label }, g);
     item.addEventListener('click', () => onToggle(index));
+    if (this.cfg.accessible && !it.key && !it.inert) {
+      // Named by its own text; pressed while what it stands for is shown.
+      item.setAttribute('role', 'button');
+      item.setAttribute('aria-pressed', String(it.visible));
+      if (this.cfg.accessible.focusable) {
+        item.setAttribute('tabindex', '0');
+        item.addEventListener('keydown', (e: KeyboardEvent) => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) onToggle(index);
+        });
+      }
+    }
     const textAttrs = {
       ...FONTS.legend,
       ...itemStyle,

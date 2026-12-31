@@ -305,15 +305,27 @@ export class FacetViz {
     if (w) this.width = w;
     if (h) this.height = h;
     this.animateNext = false;
-    // The render replaces every mark, so a mark focused by keyboard would
-    // lose focus to the page: give it back to the same mark, found by its label.
+    this.keepFocus(() => this.render());
+  }
+
+  /**
+   * A render replaces every mark and legend item, so one focused by keyboard
+   * would lose focus to the page: give it back to the same one after `redraw`,
+   * a mark found by its label and a legend item by its place.
+   */
+  private keepFocus(redraw: () => void): void {
     const active = document.activeElement;
-    const label = active && active !== this.container && this.container.contains(active) ? active.getAttribute("aria-label") : null;
-    this.render();
-    if (label) {
-      const again = this.container.querySelector<SVGElement | HTMLElement>(`[aria-label="${CSS.escape(label)}"]`);
-      again?.focus({ preventScroll: true });
-    }
+    const inside = active && active !== this.container && this.container.contains(active) ? active : null;
+    const label = inside?.getAttribute("aria-label");
+    const legend = () => [...this.container.querySelectorAll<SVGElement>(".facet-legend-item")];
+    const item = inside ? legend().indexOf(inside as SVGElement) : -1;
+    redraw();
+    const again = item >= 0
+      ? legend()[item]
+      : label
+        ? this.container.querySelector<SVGElement | HTMLElement>(`[aria-label="${CSS.escape(label)}"]`)
+        : null;
+    again?.focus({ preventScroll: true });
   }
 
   /** Re-render when the container resizes (unless reflow/that dimension is disabled). */
@@ -743,7 +755,11 @@ export class FacetViz {
         width: lw,
         height: lh,
         layout: legendVertical ? "vertical" : "horizontal",
-        onToggle: (i) => this.toggleSeries(i),
+        onToggle: (i) => this.keepFocus(() => this.toggleSeries(i)),
+        accessible:
+          this.options.accessibility?.enabled === false
+            ? undefined
+            : { focusable: this.options.accessibility?.keyboardNavigation !== false },
       }).render(
         this.renderer.group(
           { "data-fv-kind": "legend", "data-fv-id": "legend" },
@@ -840,7 +856,7 @@ export class FacetViz {
     // scoped to this chart's root so each chart keeps its own focus colour.
     const scope = `[data-fv-chart="${root.getAttribute("data-fv-chart")}"]`;
     const ring = cssColor(this.theme.axis.labelColor);
-    style.textContent = `${scope} .facet-a11y-point:focus{outline:none}${scope} .facet-a11y-point:focus-visible{filter:drop-shadow(0 0 2px ${ring}) drop-shadow(0 0 2px ${ring})}`;
+    style.textContent = `${scope} .facet-a11y-point:focus,${scope} .facet-legend-item:focus{outline:none}${scope} .facet-legend-item:focus-visible{outline:2px solid ${ring};outline-offset:2px}${scope} .facet-a11y-point:focus-visible{filter:drop-shadow(0 0 2px ${ring}) drop-shadow(0 0 2px ${ring})}`;
   }
 
   /** Enter animation: bars grow from the baseline, lines draw in, the rest fade. */
@@ -6084,6 +6100,7 @@ export class FacetViz {
         visible: !indexes.length || indexes.some((i) => this.series[i].visible),
         scale: { min: scale.min, max: scale.max, colors: scale.colors, ...(scale.zero != null ? { zero: scale.zero } : {}) },
         seriesIndexes: indexes,
+        inert: !indexes.length,
       };
     });
   }
