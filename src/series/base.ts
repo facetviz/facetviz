@@ -36,6 +36,9 @@ export interface SeriesRenderContext {
   groupCount: number;
   /** This series' slot within a group (0-based). */
   groupIndex: number;
+  /** An error bar on a column: the middle of the column at each x (as text),
+   * along the category axis. */
+  columnCentres?: Map<string, number>;
   /** Shared category order for stacked radial-bar rings. */
   radialCategories?: Array<number | string>;
   /** Shared angular value maximum for stacked radial bars. */

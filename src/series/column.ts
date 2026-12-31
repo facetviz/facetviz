@@ -455,6 +455,15 @@ export class ColumnSeries extends BaseSeries {
     return bars;
   }
 
+  /** The middle of each bar along the category axis, by its x as text. */
+  barCentres(ctx: SeriesRenderContext): Map<string, number> {
+    const horizontal = this.type === "bar" || ctx.inverted;
+    return new Map(this.bars(ctx).map(({ p, rect }) => [
+      String(p.x),
+      horizontal ? rect.y + rect.height / 2 : rect.x + rect.width / 2,
+    ]));
+  }
+
   /** Each bar's outline, when the series sets `borderColor` or
    *  `borderWidth`: in the bar's own colour, or 1px, for the one unset. */
   private borderAttr(fill: string | undefined): { stroke?: string; "stroke-width"?: number } {

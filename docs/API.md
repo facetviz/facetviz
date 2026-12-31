@@ -1912,7 +1912,7 @@ raw array for boxplots.
 | `calendar`                      | Day-grid heatmap from `{ date, value }`.                                                       |
 | `gantt`                         | Duration bar per row from `{ name, start, end }` (ms timestamps).                              |
 | `marimekko`                     | Variable-width 100% stacked columns (width = category total).                                  |
-| `errorbar`                      | Low/high whiskers per category, usually overlaid on column/line.                               |
+| `errorbar`                      | Low/high whiskers per category, usually overlaid on column/line. Over columns, each stands on its own column: they pair up in order when there are as many of each, else it is the column series before it.                               |
 
 **Data fields for the new types** — set on each point: heatmap `{ x, y, value }`;
 candlestick `{ x, open, high, low, close }`; bullet `{ name, y, target, ranges }`;

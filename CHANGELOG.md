@@ -27,6 +27,9 @@ Pin `~0.2.0` to take only patches.
 - **A chart given no `yAxis` option draws no y axis line or tick marks**, as
   one given `yAxis: {}` has since 0.1.108. To bring them back, set
   `yAxis: { lineWidth: 1, ticks: true }`.
+- **Error bars stood beside their column instead of on it** (#47), and took
+  room from the columns. As many error bars as columns pair up in order;
+  otherwise each belongs to the column series before it.
 
 ### Fixed
 
