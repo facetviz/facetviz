@@ -24,6 +24,38 @@ export function merge<T>(target: T, ...sources: Array<Partial<T> | undefined>): 
   return out as T;
 }
 
+/** An options object, rather than a Date, an element or a class instance. */
+function isPlain(v: unknown): v is Record<string, unknown> {
+  if (!isObject(v)) return false;
+  const proto = Object.getPrototypeOf(v);
+  return proto === null || proto === Object.prototype || Object.getPrototypeOf(proto) === null;
+}
+
+/**
+ * `T` with `null` allowed for any optional setting at any depth, to clear it.
+ * Arrays, functions and DOM objects are given whole.
+ */
+export type Clearable<T> = T extends readonly unknown[] | ((...args: never[]) => unknown)
+  ? T
+  : T extends object
+    ? { [K in keyof T]?: Clearable<T[K]> | null }
+    : T;
+
+/**
+ * `target` with an update laid over it, as {@link merge} does, except that
+ * `null` removes a setting, back to its default. Arrays are replaced whole,
+ * and a `null` inside one (a gap in `data`) is kept.
+ */
+export function applyUpdate<T>(target: T, update: unknown): T {
+  const out: Record<string, unknown> = { ...(target as Record<string, unknown>) };
+  for (const [key, value] of Object.entries(update as Record<string, unknown>)) {
+    if (value === null) delete out[key];
+    else if (isPlain(value)) out[key] = applyUpdate(isObject(out[key]) ? out[key] : {}, value);
+    else if (value !== undefined) out[key] = value;
+  }
+  return out as T;
+}
+
 export function clamp(v: number, lo: number, hi: number): number {
   return v < lo ? lo : v > hi ? hi : v;
 }

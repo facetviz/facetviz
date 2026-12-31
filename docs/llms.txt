@@ -1183,7 +1183,7 @@ donut, sunburst, gauge, and other non-cartesian types, use
 ## Live API
 
 ```ts
-chart.update(partialOptions);            // deep-merge, re-resolve, render
+chart.update(partialOptions);            // deep-merge, re-resolve, render; null clears an option
 chart.setData(seriesIndex, data);         // preserve runtime visibility
 chart.addPoint(seriesIndex, point);
 chart.appendData(seriesIndex, points, { maxPoints: 2_000 });
@@ -1191,7 +1191,7 @@ chart.batchUpdate((batch) => {            // synchronous; one final render
   batch.appendData(0, pointsA, { maxPoints: 2_000 });
   batch.appendData(1, pointsB, { maxPoints: 2_000 });
 });
-chart.setSize(width, height);
+chart.setSize(width, height);               // px; null (or no argument) follows the container again
 chart.reflow();
 chart.drillUp();
 chart.on('point:click', listener);         // returns unsubscribe function

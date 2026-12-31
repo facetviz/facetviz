@@ -11,7 +11,7 @@ import type { ThemeInput } from "./theme.js";
 import { FacetViz } from "./chart.js";
 import { currentNames } from "./option-names.js";
 import { resolveTheme } from "./theme.js";
-import { formatValue, merge } from "./utils.js";
+import { applyUpdate, formatValue, merge, type Clearable } from "./utils.js";
 import {
   applyStyle, clamp01, finite, formatCardValue, renderCardRows, resolveChange, toneColor, colorMix,
   type CardAccentOptions, type CardComparisonContext, type CardRow, type CardStyle, type CardTone, type CardValue,
@@ -242,10 +242,13 @@ export class FacetCard {
     this.render();
   }
 
-  /** Merge card options and rebuild its content and optional chart. */
-  update(options: Partial<FacetCardOptions>): void {
+  /**
+   * Merge card options and rebuild its content and optional chart. `null`
+   * clears an option, at any depth; `undefined` leaves it as it is.
+   */
+  update(options: Clearable<FacetCardOptions>): void {
     if (this.destroyed) return;
-    this.options = merge(this.options, options);
+    this.options = applyUpdate(this.options, options);
     this.render();
   }
 

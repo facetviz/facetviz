@@ -61,6 +61,11 @@ The old names work until 1.0. Each one still in use warns once on the console.
 
 ### Added
 
+- **An option can be cleared** (#15): `chart.update({ yAxis: { max: null } })`
+  puts it back to its default. `null` works at any depth, for a card's
+  `update()` too, and `undefined` still leaves an option as it is.
+- **`setSize()` can be undone** (#15): with nothing given, the chart follows
+  its container again. `setSize(null, 300)` hands back only the width.
 - **Your own chart types compile** (#14): add them to `CustomChartTypes`, and
   `type: 'threshold'` is accepted.
 - **Every type an option uses is exported**, among them `AnimationOptions`,

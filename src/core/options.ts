@@ -18,6 +18,7 @@
 
 import type { ThemeInput } from "./theme.js";
 import type { FacetViz } from "./chart.js";
+import type { Clearable } from "./utils.js";
 // Per-type option fields are colocated with the series that owns them and
 // composed back into the public `PointOptions`/`SeriesOptions` here — mirrors
 // how a chart library can keep each chart type's shape in its own
@@ -1319,6 +1320,12 @@ export interface DrilldownSeries extends SeriesOptions {
 export interface DrilldownOptions {
   series: DrilldownSeries[];
 }
+
+/**
+ * What `chart.update()` takes: any part of the options, with `null` to clear a
+ * setting back to its default.
+ */
+export type ChartOptionsUpdate = Clearable<Partial<ChartOptions>>;
 
 export interface ChartOptions {
   chart?: {

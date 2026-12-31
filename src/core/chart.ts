@@ -13,6 +13,7 @@
 
 import type {
   ChartOptions,
+  ChartOptionsUpdate,
   SeriesOptions,
   AxisOptions,
   ChartType,
@@ -43,7 +44,7 @@ import {
 import { EventEmitter } from "./events.js";
 import { LinearScale, LogScale, SymLogScale, CategoryScale, Scale, intervalTicks } from "./scale.js";
 import { LAYOUT, FONTS } from "./defaults.js";
-import { merge, extent, niceDateTicks, niceTicks, formatDate, formatString, decimateLine, sanitizeStyle, seededRandom, minOf, maxOf } from "./utils.js";
+import { applyUpdate, merge, extent, niceDateTicks, niceTicks, formatDate, formatString, decimateLine, sanitizeStyle, seededRandom, minOf, maxOf } from "./utils.js";
 import {
   axisAt,
   firstAxis,
@@ -389,6 +390,7 @@ export class FacetViz {
     if (this.drillStack.length && !keepDrill) preserveAxisRange = false;
     const xRange = preserveAxisRange ? this.axisRange(this.options.xAxis) : undefined;
     const yRange = preserveAxisRange ? this.axisRange(this.options.yAxis) : undefined;
+    const { width: hadWidth, height: hadHeight } = this.options.chart ?? {};
     const resolved = resolveChartOptions(this.userOptions);
     const target = this.options as unknown as Record<string, unknown>;
     for (const key of Object.keys(target)) delete target[key];
@@ -407,8 +409,11 @@ export class FacetViz {
       this.options.colors ?? this.theme.colors;
     if (this.options.chart?.width !== undefined)
       this.width = this.options.chart.width;
+    // No longer fixed: the container's size again.
+    else if (hadWidth !== undefined) this.width = this.container.clientWidth || this.width;
     if (this.options.chart?.height !== undefined)
       this.height = this.options.chart.height;
+    else if (hadHeight !== undefined) this.height = this.container.clientHeight || this.height;
 
     this.build();
     if (preserveSeriesState) restoreSeriesState(this.series, state);
@@ -6276,13 +6281,13 @@ export class FacetViz {
 
   /**
    * Merge new options and re-render (rebuilds series when `series` is
-   * given). `theme` is re-resolved too — previously it was only read once,
-   * in the constructor, so `update({ theme })` silently had no effect.
+   * given). `null` clears an option, at any depth, back to its default;
+   * `undefined` leaves it as it is.
    */
-  update(options: Partial<ChartOptions>): void {
+  update(options: ChartOptionsUpdate): void {
     if (this.destroyed) return;
-    options = currentNames(options);
-    const nextOptions = merge(this.userOptions, options as ChartOptions);
+    options = currentNames(options as Partial<ChartOptions>);
+    const nextOptions = applyUpdate(this.userOptions, options);
     this.commitOptions(nextOptions, {
       preserveSeriesState: options.series === undefined,
       preserveAxisRange: options.xAxis === undefined && options.yAxis === undefined,
@@ -6353,12 +6358,14 @@ export class FacetViz {
     });
   }
 
-  setSize(width: number, height: number): void {
+  /**
+   * Give the chart a fixed size in px. `null` for either, or for both by
+   * calling it with nothing, hands that one back: the chart follows its
+   * container again.
+   */
+  setSize(width: number | null = null, height: number | null = null): void {
     if (this.destroyed) return;
-    const nextOptions = {
-      ...this.userOptions,
-      chart: { ...(this.userOptions.chart ?? {}), width, height },
-    };
+    const nextOptions = applyUpdate(this.userOptions, { chart: { width, height } });
     this.commitOptions(nextOptions, {
       preserveSeriesState: true,
       preserveAxisRange: true,
