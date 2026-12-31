@@ -56,4 +56,20 @@ describe('visual review', () => {
     expect(gap()).toBeGreaterThanOrEqual(gap(6));
     expect(gap(2)).toBeLessThan(gap(6));
   });
+
+  it('scales a radar chart to its series', () => {
+    const root = draw({
+      chart: { type: 'radar' },
+      xAxis: { categories: ['Speed', 'Power', 'Range', 'Control'] },
+      series: [{ name: 'Alpha', data: [8, 6, 7, 4] }, { name: 'Bravo', data: [6, 8, 5, 3] }],
+    });
+    const points = (selector: string) => [...root.querySelectorAll(selector)].map((p) =>
+      (p.getAttribute('points') ?? '').split(' ').map((xy) => xy.split(',').map(Number)));
+    const frame = points('.facet-axes polygon').at(-1)!;
+    const [alpha] = points('.facet-radar polygon');
+    // The largest value reaches the outer ring, and none goes past it.
+    expect(alpha[0][1]).toBeCloseTo(frame[0][1], 5);
+    const width = (ps: number[][]) => Math.max(...ps.map((p) => p[0])) - Math.min(...ps.map((p) => p[0]));
+    expect(width(alpha)).toBeLessThan(width(frame));
+  });
 });

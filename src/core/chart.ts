@@ -4448,8 +4448,8 @@ export class FacetViz {
       { x: cx - R, y: cy - R, width: 2 * R, height: 2 * R },
       visible,
     );
-    const [, vMaxRaw] = this.valueDomain(visible);
-    const vMax = Math.max(vMaxRaw, 0) || 1;
+    // Not valueDomain(), which reads cartesian series only: radar ones aren't.
+    const vMax = Math.max(0, maxOf(visible.map((s) => s.valueExtent()?.[1] ?? 0))) || 1;
     const angle = (i: number) => -Math.PI / 2 + (i / n) * Math.PI * 2;
     const pt = (i: number, v: number) => ({
       x: cx + (v / vMax) * R * Math.cos(angle(i)),

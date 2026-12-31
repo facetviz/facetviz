@@ -25,6 +25,8 @@ Pin `~0.2.0` to take only patches.
 
 ### Fixed
 
+- **A radar chart's series were drawn far outside the chart** when their
+  values were above 1. The outer ring is now the largest value.
 - **A butterfly chart's side names were drawn over its tick labels.** They
   have a line of their own below them.
 - **A side axis's title touched its tick labels on a small chart.** The gap
