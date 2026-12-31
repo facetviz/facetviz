@@ -16,6 +16,9 @@ jobs:
   ci:
     uses: ./.github/workflows/ci.yml
 
+  visual:
+    uses: ./.github/workflows/visual-regression.yml
+
   # Everything that can be wrong is found here, before anything is published.
   build:
     runs-on: ubuntu-latest
@@ -50,7 +53,7 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [ci, build]
+    needs: [ci, visual, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: npm
