@@ -1,9 +1,11 @@
 name: Visual regression
 
+# Before a merge, after it, and before a release (called by release.yml).
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
 
 permissions:
   contents: read

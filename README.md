@@ -77,6 +77,18 @@ npm test
 npm run dev
 ```
 
+### Releasing
+
+1. In a pull request, set the version with `npm version <version> --no-git-tag-version`
+   and rename "Unreleased" in [CHANGELOG.md](CHANGELOG.md) to that version and date.
+2. After it is merged, tag that commit on `main` and push the tag, for example
+   `git tag v0.3.0 && git push origin v0.3.0`.
+
+The tag runs the tests, publishes to npm and creates the GitHub release. A
+version such as `1.0.0-rc.1` is published under npm's `next` tag.
+
+`npm publish` in this folder is refused, so that every version on npm has a tag.
+
 ## License
 
 FacetViz is under the [MIT License](LICENSE.md): free to use, change and
