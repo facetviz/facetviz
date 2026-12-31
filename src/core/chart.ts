@@ -49,6 +49,7 @@ import {
   resolveCategories,
   resolveChartOptions,
 } from "./chart-options.js";
+import { currentNames } from "./option-names.js";
 import { downloadBlob, rasterizePNG, serializeSVG } from "./chart-export.js";
 import { computeStacks } from "./stacking.js";
 import { buildCanvasGrid } from "./canvas-grid.js";
@@ -255,6 +256,7 @@ export class FacetViz {
   private batchCheckpoints: BatchCheckpoint[] = [];
 
   constructor(container: HTMLElement | string, options: ChartOptions) {
+    options = currentNames(options);
     const el =
       typeof container === "string"
         ? document.querySelector(container)
@@ -267,7 +269,7 @@ export class FacetViz {
     this.theme = resolveTheme(this.options.theme);
     // Explicit colours win; otherwise fall back to the theme palette.
     this.colors =
-      this.options.chart?.colors ?? this.options.colors ?? this.theme.colors;
+      this.options.colors ?? this.theme.colors;
     // Default to the container's size so the chart never overflows its
     // parent in either dimension — falls back to a hardcoded size only when
     // the container itself can't report one (e.g. detached from the DOM).
@@ -401,7 +403,7 @@ export class FacetViz {
 
     this.theme = resolveTheme(this.options.theme);
     this.colors =
-      this.options.chart?.colors ?? this.options.colors ?? this.theme.colors;
+      this.options.colors ?? this.theme.colors;
     if (this.options.chart?.width !== undefined)
       this.width = this.options.chart.width;
     if (this.options.chart?.height !== undefined)
@@ -1368,7 +1370,7 @@ export class FacetViz {
     for (const side of ["left", "right", "top", "bottom"] as const) {
       const opts = axes[side];
       const rect = span(b[side]);
-      if (!opts || opts.visible === false || !rect) continue;
+      if (!opts || opts.enabled === false || !rect) continue;
       const size = side === "left" || side === "right" ? rect.width : rect.height;
       this.noteBand("axis", opts.id ?? ids[side], side, rect, size);
     }
@@ -1680,7 +1682,7 @@ export class FacetViz {
     side: "top" | "bottom" | "left" | "right",
     labelW: number,
   ): number {
-    if (opts.visible === false) return this.plotPadding(side) ?? 6;
+    if (opts.enabled === false) return this.plotPadding(side) ?? 6;
     // A set band size wins over measuring.
     if (typeof opts.size === "number") return Math.max(0, opts.size);
     const title = opts.title?.text && opts.title.enabled !== false ? 1 : 0;
@@ -1878,7 +1880,7 @@ export class FacetViz {
     this.noteCanvas(single, plot);
     const axisPlot: Rect = single.panes[0].rect;
     const band = (opts: AxisOptions, id: string, side: "left" | "right" | "top" | "bottom") => {
-      if (opts.visible !== false) this.noteBand("axis", opts.id ?? id, side, single.axisBands[side][0], pad[side]);
+      if (opts.enabled !== false) this.noteBand("axis", opts.id ?? id, side, single.axisBands[side][0], pad[side]);
     };
     band(catOpts, "xAxis[0]", catSide);
     band(valOpts, "yAxis[0]", valSide);
@@ -2734,9 +2736,9 @@ export class FacetViz {
     const bottomTitleH = bottomTitle ? 18 + Math.max(0, bottomTitle.offset ?? 0) : 0;
 
     // Header levels, and a row above them for the split fields' names.
-    const headerOn = (f: string | undefined) => !!f && canvas.headers?.[f]?.visible !== false;
-    const namesOn = (colDim && canvas.fieldLabels?.columns?.visible !== false) ||
-      (rowDim && canvas.fieldLabels?.rows?.visible !== false);
+    const headerOn = (f: string | undefined) => !!f && canvas.headers?.[f]?.enabled !== false;
+    const namesOn = (colDim && canvas.fieldLabels?.columns?.enabled !== false) ||
+      (rowDim && canvas.fieldLabels?.rows?.enabled !== false);
     const nameRowH = namesOn ? 16 : 0;
     // Row headers as wide as their widest (bold) value or the field's name.
     const headerFont = { ...FONTS.axisLabel, ...sanitizeStyle(canvas.headers?.[rowDim ?? ""]?.label?.style) };
@@ -3022,9 +3024,9 @@ export class FacetViz {
     if (nameRowH) {
       const y = outer.y + 12;
       const name = { ...label, "font-weight": "600", fill: THEME.axis.titleColor };
-      if (colDim && canvas.fieldLabels?.columns?.visible !== false)
+      if (colDim && canvas.fieldLabels?.columns?.enabled !== false)
         mark(this.renderer.text(canvas.fieldLabels?.columns?.text ?? colDim, plot.x + plot.width / 2, y, { ...name, "text-anchor": "middle", ...sanitizeStyle(canvas.fieldLabels?.columns?.style) }, g), "fieldLabel", colDim);
-      if (rowDim && canvas.fieldLabels?.rows?.visible !== false)
+      if (rowDim && canvas.fieldLabels?.rows?.enabled !== false)
         mark(this.renderer.text(canvas.fieldLabels?.rows?.text ?? rowDim, area.x + 4, y, { ...name, "text-anchor": "start", ...sanitizeStyle(canvas.fieldLabels?.rows?.style) }, g), "fieldLabel", rowDim);
     }
 
@@ -3459,7 +3461,7 @@ export class FacetViz {
     const drawInvertedRadialLabels = (parent: SVGElement) => {
       if (
         !inverted ||
-        xOptions.visible === false ||
+        xOptions.enabled === false ||
         xOptions.labels?.enabled === false
       )
         return;
@@ -3488,7 +3490,7 @@ export class FacetViz {
     };
     const drawCategoryLabels = (parent: SVGElement) => {
       if (
-        xOptions.visible === false ||
+        xOptions.enabled === false ||
         xOptions.labels?.enabled === false
       )
         return;
@@ -3670,7 +3672,7 @@ export class FacetViz {
       }
     };
     if (inverted) {
-      if (xOptions.visible !== false) {
+      if (xOptions.enabled !== false) {
         const axisStart = project(-Math.PI / 2, innerRadius);
         const axisEnd = project(-Math.PI / 2, radius);
         this.renderer.create(
@@ -3707,7 +3709,7 @@ export class FacetViz {
           );
         }
       }
-      if (yOptions.visible !== false) {
+      if (yOptions.enabled !== false) {
         this.renderer.create(
           "circle",
           {
@@ -3784,7 +3786,7 @@ export class FacetViz {
         }
       }
     } else {
-      if (yOptions.visible !== false) {
+      if (yOptions.enabled !== false) {
         drawMinorRings(yScale, yOptions, "facet-polar-minor-ring");
         // Rings with no width aren't drawn; their values still are.
         const rings = (yOptions.gridLineWidth ?? 1) > 0;
@@ -3850,7 +3852,7 @@ export class FacetViz {
           }
         }
       }
-      if (xOptions.visible !== false) {
+      if (xOptions.enabled !== false) {
         const sectorMode =
           this.options.chart?.polarGridLineMode === "sector" &&
           !!categories?.length;
@@ -4050,12 +4052,12 @@ export class FacetViz {
     const split = !!xOpts.opposite;
     // Hidden, the axis draws nothing and keeps only a 6px sliver, as a
     // plain hidden axis does.
-    const catVisible = xOpts.visible !== false;
+    const catVisible = xOpts.enabled !== false;
     const levels = dims.length;
     const catLabelOffset = catVisible ? axisLabelOffset(xOpts) : 0;
     const titleOn = !!(xOpts.title?.text && xOpts.title.enabled !== false);
     const header = (l: number) => canvas.headers?.[dims[l]];
-    const shown = (l: number) => catVisible && header(l)?.visible !== false;
+    const shown = (l: number) => catVisible && header(l)?.enabled !== false;
 
     const grid = buildCanvasGrid({
       [inverted ? "rows" : "columns"]: [
@@ -6278,6 +6280,7 @@ export class FacetViz {
    */
   update(options: Partial<ChartOptions>): void {
     if (this.destroyed) return;
+    options = currentNames(options);
     const nextOptions = merge(this.userOptions, options as ChartOptions);
     this.commitOptions(nextOptions, {
       preserveSeriesState: options.series === undefined,

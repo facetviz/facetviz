@@ -170,7 +170,7 @@ export class Axis {
 
   render(parent: SVGGElement): void {
     const { renderer, scale, options, position } = this.cfg;
-    if (options.visible === false) return;
+    if (options.enabled === false) return;
     const group = renderer.group({ class: `facet-axis facet-axis-${position}` }, parent);
     const ticks = scale.ticks();
     const isCategory = scale instanceof CategoryScale;
@@ -402,7 +402,7 @@ export class Axis {
    */
   renderAbove(parent: SVGGElement): void {
     const { options, position, renderer } = this.cfg;
-    if (options.visible === false) return;
+    if (options.enabled === false) return;
     const above = (l: { zIndex?: string }) => l.zIndex === 'above';
     if (!(options.plotLines ?? []).some(above) && !(options.plotBands ?? []).some(above)) return;
     const group = renderer.group({ class: `facet-axis-above facet-axis-${position}` }, parent);

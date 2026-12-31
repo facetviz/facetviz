@@ -7,6 +7,7 @@
  */
 
 import { FacetViz } from "./chart.js";
+import { currentNames } from "./option-names.js";
 import type { ChartOptions, ChartType, PointInput, SeriesOptions } from "./options.js";
 import { formatString, merge, minOf, maxOf } from "./utils.js";
 
@@ -1703,12 +1704,12 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
           scaleFonts: false,
           reflow: false,
         },
-        xAxis: { visible: false },
-        yAxis: { visible: false },
+        xAxis: { enabled: false },
+        yAxis: { enabled: false },
         legend: { enabled: false },
         series: item.series,
       } as ChartOptions,
-      own as Partial<ChartOptions> | undefined,
+      own && currentNames(own as Partial<ChartOptions>),
       { series: item.series },
     );
     options.chart = { ...options.chart, type, height };

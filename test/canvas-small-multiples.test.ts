@@ -49,7 +49,7 @@ describe('small multiples on the canvas', () => {
     expect(headers('region').map((t) => t.textContent)).toEqual(['East', 'West']);
     expect(headers('region')[1].getAttribute('data-fv-path')).toBe('West');
     expect([...el.querySelectorAll('[data-fv-kind="fieldLabel"]')].map((t) => t.textContent).sort()).toEqual(['cat', 'region']);
-    const off = render({ canvas: { fieldLabels: { columns: { visible: false }, rows: { visible: false } } } });
+    const off = render({ canvas: { fieldLabels: { columns: { enabled: false }, rows: { enabled: false } } } });
     expect(off.querySelectorAll('[data-fv-kind="fieldLabel"]')).toHaveLength(0);
   });
 
@@ -111,7 +111,7 @@ describe('small multiples on the canvas', () => {
   it('hides, sizes and styles a header level, bands rows, and sets or hides dividers', () => {
     const plotY = (o: Partial<ChartOptions>) => num(render(o).querySelector('[data-fv-kind="plotArea"]')!, 'y');
     expect(plotY({ canvas: { headers: { cat: { size: 50 } } } }) - plotY({})).toBeCloseTo(30, 6);
-    const hidden = render({ canvas: { headers: { cat: { visible: false } } } });
+    const hidden = render({ canvas: { headers: { cat: { enabled: false } } } });
     expect(hidden.querySelectorAll('text[data-fv-kind="header"][data-fv-id="cat"]')).toHaveLength(0);
     const styled = render({ canvas: { headers: { region: { label: { style: { color: '#c00' }, format: 'R {value}' } } } } });
     const east = styled.querySelector('text[data-fv-kind="header"][data-fv-id="region"]')!;

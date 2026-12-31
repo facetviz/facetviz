@@ -532,6 +532,8 @@ export interface AxisOptions {
   id?: string;
   /** Render the axis at all. When false, no line/ticks/labels/grid are drawn
    *  and no space is reserved for it. */
+  enabled?: boolean;
+  /** @deprecated Use `enabled`. Works until 1.0. */
   visible?: boolean;
   /** Place the axis on the opposite side: y-axis → right, x-axis → top. */
   opposite?: boolean;
@@ -600,15 +602,18 @@ export interface AxisOptions {
    */
   startOnZero?: boolean;
   /**
-   * The axis's range. `fixed` takes `start` / `end` (a number, or `'auto'`
-   * for that end); `uniform` gives a repeated axis one range across every
-   * pane row (or column) it spans, `independent` each its own; `auto` is
-   * uniform. `includeZero` is `startOnZero`.
+   * How a repeated axis shares its range: `uniform` gives it one range across
+   * every pane row (or column) it spans, `independent` each its own; `auto`
+   * (default) is uniform. For fixed ends, set `min` / `max`.
    */
   range?: {
+    /** `"fixed"` is an older way to set `min` / `max`, and works until 1.0. */
     mode?: "auto" | "uniform" | "independent" | "fixed";
+    /** @deprecated Use the axis's `min`. Works until 1.0. */
     start?: number | "auto";
+    /** @deprecated Use the axis's `max`. Works until 1.0. */
     end?: number | "auto";
+    /** @deprecated Use the axis's `startOnZero`. Works until 1.0. */
     includeZero?: boolean;
   };
   /**
@@ -884,7 +889,9 @@ export interface PlotOptions {
 
 /** One header level, set by its field name in `canvas.headers`. */
 export interface CanvasHeaderOptions {
-  /** Draw this level. Hidden, it takes no room. Default true. */
+  /** Draw this level. When false, it takes no room. Default true. */
+  enabled?: boolean;
+  /** @deprecated Use `enabled`. Works until 1.0. */
   visible?: boolean;
   /** Its band's thickness in px: height across columns, width down rows. */
   size?: number;
@@ -927,6 +934,8 @@ export interface CanvasBandOptions {
 
 /** The names of the header fields, beside their levels. */
 export interface CanvasFieldLabelOptions {
+  enabled?: boolean;
+  /** @deprecated Use `enabled`. Works until 1.0. */
   visible?: boolean;
   /** Text in place of the field's name, e.g. `Region / Segment` naming
    * the field along the axis inside the panels too. */
@@ -1307,7 +1316,7 @@ export interface ChartOptions {
      */
     polarRadius?: "linear" | "sqrt";
     events?: ChartEvents;
-    /** Colours cycled through by series without an explicit colour. */
+    /** @deprecated Use the root `colors`. Works until 1.0. */
     colors?: string[];
     /** Enter animation (default enabled). Pass `false` to disable. */
     animation?: boolean | AnimationOptions;
@@ -1377,6 +1386,7 @@ export interface ChartOptions {
   legend?: LegendOptions;
   plotOptions?: PlotOptions;
   series: SeriesOptions[];
+  /** Colours cycled through by series without an explicit colour. */
   colors?: string[];
   trellis?: TrellisOptions;
   /** Header levels, dividers, banding and field labels of a chart laid out as a canvas (the nested x axis). */

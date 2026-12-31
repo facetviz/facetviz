@@ -15,6 +15,26 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.3.0` to take only patches.
 
+## Unreleased
+
+### Renamed
+
+The old names work until 1.0. Each one still in use warns once on the console.
+
+- **Options that did the same thing are merged** (#12):
+
+  | Old | New |
+  | --- | --- |
+  | `xAxis.visible`, `yAxis.visible` | `xAxis.enabled`, `yAxis.enabled` |
+  | `canvas.headers[…].visible` | `canvas.headers[…].enabled` |
+  | `canvas.fieldLabels.columns.visible`, `.rows.visible` | `canvas.fieldLabels.columns.enabled`, `.rows.enabled` |
+  | `chart.colors` | `colors` |
+  | axis `range: { mode: 'fixed', start, end }` | axis `min`, `max` |
+  | axis `range.includeZero` | axis `startOnZero` |
+
+  `chart.options` reads back under the new names, whichever you gave.
+  `series.visible` keeps its name: it is a state the legend changes.
+
 ## 0.3.0 — 2027-01-01
 
 ### Behaviour

@@ -70,10 +70,10 @@ describe('header levels on the nested axis', () => {
 
   it('hides one level and gives its room back to the panes', () => {
     const plotHeight = (o: Partial<ChartOptions>) => num(chart(o).el.querySelector('[data-fv-kind="plotArea"]')!, 'height');
-    const { el } = chart({ canvas: { headers: { cat: { visible: false } } } });
+    const { el } = chart({ canvas: { headers: { cat: { enabled: false } } } });
     expect(headers(el, 'cat')).toHaveLength(0);
     expect(headers(el, 'region')).toHaveLength(2);
-    expect(plotHeight({ canvas: { headers: { cat: { visible: false } } } }) - plotHeight({})).toBeCloseTo(18, 6);
+    expect(plotHeight({ canvas: { headers: { cat: { enabled: false } } } }) - plotHeight({})).toBeCloseTo(18, 6);
   });
 
   it('sizes, styles, formats and fills one level', () => {
@@ -118,7 +118,7 @@ describe('header levels on the nested axis', () => {
   });
 
   it('shows field labels beside their levels when asked', () => {
-    const { el, canvasClick } = chart({ canvas: { fieldLabels: { columns: { visible: true } } } });
+    const { el, canvasClick } = chart({ canvas: { fieldLabels: { columns: { enabled: true } } } });
     const labels = [...el.querySelectorAll('text[data-fv-kind="fieldLabel"]')];
     expect(labels.map((l) => l.textContent)).toEqual(['region', 'cat', 'q']);
     labels[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
