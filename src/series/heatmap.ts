@@ -24,7 +24,10 @@ export interface HeatmapSeriesOptions {
   columns?: Array<string | number>;
   /** The rows' order (y values), likewise. */
   rows?: Array<string | number>;
-  /** Corner radius of each cell, px (default 2). */
+  /**
+   * Corner radius of each cell, px (default 2).
+   * @default 0
+   */
   borderRadius?: number;
   /** The cells' fill opacity, 0 … 1 (default 1). A point's own `opacity`
    * wins. */

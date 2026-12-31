@@ -16,22 +16,40 @@ import { drawDataLabel, dataLabelFontSize, dataLabelTextAttrs } from './data-lab
 
 /** Hovered-value label drawn inside a pie/donut's hollow centre. */
 export interface PieCenterLabelOptions {
-  /** Show the hovered value in the centre. Defaults to true when a hole exists. */
+  /**
+   * Show the hovered value in the centre. Defaults to true when a hole exists.
+   * @default true
+   */
   enabled?: boolean;
-  /** Token string, e.g. '{name}: {y:,.1f}' or '{percentage:.0f}%'. */
+  /**
+   * Token string, e.g. '{name}: {y:,.1f}' or '{percentage:.0f}%'.
+   * @default '{y}'
+   */
   format?: string;
   /** Custom text callback. Overrides `format`. */
   formatter?: (ctx: LabelContext) => string;
   /** What the centre reads when no slice is hovered, e.g. the total. A
    * second line (after a newline) is drawn smaller under the first. */
   idle?: string;
-  /** Text colour. */
+  /**
+   * Text colour.
+   * @default theme
+   */
   color?: string;
-  /** CSS font size, e.g. '20px'. */
+  /**
+   * CSS font size, e.g. '20px'.
+   * @default adaptive
+   */
   fontSize?: string;
-  /** CSS font weight, e.g. '600'. */
+  /**
+   * CSS font weight, e.g. '600'.
+   * @default '600'
+   */
   fontWeight?: string;
-  /** CSS font family. */
+  /**
+   * CSS font family.
+   * @default theme
+   */
   fontFamily?: string;
 }
 
@@ -45,7 +63,10 @@ export interface PieSeriesOptions {
   /** Where the first slice starts, in degrees clockwise from 12 o'clock
    * (default 0). */
   startAngle?: number;
-  /** Hovered-value label displayed inside the hollow centre. */
+  /**
+   * Hovered-value label displayed inside the hollow centre.
+   * @default enabled
+   */
   centerLabel?: PieCenterLabelOptions;
   /** The whole the slices are shares of, when more than the points drawn
    * add up to (values left off the chart): the slices fill their share of

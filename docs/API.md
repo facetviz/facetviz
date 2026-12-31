@@ -52,7 +52,7 @@ const card = new FacetCard("#revenue", {
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `value` | `number \| string` | required | Primary measure. |
+| `value` | `number \| string` | –        | Primary measure. |
 | `title` | `string \| { text, subtitle? }` | – | Card heading and optional supporting line. |
 | `format` | `string` | – | FacetViz number format for the primary measure. |
 | `valueFormatter` | `(context) => string` | – | Custom primary-value formatter. |
@@ -214,8 +214,8 @@ this supports multi-series and combo cells without a callback.
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `rows` | `Row[]` | required | Objects rendered as table rows. |
-| `columns` | `FacetTableColumnDefinition<Row>[]` | required | Leaf columns or recursively nested column groups. |
+| `rows` | `Row[]` | **required** | Objects rendered as table rows. |
+| `columns` | `FacetTableColumnDefinition<Row>[]` | **required** | Leaf columns or recursively nested column groups. |
 | `caption` | `string` | – | Native table caption. |
 | `className` | `string` | – | Additional class on the generated table. |
 | `layout` | `FacetTableLayoutOptions` | – | Structure, density, wrapping, frozen rows/columns, and CSS table layout. |
@@ -619,7 +619,7 @@ drawn filled in `currentColor` (JSON-safe):
 
 | Field | Type | Default | Description |
 |---|---|---|---|
-| `paths` | `{ asc: string[]; desc: string[]; none: string[] }` | — | SVG path data per state; `none` is an unsorted column. |
+| `paths` | `{ asc: string[]; desc: string[]; none: string[] }` | **required** | SVG path data per state; `none` is an unsorted column. |
 | `viewBox` | `string` | `"0 0 14 14"` | Coordinate system of the paths. |
 | `size` | `number` | `16` | Rendered width and height in pixels. |
 | `unsortedOpacity` | `number` | `0.5` | Opacity of an unsorted column's icon. |
@@ -741,7 +741,7 @@ see the [changelog](../CHANGELOG.md).
 | `type`                      | [`ChartType`](#chart-types)        | `'line'`         | Default series type when a series omits its own `type`.                                                           |
 | `width`                     | `number`                           | container width  | Chart width in px. Falls back to the container's width, then `640`.                                               |
 | `height`                    | `number`                           | `400`            | Chart height in px.                                                                                               |
-| `backgroundColor`           | `string`                           | `'#fff'`         | Plot background fill.                                                                                             |
+| `backgroundColor`           | `string`                           | theme background | Plot background fill.                                                                                             |
 | `spacing`                   | `[number, number, number, number]` | `[16,16,16,16]`  | Outer padding `[top, right, bottom, left]`.                                                                       |
 | `plotPadding`               | `number \| [number, number, number, number]` | `6` / `8`   | Space between the plot and the chart's edge (inside `spacing`) on sides with no visible axis: 6 px above and below, 8 at the sides. `0` lets columns and areas stand on the bottom edge, e.g. level with text beside them in a card. |
 | `inverted`                  | `boolean`                          | `false`          | Swap axes: Cartesian categories become vertical; in general polar charts x becomes radial and y becomes circular. |
@@ -793,10 +793,10 @@ Applies to both `xAxis` and `yAxis`. A **category axis** is used when
 | `tickCount`              | `number`                                        | `4`          | Approximate number of ticks (linear and log axes).                                                                                                         |
 | `alignTicks`             | `boolean`                                       | `false`      | On a second value axis with its own range: its ticks fall on the first axis's grid lines (as many) and its zero is level with the first's. Ignored with `min`/`max` set or `sync`. |
 | `labels`                 | [`AxisLabelOptions`](#axis-labels)              | enabled      | Tick label config.                                                                                                                                 |
-| `gridLineWidth`          | `number`                                        | `1`          | Major grid line thickness (value axis). `0` hides major grid lines.                                                                                |
+| `gridLineWidth`          | `number`                                        | `1` on a value axis; none on a category axis | Major grid line thickness (value axis). `0` hides major grid lines.                                                                                |
 | `gridLinePlacement` | `'on' \| 'between'` | `'on'` | On a category axis: grid lines through each category, or between neighbouring categories (none before the first). |
-| `zeroLine` | `boolean \| { color, width, dashStyle }` | — | A dotted line across the plot at zero when a continuous axis's range runs through it; drawn in every panel of small multiples. |
-| `minorTicks` | `boolean` | — | Short tick marks at the minor intervals (with `minorTickInterval`; `minorGridLineWidth: 0` keeps the ticks without the minor grid lines). |
+| `zeroLine` | `boolean \| { color, width, dashStyle }` | – | A dotted line across the plot at zero when a continuous axis's range runs through it; drawn in every panel of small multiples. |
+| `minorTicks` | `boolean` | – | Short tick marks at the minor intervals (with `minorTickInterval`; `minorGridLineWidth: 0` keeps the ticks without the minor grid lines). |
 | `tickLength` | `number` | `5` | Tick marks' length in px (outside, at most 8, leaving the labels clear; inside, up to 20). |
 | `tickColor` | `string` | axis line's | Tick marks' color. |
 | `tickPosition` | `'outside' \| 'inside'` | `'outside'` | Tick marks outside the plot or into it from the axis line. |
@@ -808,7 +808,7 @@ Applies to both `xAxis` and `yAxis`. A **category axis** is used when
 | `minorGridLineColor`     | `string`                                        | major colour | Minor grid line colour.                                                                                                                            |
 | `minorGridLineDashStyle` | `string`                                        | `'2 2'`      | Minor-grid SVG dash array.                                                                                                                         |
 | `lineColor`              | `string`                                        | `'#ccd6eb'`  | Axis line colour.                                                                                                                                  |
-| `lineWidth`              | `number`                                        | `1`          | Axis line thickness. `0` hides the axis line.                                                                                                      |
+| `lineWidth`              | `number`                                        | `1`; `0` on a y axis | Axis line thickness. `0` hides the axis line.                                                                                                      |
 | `plotLines`              | [`PlotLineOptions[]`](#plotlineoptions)         | –            | Reference lines at fixed values.                                                                                                                   |
 | `plotBands`              | [`PlotBandOptions[]`](#plotbandoptions)         | –            | Shaded value bands.                                                                                                                                |
 | `reversed`               | `boolean`                                       | `false`      | Reverse the axis direction.                                                                                                                        |
@@ -927,8 +927,8 @@ One object per series in the `series` array.
 | `borderRadius`   | `number`                                                   | `0`           | Corner radius (px) for a column/bar's outer end, flush at the baseline — see [Rounded bar corners](#chart-types). On a pie, donut, radial bar, sunburst or polar column (rose), every slice's, ring's or wedge's corners (a wedge's centre point stays sharp), shrunk to fit thin pieces.|
 | `borderRadiusEnds` | `'end' \| 'both'` | `'end'` | Which corners `borderRadius` rounds: the outer end, or both ends (all four corners). |
 | `opacity`        | `number`                                                   | `1`           | Opacity (0–1). Line-family series: the whole series — line, markers and data labels. Column/bar series: the bars' fill only; data labels stay fully opaque. |
-| `startAngle`     | `number`                                                   | `-90`         | Radial-bar arc start in degrees; `-90` is 12 o'clock.                                                                                                                                                                                           |
-| `endAngle`       | `number`                                                   | `180`         | Radial-bar arc end in degrees. Use `90` with the default start for a half circle.                                                                                                                                                               |
+| `startAngle`     | `number`                                                   | `-90` (radial bars), `180` (gauges) | Radial-bar arc start in degrees; `-90` is 12 o'clock.                                                                                                                                                                                           |
+| `endAngle`       | `number`                                                   | `180` (radial bars), `360` (gauges) | Radial-bar arc end in degrees. Use `90` with the default start for a half circle.                                                                                                                                                               |
 | `xAxis`          | `0 \| 1`                                                  | `0`           | Bound x-axis. `1` uses the secondary x-axis, drawn at the top with its own categories/domain.                                                                                                                                                   |
 | `yAxis`          | `0 \| 1`                                                  | `0`           | Bound y-axis. `1` = secondary axis, drawn on the right with its own scale — pass `yAxis` (top-level) as a 2-element array to configure it. Works with a plain categorical x-axis or a [nested one](#nested-hierarchical-x-axis).                |
 | `lineWidth`      | `number`                                                  | `2`           | Stroke width (line/area/range).                                                                                                                                                                                                                 |
@@ -945,7 +945,7 @@ One object per series in the `series` array.
 | `lowColor`       | [see below](#dumbbell-options)                            | series colour | Dumbbell low-end marker colour.                                                                                                                                                                                                                 |
 | `highColor`      | [see below](#dumbbell-options)                            | series colour | Dumbbell high-end marker colour (also the legend swatch).                                                                                                                                                                                       |
 | `connectorColor` | [see below](#dumbbell-options)                            | `'#b0b0b0'`   | Dumbbell connector line colour.                                                                                                                                                                                                                 |
-| `connectorWidth` | [see below](#dumbbell-options)                            | `3`           | Dumbbell connector thickness.                                                                                                                                                                                                                   |
+| `connectorWidth` | [see below](#dumbbell-options)                            | `7`           | Dumbbell connector thickness.                                                                                                                                                                                                                   |
 
 Any extra keys you add to a series or point are preserved and surfaced back in
 tooltips and event payloads.
@@ -1046,7 +1046,7 @@ default tooltip. Style them via `SeriesOptions.outlierMarker` (`radius`,
 | `lowColor`       | `string` | series colour | Low-end marker colour.                           |
 | `highColor`      | `string` | series colour | High-end marker colour (also the legend swatch). |
 | `connectorColor` | `string` | `'#b0b0b0'`   | Connector line colour.                           |
-| `connectorWidth` | `number` | `3`           | Connector line thickness.                        |
+| `connectorWidth` | `number` | `7`           | Connector line thickness.                        |
 
 All four can also be set on an individual **point** to override that series'
 (or `plotOptions.dumbbell`'s) value for just that one connector — see
@@ -1085,8 +1085,8 @@ arranged left-to-right by default and top-to-bottom with
 | ----------------- | --------------------------------------------- | ------------------- | -------------------------------------------------------------------- |
 | `min`             | `number`                                      | `0`                 | Lower end of every dial in the series.                               |
 | `max`             | `number`                                      | `100`               | Upper end of every dial in the series.                               |
-| `minLabel`        | `string`                                      | `0`                 | Lower end of every dial in the series.                               |
-| `maxLabel`        | `string`                                      | `100`               | Upper end of every dial in the series.                               |
+| `minLabel`        | `string`                                      | the `min` value     | Lower end of every dial in the series.                               |
+| `maxLabel`        | `string`                                      | the `max` value     | Upper end of every dial in the series.                               |
 | `color`           | `string`                                      | series palette      | Value-band colour. A point-level `color` overrides it for that dial. |
 | `trackColor`      | `string`                                      | theme grid colour   | Background-track colour.                                             |
 | `trackOpacity`    | `number`                                      | `0.15`              | Background-track opacity.                                            |
@@ -1098,13 +1098,13 @@ arranged left-to-right by default and top-to-bottom with
 | `showMinMax`      | `boolean`                                     | `true`              | Show the minimum and maximum labels at the band ends.                |
 | `showMinLabel`    | `boolean`                                     | `true`              | Show the minimum label. `showMinMax: false` overrides this option.   |
 | `showMaxLabel`    | `boolean`                                     | `true`              | Show the maximum label. `showMinMax: false` overrides this option.   |
-| `centerFormatter` | `(value: number) => string`                   | `String(value)`     | Formats each dial's centre value: the real value, not clamped to `min`–`max`; one past either end is marked ▲ / ▼ (the band and needle stop at the end). |
+| `centerFormatter` | `(value: number) => string`                   | the value as it is  | Formats each dial's centre value: the real value, not clamped to `min`–`max`; one past either end is marked ▲ / ▼ (the band and needle stop at the end). |
 | `centerFontSize`  | `string`                                      | adaptive, 10–22 px  | CSS centre-value font size, e.g. `'20px'`. Scales with chart size.   |
 | `namePosition`    | `'top' \| 'center' \| 'bottom'`             | `'center'`          | Positions the point or series name within each dial. With `top` or `bottom`, the value moves to the dial centre. |
 | `bands`           | `{ from, to, color, opacity? }[]`             | –                   | Coloured zones over the track (e.g. red / amber / green). Opacity defaults to 1, or 0.35 under a value band. |
 | `needle`          | `boolean \| { color?, width?, length?, opacity? }` | –                   | A pointer from the centre to the value; the value moves under its hub. `length` is a fraction of the radius. |
 | `valueOpacity`    | `number`                                      | `1`                 | The value band's opacity (0–1). `trackOpacity` sets the track's, a band's `opacity` a zone's, a marker's `opacity` its line and label. |
-| `valueBand`       | `boolean`                                     | `true` (`false` with a needle) | Draw the coloured band from the minimum to the value.      |
+| `valueBand`       | `boolean`                                     | `true`; `false` with a needle  | Draw the coloured band from the minimum to the value.      |
 
 #### GaugeMarkerOptions
 
@@ -1156,7 +1156,7 @@ series: [{
 | Key         | Type                                                             | Default                                          | Description          |
 | ----------- | ---------------------------------------------------------------- | ------------------------------------------------ | -------------------- |
 | `enabled`   | `boolean`                                                        | `false` (line/area), `true` (scatter, arearange) | Show markers.        |
-| `radius`    | `number`                                                         | `4`                                              | Marker radius.       |
+| `radius`    | `number`                                                         | `4` (line/area), `5` (scatter)                   | Marker radius.       |
 | `symbol`    | `'circle' \| 'square' \| 'diamond' \| 'triangle' \| 'rectangle'` | `'circle'`                                       | Marker shape.        |
 | `fillColor` | `string`                                                         | series colour                                    | Marker fill.         |
 | `lineColor` | `string`                                                         | `'#fff'`                                         | Marker border.       |
@@ -1503,8 +1503,8 @@ bottom row; the bottom axis's title is drawn once under the panes.
 | `gap`     | `number`  | `0` / `16` | Gap in px between panes (`16` with `table: false`).                                |
 | `table`   | `boolean` | `true`    | `false` repeats both axes in every pane (room for them is left between panes).      |
 | `sharedX` | `boolean` | `true`    | `false`: each pane its own numeric x range.                                         |
-| `columnOrder` | `string[]` | — | The column panels' values in this order (others after, as found). By default panels go in the order their values are first met in the points. |
-| `rowOrder` | `string[]` | — | The row panels' values in order, as `columnOrder`. |
+| `columnOrder` | `string[]` | – | The column panels' values in this order (others after, as found). By default panels go in the order their values are first met in the points. |
+| `rowOrder` | `string[]` | – | The row panels' values in order, as `columnOrder`. |
 | `sharedY` | `boolean` | `true`    | `false` is `yAxis.range.mode: 'independent'`: each pane row its own value range (each pane, with `table: false`). |
 
 ```ts
@@ -1936,6 +1936,8 @@ raw array for boxplots.
 | `scatter` / `jitter`            | Point clouds (jitter adds horizontal spread).                                                  |
 | `boxplot`                       | Five-number distribution; dual-colour, horizontal & groupable.                                 |
 | `dumbbell`                      | Two connected points per category; horizontal & groupable.                                     |
+| `lollipop`                      | A thin stem from zero with a marker on top: a lighter column.                                  |
+| `slope`                         | One line per series between a few categories, for before/after comparisons.                    |
 | `columnrange`                   | Rounded-capsule range bar (vertical; horizontal via `chart.inverted`); groupable.              |
 | `tick`                          | Column-width line at each value; groupable, not zero-anchored (reads like a dot plot).          |
 | `butterfly`                     | Two series mirrored back-to-back around a central axis.                                        |
@@ -1953,11 +1955,14 @@ raw array for boxplots.
 | `radar`                         | Line/area over categories on a polar grid; multiple series overlaid.                           |
 | `sunburst`                      | Multi-level radial hierarchy from `{ id, parent, name, value }`.                               |
 | `treemap`                       | Nested rectangles sized by value from `{ id, parent, name, value }` (squarified layout).       |
+| `decomp`                        | A total split into its parts, level by level.                                                  |
+| `map`                           | Areas filled by their data, and dots by longitude and latitude.                                |
 | `sankey`                        | Weighted flows from `{ from, to, weight }` links.                                              |
 | `calendar`                      | Day-grid heatmap from `{ date, value }`.                                                       |
 | `gantt`                         | Duration bar per row from `{ name, start, end }` (ms timestamps).                              |
 | `marimekko`                     | Variable-width 100% stacked columns (width = category total).                                  |
 | `errorbar`                      | Low/high whiskers per category, usually overlaid on column/line. Over columns, each stands on its own column: they pair up in order when there are as many of each, else it is the column series before it.                               |
+| `sparkline`                     | A tiny trend line without axes, for a table cell or card.                                      |
 
 **Data fields for the new types** — set on each point: heatmap `{ x, y, value }`;
 candlestick `{ x, open, high, low, close }`; bullet `{ name, y, target, ranges }`;

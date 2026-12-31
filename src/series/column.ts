@@ -33,6 +33,7 @@ export interface ColumnOptions {
    * category rather than sitting next to them. Combine with `columnWidth`
    * (or `size`) on each series so narrower bars stay visible in front of
    * wider ones; later series in `chart.series` paint on top.
+   * @default true
    */
   grouping?: boolean;
   /**
@@ -47,6 +48,7 @@ export interface ColumnOptions {
    * Which corners `borderRadius` rounds: `'end'` (default) the two at the
    * bar's outer end, `'both'` all four, so both ends are rounded (a pill
    * once the radius reaches half the bar's width).
+   * @default 'end'
    */
   borderRadiusEnds?: "end" | "both";
   /**

@@ -19,7 +19,10 @@ export interface ScatterPointOptions {
 
 /** Scatter/jitter's series-level fields. */
 export interface ScatterSeriesOptions {
-  /** Horizontal spread (in category band widths) for `jitter` charts. */
+  /**
+   * Horizontal spread (in category band widths) for `jitter` charts.
+   * @default 0.5
+   */
   jitter?: number;
   radius?: number;
 }

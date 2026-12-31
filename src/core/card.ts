@@ -201,9 +201,15 @@ export interface FacetCardOptions {
   summary?: CardSummaryOptions | false;
   /** Any FacetViz chart. Card-friendly chrome defaults are applied underneath it. */
   chart?: ChartOptions | false;
-  /** Place the chart below or beside the metric content. Default `vertical`. */
+  /**
+   * Place the chart below or beside the metric content. Default `vertical`.
+   * @default "vertical"
+   */
   layout?: "vertical" | "horizontal";
-  /** Default embedded-chart height when `chart.chart.height` is not supplied. */
+  /**
+   * Default embedded-chart height when `chart.chart.height` is not supplied.
+   * @default `76` / `120`
+   */
   chartHeight?: number;
   footer?: string;
   /** Lay the card out freely: rows of text, values, changes, charts, bars,
@@ -217,8 +223,10 @@ export interface FacetCardOptions {
   /** A colored bar along one side of the card. */
   accent?: CardAccentOptions | false;
   className?: string;
+  /** @default "light" */
   theme?: ThemeInput;
   style?: CardStyleOptions;
+  /** @default enabled */
   accessibility?: CardAccessibilityOptions;
   /** Month names, number separators and built-in words: a language tag (`'de-DE'`) or each on its own. Its charts take it too. */
   locale?: LocaleInput;

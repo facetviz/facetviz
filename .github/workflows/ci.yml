@@ -26,6 +26,8 @@ jobs:
       - run: npm test
       # Fails when an exported type changes without its report.
       - run: npm run test:api
+      # Fails when the docs' chart types or defaults differ from the source.
+      - run: npm run test:docs
 
   bundle-size:
     runs-on: ubuntu-latest

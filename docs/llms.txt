@@ -117,7 +117,7 @@ interface FacetTableOptions<Row extends object> {
   caption?: string;
   className?: string;
   layout?: FacetTableLayoutOptions;
-  emptyText?: string;                       // default 'No data'
+  emptyText?: string;                       // default "No data"
   appearance?: FacetTableAppearanceOptions;
   style?: FacetTableStyleOptions<Row>;
   pagination?: boolean | FacetTablePaginationOptions; // default false
@@ -134,7 +134,7 @@ interface FacetTableColumn<Row extends object> {
   width?: number|string;                    // number means pixels
   horizontalAlign?: 'left'|'center'|'right';
   align?: 'left'|'center'|'right';          // compatibility alias
-  verticalAlign?: 'top'|'middle'|'bottom';  // default middle
+  verticalAlign?: 'top'|'middle'|'bottom';  // default 'middle'
   role?: 'dimension'|'value';               // inferred when omitted
   style?: Record<string,string|number> |
           ((value, row: Row, rowIndex: number) => Record<string,string|number>);
@@ -160,9 +160,9 @@ type FacetTableColumnDefinition<Row extends object> =
 interface FacetTableColumnGroup<Row extends object> {
   header: string;
   columns: FacetTableColumnDefinition<Row>[]; // leaf columns or nested groups
-  horizontalAlign?: 'left'|'center'|'right'; // default center
+  horizontalAlign?: 'left'|'center'|'right'; // default 'center'
   align?: 'left'|'center'|'right';           // compatibility alias
-  verticalAlign?: 'top'|'middle'|'bottom';   // default middle
+  verticalAlign?: 'top'|'middle'|'bottom';   // default 'middle'
   headerStyle?: Record<string,string|number>;
 }
 
@@ -201,10 +201,10 @@ interface PivotMeasure<Row extends object> {
 }
 
 interface FacetTableCellChartOptions<Row extends object> {
-  type?: ChartType;                         // default sparkline
-  height?: number;                          // default 44px
-  minWidth?: number;                        // default 120px
-  scale?: 'independent'|'shared';           // default independent
+  type?: ChartType;                         // default 'sparkline'
+  height?: number;                          // default 44
+  minWidth?: number;                        // default 120
+  scale?: 'independent'|'shared';           // default 'independent'
   options?: Omit<ChartOptions,'series'>;
   series?: 'value' | ((value, row: Row, rowIndex: number) => SeriesOptions[]);
 }
@@ -648,12 +648,48 @@ when the user needs a simple part-to-whole view.
 Supported `ChartType` values (exact spelling):
 
 ```txt
-line, spline, step, area, areaspline, arearange, areasplinerange,
-column, bar, columnrange, waterfall, histogram, bullet, lollipop,
-scatter, jitter, bubble, boxplot, dumbbell, slope, candlestick, errorbar,
-pie, donut, radialbar, gauge, radar, funnel, sunburst,
-heatmap, calendar, timeline, gantt, treegraph, sankey,
-butterfly, marimekko, sparkline
+bar              horizontal bars
+column           vertical bars
+arearange        filled band between a low and high value
+areasplinerange  smoothed range band
+line
+spline           smoothed line
+step             step line
+area
+areaspline
+pie
+donut            pie with an inner radius
+scatter
+jitter           scatter with categorical x + random spread
+boxplot
+dumbbell         two connected points per category (low → high)
+lollipop         zero-anchored stem + marker per category, a lighter column
+slope            one line per series across x-categories (before/after comparison)
+butterfly        two series mirrored back-to-back around a central axis
+columnrange      rounded-capsule range bar (vertical; horizontal when inverted)
+radialbar        bars drawn around a polar centre
+heatmap          coloured grid of category × category cells
+bullet           measure bar with qualitative bands and a target marker
+candlestick      OHLC financial candles
+gauge            radial dial for one or more values
+waterfall        running cumulative increases / decreases
+histogram        binned distribution of raw values
+timeline         events placed along a line
+funnel           narrowing stacked stages
+treegraph        hierarchical node-link tree
+bubble           scatter with a third value (z) driving marker size
+radar            line/area over categories arranged around a polar centre
+sunburst         multi-level radial hierarchy
+treemap          hierarchy as nested rectangles sized by value
+map              areas filled by their data, and dots by longitude and latitude
+decomp           a total split into its parts, level by level
+sankey           weighted flows between nodes
+calendar         day-grid heatmap by date
+gantt            duration bars per row
+marimekko        variable-width 100% stacked columns
+errorbar         low/high whiskers, usually overlaid
+tick             column-width line at each value, not zero-anchored -- a dot plot
+sparkline        tiny axis-less trend line, one per table cell/row
 ```
 
 `radar`, `butterfly`, `marimekko`, and `sparkline` depend on chart-level layout

@@ -84,6 +84,12 @@ The old names work until 1.0. Each one still in use warns once on the console.
   the library's own words, such as "Reset zoom", "Back" and "Rows per page",
   screen reader text included. Without it, everything reads as before.
 
+- **Docs that match the source** (#19). `docs/llms.txt` lists every chart type
+  (`treemap`, `map`, `decomp` and `tick` were missing), and the defaults in
+  the API reference come from the source, where editors show them too. Among
+  those that were wrong: a dumbbell's connector is 7px wide, not 3, and a y
+  axis has no line unless you give it a width.
+
 ## 0.3.0 — 2027-01-01
 
 ### Behaviour
