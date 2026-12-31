@@ -635,7 +635,7 @@ Use this decision order:
 | Stages narrowing | `funnel` | Ordered conversion stages | Non-sequential categories |
 | Hierarchical structure | `treegraph` | Parent-child topology matters | Part-to-whole area matters |
 | Hierarchical proportions | `sunburst` | Nested share and hierarchy matter | Precise cross-branch comparison |
-| Weighted flows | `sankey` | Acyclic source→target flow | Cyclic graphs |
+| Weighted flows | `sankey` | Acyclic source→target flow | Cyclic graphs (links that close a loop are left out) |
 | Multivariate radial profile | `radar` | Few series and 3–8 comparable metrics | Different units/scales |
 | Back-to-back comparison | `butterfly` | Two populations share categories | More than two main series |
 | Tiny inline trend | `sparkline` | Table/card context already labels it | Standalone analytical chart |
@@ -959,7 +959,7 @@ data: [{ name: 'Design', start: Date.UTC(2026,0,1), end: Date.UTC(2026,0,12) }]
 data: [{ id: 'root', name: 'Company' },
        { id: 'sales', parent: 'root', name: 'Sales', value: 30 }]
 
-// sankey: positive weights and an acyclic graph are required
+// sankey: positive weights; links that close a loop are left out, with a warning
 data: [{ from: 'Visit', to: 'Trial', weight: 240 },
        { from: 'Trial', to: 'Paid', weight: 80 }]
 ```

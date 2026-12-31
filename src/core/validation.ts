@@ -807,7 +807,7 @@ function validateSankey(data: unknown[], base: string, add: AddIssue): void {
     return false;
   };
   if ([...graph.keys()].some(cyclic))
-    add("sankey.cycle", "error", `${base}.data`, "Sankey links must form an acyclic graph.");
+    add("sankey.cycle", "warning", `${base}.data`, "Sankey links that close a loop are left out.");
 }
 
 function validateHierarchy(data: unknown[], base: string, add: AddIssue): void {
