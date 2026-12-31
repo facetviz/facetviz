@@ -1009,7 +1009,7 @@ export interface TrellisOptions {
 }
 
 export interface AnnotationOptions {
-  /** X-axis value. Omit to anchor the annotation to the plot centre. */
+  /** X-axis value (the category, also on a horizontal chart). Omit to anchor the annotation to the plot centre. */
   x?: number | string;
   /** Y-axis value. Omit to anchor the annotation to the plot centre. */
   y?: number;

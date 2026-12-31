@@ -9,7 +9,7 @@
  * (default) beyond the bar's moving end, `inside`, `center` or `base`.
  */
 
-import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
+import { BaseSeries, SeriesCapabilities, SeriesRenderContext, orient } from './base.js';
 import { CategoryScale } from '../core/scale.js';
 import { drawDataLabel, labelString, pointLabelOptions, type LabelEnds, type LabelPlacement } from './data-label.js';
 import type { LabelContext } from '../core/options.js';
@@ -69,19 +69,20 @@ export class WaterfallSeries extends BaseSeries {
   }
 
   override render(ctx: SeriesRenderContext): void {
-    const { renderer, yScale } = ctx;
-    const catScale = ctx.xScale as CategoryScale;
+    const { renderer, inverted } = ctx;
+    const { catScale: cats, valScale, at, box } = orient(ctx);
+    const catScale = cats as CategoryScale;
     const g = renderer.group({ class: `facet-series facet-waterfall ${this.name}` }, renderer.root);
     const band = catScale.bandwidth();
     const barW = band * 0.6;
-    const zeroY = yScale.scale(0);
     // Each bar's own label settings (`pointOf`, `first` / `last`), over the
     // series'; the ends are the first and last bars, totals too.
     const ends: LabelEnds = { first: this.points[0]?.index ?? -1, last: this.points[this.points.length - 1]?.index ?? -1 };
 
     let cum = 0;
-    let prevEndX: number | null = null;
-    let prevY = zeroY;
+    // Where the previous bar ends, along the categories and the values.
+    let prevCat: number | null = null;
+    let prevVal = valScale.scale(0);
 
     const colors = this.colors;
     for (const p of this.points) {
@@ -94,25 +95,26 @@ export class WaterfallSeries extends BaseSeries {
       // By its place, not its name: a step may be named like the total.
       const cx = catScale.scaleIndex(p.index);
       const x0 = cx - barW / 2;
-      const yTop = yScale.scale(Math.max(from, to));
-      const yBot = yScale.scale(Math.min(from, to));
+      const vHigh = valScale.scale(Math.max(from, to));
+      const vLow = valScale.scale(Math.min(from, to));
       const color = p.color ?? (isSum ? colors.sum : to >= from ? colors.up : colors.down);
 
       // Connector from the previous bar's end level.
-      if (prevEndX !== null) {
-        renderer.create('line', { x1: prevEndX, y1: prevY, x2: x0, y2: prevY, stroke: '#b0b0b0', 'stroke-width': 1, 'stroke-dasharray': '2 2' }, g);
+      if (prevCat !== null) {
+        const a = at(prevCat, prevVal), b = at(x0, prevVal);
+        renderer.create('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#b0b0b0', 'stroke-width': 1, 'stroke-dasharray': '2 2' }, g);
       }
 
       // A hidden step, or one with no value: the connector goes on through
       // its empty slot.
       if (p.options.hidden || (!isSum && p.y == null)) {
-        prevEndX = x0 + barW;
-        prevY = yScale.scale(to);
+        prevCat = x0 + barW;
+        prevVal = valScale.scale(to);
         continue;
       }
 
       const el = renderer.create('rect', {
-        x: x0, y: yTop, width: barW, height: Math.max(1, yBot - yTop),
+        ...box(x0, barW, vHigh, vLow, 1),
         fill: color, class: 'facet-point',
       }, g);
       ctx.registerHover(el, p);
@@ -133,15 +135,25 @@ export class WaterfallSeries extends BaseSeries {
         const d = dl.distance ?? 0;
         const pos = dl.position ?? 'outside';
         let place: LabelPlacement;
-        if (pos === 'center') place = { x: cx, y: (yTop + yBot) / 2, anchor: 'middle', verticalAlign: 'middle' };
-        else if (pos === 'inside') place = down ? { x: cx, y: yBot - 5 - d, anchor: 'middle' } : { x: cx, y: yTop + 12 + d, anchor: 'middle', side: 'down' };
-        else if (pos === 'base') place = down ? { x: cx, y: yTop + 12 + d, anchor: 'middle', side: 'down' } : { x: cx, y: yBot - 5 - d, anchor: 'middle' };
-        else place = down ? { x: cx, y: yBot + 4 + d, anchor: 'middle', verticalAlign: 'hanging' } : { x: cx, y: yTop - 4 - d, anchor: 'middle' };
+        if (inverted) {
+          // Along the bar: past its moving end, or inside either end.
+          const [end, start] = down ? [vLow, vHigh] : [vHigh, vLow];
+          const out = (down ? -1 : 1) * (valScale.scale(1) < valScale.scale(0) ? -1 : 1);
+          const beside = (x: number, way: number): LabelPlacement =>
+            ({ x: x + way * (4 + d), y: cx, anchor: way > 0 ? 'start' : 'end', verticalAlign: 'middle' });
+          place = pos === 'center' ? { x: (vHigh + vLow) / 2, y: cx, anchor: 'middle', verticalAlign: 'middle' }
+            : pos === 'inside' ? beside(end, -out)
+            : pos === 'base' ? beside(start, out)
+            : beside(end, out);
+        } else if (pos === 'center') place = { x: cx, y: (vHigh + vLow) / 2, anchor: 'middle', verticalAlign: 'middle' };
+        else if (pos === 'inside') place = down ? { x: cx, y: vLow - 5 - d, anchor: 'middle' } : { x: cx, y: vHigh + 12 + d, anchor: 'middle', side: 'down' };
+        else if (pos === 'base') place = down ? { x: cx, y: vHigh + 12 + d, anchor: 'middle', side: 'down' } : { x: cx, y: vLow - 5 - d, anchor: 'middle' };
+        else place = down ? { x: cx, y: vLow + 4 + d, anchor: 'middle', verticalAlign: 'hanging' } : { x: cx, y: vHigh - 4 - d, anchor: 'middle' };
         drawDataLabel(renderer, g, text, place, dl, labelCtx);
       }
 
-      prevEndX = x0 + barW;
-      prevY = yScale.scale(to);
+      prevCat = x0 + barW;
+      prevVal = valScale.scale(to);
     }
   }
 }

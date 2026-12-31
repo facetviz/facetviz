@@ -25,6 +25,12 @@ Pin `~0.2.0` to take only patches.
 
 ### Fixed
 
+- **Horizontal charts (`chart.inverted`) of six types were wrong** (#5): a
+  waterfall threw, and candlestick, histogram, bubble, range and slope charts
+  drew at the wrong places. All draw lying down now.
+- **Annotations on a horizontal chart missed their bar** (#5). `x` is the
+  category and `y` the value there too, and `yAxis: 1` reads on the second
+  value axis. If you swapped `x` and `y` to get round this, swap them back.
 - **A radar chart's series were drawn far outside the chart** when their
   values were above 1. The outer ring is now the largest value.
 - **A butterfly chart's side names were drawn over its tick labels.** They

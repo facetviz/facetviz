@@ -4,7 +4,7 @@
  * proportional to value. Semi-transparent fills so overlaps stay readable.
  */
 
-import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
+import { BaseSeries, SeriesCapabilities, SeriesRenderContext, orient } from './base.js';
 import { alpha } from '../core/colors.js';
 import { drawMarker } from './marker.js';
 import { drawPointLabels } from './data-label.js';
@@ -26,7 +26,8 @@ export class BubbleSeries extends BaseSeries {
   }
 
   override render(ctx: SeriesRenderContext): void {
-    const { renderer, xScale, yScale } = ctx;
+    const { renderer } = ctx;
+    const { catScale, valScale, at } = orient(ctx);
     const g = renderer.group({ class: `facet-series facet-bubble ${this.name}` }, renderer.root);
 
     const zs = this.points.map((p) => (p.options.z as number) ?? 1);
@@ -42,8 +43,7 @@ export class BubbleSeries extends BaseSeries {
     const marker = this.options.marker ?? {};
     for (const p of this.points) {
       if (p.y === undefined) continue;
-      const x = xScale.scale(p.x);
-      const y = yScale.scale(p.y);
+      const { x, y } = at(catScale.scale(p.x), valScale.scale(p.y));
       const base = p.color ?? this.color;
       const radius = radiusFor((p.options.z as number) ?? 1);
       const el = marker.enabled === false
@@ -59,6 +59,7 @@ export class BubbleSeries extends BaseSeries {
             strokeWidth: marker.lineWidth ?? 1,
             width: marker.width,
             height: marker.height,
+            vertical: ctx.inverted,
           });
       ctx.registerHover(el, p);
       el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
