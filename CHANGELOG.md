@@ -50,6 +50,8 @@ Pin `~0.2.0` to take only patches.
   rounds to zero has no sign.
 - **A side axis's title touched its tick labels on a small chart.** The gap
   between them still shrinks with the chart, but no further than 6px.
+- **Stacked columns on two y axes covered each other** (#10). Each axis's
+  stack has its own place in the category, side by side.
 - **Date-only strings showed the day before, west of UTC** (#7):
   `formatDate('2024-01-01', '%Y-%m-%d')` gave `2023-12-31` in New York, and a
   calendar chart put the day in the wrong cell. A string with no time now keeps

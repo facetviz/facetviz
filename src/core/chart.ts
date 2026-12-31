@@ -5498,7 +5498,8 @@ export class FacetViz {
         continue;
       }
       const key = s.options.stacking
-        ? `stack:${s.options.stack ?? "default"}`
+        ? // As computeStacks() groups them: each y axis has its own stacks.
+          `stack:${s.options.yAxis ?? 0}:${s.options.stack ?? "default"}`
         : `series:${s.index}`;
       let ci = columnKeys.indexOf(key);
       if (ci === -1) {
