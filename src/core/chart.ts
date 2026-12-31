@@ -44,13 +44,14 @@ import {
 import { EventEmitter } from "./events.js";
 import { LinearScale, LogScale, SymLogScale, CategoryScale, Scale, intervalTicks } from "./scale.js";
 import { LAYOUT, FONTS } from "./defaults.js";
-import { applyUpdate, merge, extent, niceDateTicks, niceTicks, formatDate, formatString, decimateLine, sanitizeStyle, seededRandom, minOf, maxOf } from "./utils.js";
+import { applyUpdate, merge, extent, niceDateTicks, niceTicks, formatDate, formatString, formatValue, decimateLine, sanitizeStyle, seededRandom, minOf, maxOf } from "./utils.js";
 import {
   axisAt,
   firstAxis,
   resolveCategories,
   resolveChartOptions,
 } from "./chart-options.js";
+import { localNumber, withLocale, word } from "./locale.js";
 import { currentNames } from "./option-names.js";
 import { downloadBlob, rasterizePNG, serializeSVG } from "./chart-export.js";
 import { computeStacks } from "./stacking.js";
@@ -592,6 +593,10 @@ export class FacetViz {
 
   render(): void {
     if (this.destroyed) return;
+    withLocale(this.options.locale, () => this.draw());
+  }
+
+  private draw(): void {
     this.naturalDelta = undefined;
     this.resizeBands = [];
     const restoreResponsive = this.applyResponsiveOverrides();
@@ -653,7 +658,7 @@ export class FacetViz {
         borderColor: this.theme.tooltip.borderColor,
         color: this.theme.tooltip.color,
         ...this.options.tooltip,
-      });
+      }, () => this.options.locale);
     }
 
     const spacing = this.resolveSpacing();
@@ -876,11 +881,11 @@ export class FacetViz {
     const label =
       this.options.accessibility?.description ??
       this.options.title?.text ??
-      `${this.options.chart?.type ?? "chart"} chart with ${this.series.length} series`;
+      word("chartDescription", { type: this.options.chart?.type ?? word("chart"), count: this.series.length });
     // `figure` keeps data-mark descendants exposed. `img` would make the SVG
     // an opaque accessibility node and hide every point label below it.
     root.setAttribute("role", "figure");
-    root.setAttribute("aria-roledescription", "chart");
+    root.setAttribute("aria-roledescription", word("chart"));
     root.setAttribute("aria-label", label);
 
     const style = this.renderer.create("style", {}, root);
@@ -1123,7 +1128,7 @@ export class FacetViz {
         g,
       );
       this.renderer.text(
-        "⟲ Reset zoom",
+        `⟲ ${word("resetZoom")}`,
         bx + 45,
         by + 15,
         {
@@ -1637,7 +1642,7 @@ export class FacetViz {
       const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 100) / 100;
       return valOpts.labels?.format
         ? formatString(valOpts.labels.format, { value: r })
-        : String(r);
+        : localNumber(r);
     };
     const style = {
       ...FONTS.axisLabel,
@@ -5740,23 +5745,24 @@ export class FacetViz {
     if (custom) return custom;
 
     const o = p.options;
-    const prefix = `${s.name}, ${p.name ?? p.x}`;
+    const or = (...values: unknown[]) => values.find((v) => v !== undefined && v !== null) ?? word("unknown");
+    const prefix = `${s.name}, ${localNumber(p.name ?? p.x)}`;
     if (p.box) {
       // Whiskers, not the data's minimum and maximum; numbers as written.
-      const n = (v: unknown) => (typeof v === "number" ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : String(v));
+      const n = (v: unknown) => (typeof v === "number" ? (this.options.locale ? formatValue(Math.round(v * 100) / 100, ",") : v.toLocaleString(undefined, { maximumFractionDigits: 2 })) : String(v));
       const outliers = Number(o.outlierCount ?? (Array.isArray(o.outliers) ? o.outliers.length : 0));
-      return `${prefix}: lower whisker ${n(p.box.min)}, lower quartile ${n(p.box.q1)}, median ${n(p.box.median)}, upper quartile ${n(p.box.q3)}, upper whisker ${n(p.box.max)}${outliers ? `, ${outliers} ${outliers === 1 ? "outlier" : "outliers"}` : ""}`;
+      return `${prefix}: ${word("boxDescription", { min: n(p.box.min), q1: n(p.box.q1), median: n(p.box.median), q3: n(p.box.q3), max: n(p.box.max) })}${outliers ? `, ${word(outliers === 1 ? "oneOutlier" : "manyOutliers", { count: outliers })}` : ""}`;
     }
     if (p.low !== undefined || p.high !== undefined)
-      return `${prefix}: low ${p.low ?? "unknown"}, high ${p.high ?? "unknown"}`;
+      return `${prefix}: ${word("rangeDescription", { low: or(p.low), high: or(p.high) })}`;
     if (o.from !== undefined || o.to !== undefined)
-      return `${s.name}: ${String(o.from ?? "unknown")} to ${String(o.to ?? "unknown")}, weight ${String(o.weight ?? p.y ?? "unknown")}`;
+      return `${s.name}: ${word("flowDescription", { from: or(o.from), to: or(o.to), weight: or(o.weight, p.y) })}`;
     if (o.open !== undefined || o.close !== undefined)
-      return `${prefix}: open ${String(o.open ?? "unknown")}, high ${String(o.high ?? "unknown")}, low ${String(o.low ?? "unknown")}, close ${String(o.close ?? "unknown")}`;
+      return `${prefix}: ${word("candleDescription", { open: or(o.open), high: or(o.high), low: or(o.low), close: or(o.close) })}`;
     if (o.start !== undefined || o.end !== undefined)
-      return `${prefix}: start ${String(o.start ?? "unknown")}, end ${String(o.end ?? "unknown")}`;
-    if (o.value !== undefined) return `${prefix}: ${String(o.value)}`;
-    if (p.y !== undefined) return `${prefix}: ${p.y}`;
+      return `${prefix}: ${word("spanDescription", { start: or(o.start), end: or(o.end) })}`;
+    if (o.value !== undefined) return `${prefix}: ${localNumber(o.value)}`;
+    if (p.y !== undefined) return `${prefix}: ${localNumber(p.y)}`;
     return prefix;
   }
 
@@ -6012,7 +6018,7 @@ export class FacetViz {
     this.events.emit("drillup", {});
   }
 
-  /** Breadcrumb "← Back" control shown while drilled in. */
+  /** Breadcrumb `← ${word("back")}` control shown while drilled in. */
   private drawDrillUp(outer: Rect): void {
     if (!this.drillStack.length) return;
     const g = this.renderer.group(
@@ -6035,7 +6041,7 @@ export class FacetViz {
       g,
     );
     this.renderer.text(
-      "← Back",
+      `← ${word("back")}`,
       bx + 31,
       by + 15,
       {

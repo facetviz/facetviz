@@ -1,6 +1,7 @@
 /** Small, self-contained helpers shared across modules. */
 
 import { FONT_SCALE_STATE } from './font-scale-state.js';
+import { currentLocale, localNumber } from './locale.js';
 
 export function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -155,7 +156,7 @@ export function formatString(template: string, ctx: Record<string, unknown>): st
       if (/%[a-zA-Z]/.test(spec)) return formatDate(value as string | number | Date, spec);
       if (typeof value === 'number') return formatValue(value, spec);
     }
-    return String(value);
+    return localNumber(value);
   });
 }
 
@@ -177,7 +178,7 @@ export function formatHTMLString(template: string, ctx: Record<string, unknown>)
   return template.replace(/\{([^{}:]+)(?::([^{}]*))?\}/g, (_, path: string, spec?: string) => {
     const value = resolvePath(ctx, path.trim());
     if (value === undefined || value === null) return '';
-    let formatted: unknown = value;
+    let formatted: unknown = localNumber(value);
     if (spec !== undefined && spec !== '') {
       if (/%[a-zA-Z]/.test(spec)) formatted = formatDate(value as string | number | Date, spec);
       else if (typeof value === 'number') formatted = formatValue(value, spec);
@@ -193,29 +194,33 @@ function resolvePath(obj: Record<string, unknown>, path: string): unknown {
   }, obj);
 }
 
-/** Group the integer part of a numeric string with a thousands separator. */
-export function groupThousands(numStr: string, sep = ','): string {
+/** Group the integer part of a numeric string (`1234.5`) with a thousands separator. */
+export function groupThousands(numStr: string, sep = currentLocale().thousands): string {
   const neg = numStr.startsWith('-');
   const body = neg ? numStr.slice(1) : numStr;
   const [int, frac] = body.split('.');
   const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
-  return (neg ? '-' : '') + grouped + (frac !== undefined ? '.' + frac : '');
+  return (neg ? '-' : '') + grouped + (frac !== undefined ? currentLocale().decimal + frac : '');
 }
 
 /** Abbreviate large numbers with an SI-style suffix (k, M, B, T). */
 export function abbreviateNumber(value: number, decimals = 1): string {
-  const units = [
-    { v: 1e12, s: 'T' }, { v: 1e9, s: 'B' }, { v: 1e6, s: 'M' }, { v: 1e3, s: 'k' },
-  ];
+  const { units } = currentLocale();
   const abs = Math.abs(value);
-  for (const u of units) {
-    if (abs >= u.v) return (value / u.v).toFixed(decimals).replace(/\.0+$/, '') + u.s;
+  for (let i = 4; i > 0; i--) {
+    const unit = 1000 ** i;
+    if (abs >= unit) return toLocal((value / unit).toFixed(decimals).replace(/\.0+$/, '')) + units[i - 1];
   }
-  return trimZeros(value.toFixed(decimals));
+  return toLocal(unsignedZero(trimZeros(value.toFixed(decimals))));
 }
 
 function trimZeros(s: string): string {
   return s.includes('.') ? s.replace(/\.?0+$/, '') : s;
+}
+
+/** A number already written with a point, with the locale's decimal separator. */
+function toLocal(s: string): string {
+  return s.replace('.', currentLocale().decimal);
 }
 
 /** A value that rounds to zero has no sign: `-0.0` is `0.0`. */
@@ -262,13 +267,13 @@ export function formatValue(value: number, spec: string): string {
   let unit = '';
   switch (type) {
     case '%': out = (value * 100).toFixed(decimals ?? 0); unit = '%'; break;
-    case 's': out = abbreviateNumber(value, decimals ?? 1); break;
-    case 'e': return `${prefix}${value.toExponential(decimals ?? 2)}${suffix}`;
+    case 's': return `${prefix}${abbreviateNumber(value, decimals ?? 1)}${suffix}`;
+    case 'e': return `${prefix}${toLocal(value.toExponential(decimals ?? 2))}${suffix}`;
     case 'd': out = Math.round(value).toString(); break;
     default: out = decimals !== undefined ? value.toFixed(decimals) : String(value);
   }
   out = unsignedZero(out);
-  if (comma && type !== 's') out = groupThousands(out);
+  out = comma ? groupThousands(out) : toLocal(out);
   return `${prefix}${out}${unit}${suffix}`;
 }
 
@@ -279,12 +284,9 @@ export function formatNumber(
 ): string {
   if (value === undefined || value === null || Number.isNaN(value)) return '';
   let n = unsignedZero(opts.decimals !== undefined ? value.toFixed(opts.decimals) : String(value));
-  if (opts.thousands) n = groupThousands(n);
+  n = opts.thousands ? groupThousands(n) : toLocal(n);
   return `${opts.prefix ?? ''}${n}${opts.suffix ?? ''}`;
 }
-
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /**
  * Read a date the way charts show it, in local time. JavaScript takes a string
@@ -307,12 +309,13 @@ export function formatDate(value: string | number | Date, pattern: string): stri
   const d = parseDate(value);
   if (Number.isNaN(d.getTime())) return String(value);
   const p2 = (n: number) => String(n).padStart(2, '0');
+  const { months, shortMonths, days, shortDays } = currentLocale();
   const map: Record<string, string> = {
     Y: String(d.getFullYear()), y: p2(d.getFullYear() % 100),
-    m: p2(d.getMonth() + 1), b: MONTHS[d.getMonth()].slice(0, 3), B: MONTHS[d.getMonth()],
+    m: p2(d.getMonth() + 1), b: shortMonths[d.getMonth()], B: months[d.getMonth()],
     d: p2(d.getDate()), e: String(d.getDate()),
     H: p2(d.getHours()), M: p2(d.getMinutes()), S: p2(d.getSeconds()),
-    a: DAYS[d.getDay()].slice(0, 3), A: DAYS[d.getDay()],
+    a: shortDays[d.getDay()], A: days[d.getDay()],
   };
   return pattern.replace(/%([A-Za-z])/g, (_, t: string) => map[t] ?? `%${t}`);
 }

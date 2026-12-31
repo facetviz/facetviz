@@ -4,6 +4,7 @@
  * coloured along a sequential scale. Self-contained (non-cartesian).
  */
 
+import { currentLocale } from '../core/locale.js';
 import { minOf, maxOf, parseDate } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { lerpColor } from '../core/colors.js';
@@ -16,7 +17,6 @@ export interface CalendarPointOptions {
   date?: number | string;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DAY = 86400000;
 
 export class CalendarSeries extends BaseSeries {
@@ -78,7 +78,7 @@ export class CalendarSeries extends BaseSeries {
       // Month label at each month's first appearance.
       if (d.date.getMonth() !== lastMonth) {
         lastMonth = d.date.getMonth();
-        renderer.text(MONTHS[lastMonth], x, plot.y + 9, { 'text-anchor': 'start', ...FONTS.axisLabel, 'font-size': scaledFontPx(9) }, g);
+        renderer.text(currentLocale().shortMonths[lastMonth], x, plot.y + 9, { 'text-anchor': 'start', ...FONTS.axisLabel, 'font-size': scaledFontPx(9) }, g);
       }
     }
   }

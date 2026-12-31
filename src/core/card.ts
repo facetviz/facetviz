@@ -9,6 +9,7 @@
 import type { ChartOptions } from "./options.js";
 import type { ThemeInput } from "./theme.js";
 import { FacetViz } from "./chart.js";
+import { withLocale, word, localNumber, type LocaleInput } from "./locale.js";
 import { currentNames } from "./option-names.js";
 import { resolveTheme } from "./theme.js";
 import { applyUpdate, formatValue, merge, type Clearable } from "./utils.js";
@@ -219,6 +220,8 @@ export interface FacetCardOptions {
   theme?: ThemeInput;
   style?: CardStyleOptions;
   accessibility?: CardAccessibilityOptions;
+  /** Month names, number separators and built-in words: a language tag (`'de-DE'`) or each on its own. Its charts take it too. */
+  locale?: LocaleInput;
 }
 
 type ResolvedComparison = ResolvedChange;
@@ -276,6 +279,10 @@ export class FacetCard {
   }
 
   private render(): void {
+    withLocale(this.options.locale, () => this.draw());
+  }
+
+  private draw(): void {
     this.chart?.destroy();
     this.chart = undefined;
     this.itemCharts.forEach((c) => c.destroy());
@@ -471,7 +478,7 @@ export class FacetCard {
       root.setAttribute("role", "group");
       root.setAttribute(
         "aria-label",
-        this.options.accessibility?.description ?? (laid.text.filter(Boolean).join(", ") || "Metric card"),
+        this.options.accessibility?.description ?? (laid.text.filter(Boolean).join(", ") || word("card")),
       );
     }
     this.container.replaceChildren(root);
@@ -580,10 +587,10 @@ export class FacetCard {
     labels.style.color = theme.subtitle.color;
     labels.style.fontSize = "11px";
     const progressLabel = document.createElement("span");
-    progressLabel.textContent = options.label ?? `${formatValue(ratio, ".0%")} achieved`;
+    progressLabel.textContent = options.label ?? word("achieved", { percent: formatValue(ratio, ".0%") });
     const targetLabel = document.createElement("span");
     targetLabel.textContent = options.targetLabel ??
-      `Target ${formatCardValue(options.target, options.format ?? this.options.format)}`;
+      word("target", { value: formatCardValue(options.target, options.format ?? this.options.format) });
     labels.append(progressLabel, targetLabel);
     wrapper.appendChild(labels);
     applyStyle(wrapper, this.options.style?.progress);
@@ -641,7 +648,7 @@ export class FacetCard {
     split.style.marginTop = "14px";
 
     const current = comparisonColumn(
-      options.currentLabel ?? "Current",
+      options.currentLabel ?? word("current"),
       formattedCurrent,
       theme,
       true,
@@ -652,7 +659,7 @@ export class FacetCard {
     divider.style.background = theme.axis.lineColor;
     const previousValue = finite(options.previousValue) ?? 0;
     const previous = comparisonColumn(
-      options.previousLabel ?? "Previous",
+      options.previousLabel ?? word("previous"),
       formatCardValue(previousValue, options.format ?? this.options.format),
       theme,
       false,
@@ -688,7 +695,7 @@ export class FacetCard {
     svg.setAttribute("width", "112");
     svg.setAttribute("height", "112");
     svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", `${formatValue(ratio, ".0%")} of goal`);
+    svg.setAttribute("aria-label", word("ofGoal", { percent: formatValue(ratio, ".0%") }));
     svg.classList.add("facet-card-goal-ring");
     const track = document.createElementNS(svg.namespaceURI, "circle");
     track.setAttribute("cx", "56");
@@ -728,7 +735,7 @@ export class FacetCard {
     value.style.marginTop = "0";
     const label = this.renderMutedText(
       "facet-card-goal-label",
-      options.label ?? `of ${formatCardValue(options.target, options.format ?? this.options.format)}`,
+      options.label ?? word("ofTarget", { value: formatCardValue(options.target, options.format ?? this.options.format) }),
       theme,
       3,
     );
@@ -776,7 +783,7 @@ export class FacetCard {
       target.style.width = "2px";
       target.style.height = "16px";
       target.style.background = theme.title.color;
-      target.title = options.targetLabel ?? `Target ${formatCardValue(options.target as number, options.format ?? this.options.format)}`;
+      target.title = options.targetLabel ?? word("target", { value: formatCardValue(options.target as number, options.format ?? this.options.format) });
       track.appendChild(target);
     }
     wrapper.appendChild(track);
@@ -825,9 +832,9 @@ export class FacetCard {
     grid.style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
     grid.style.gap = "8px";
     const values: Array<[string, number]> = [
-      [options.minLabel ?? "Low", options.min],
-      [options.averageLabel ?? "Average", options.average],
-      [options.maxLabel ?? "High", options.max],
+      [options.minLabel ?? word("low"), options.min],
+      [options.averageLabel ?? word("average"), options.average],
+      [options.maxLabel ?? word("high"), options.max],
     ];
     values.forEach(([labelText, raw]) => {
       const entry = document.createElement("div");
@@ -920,7 +927,7 @@ export class FacetCard {
       if (!Number.isFinite(this.options.value)) return "—";
       return this.options.format
         ? formatValue(this.options.value, this.options.format)
-        : String(this.options.value);
+        : localNumber(this.options.value);
     }
     return String(this.options.value);
   }
@@ -992,6 +999,7 @@ export class FacetCard {
         tooltip: { enabled: true },
         series: [],
         theme: this.options.theme,
+        locale: this.options.locale,
       } as ChartOptions,
       currentNames(options),
     );
@@ -1010,7 +1018,7 @@ export class FacetCard {
       .join(", ");
     root.setAttribute(
       "aria-label",
-      this.options.accessibility?.description ?? (generated || "Metric card"),
+      this.options.accessibility?.description ?? (generated || word("card")),
     );
   }
 }

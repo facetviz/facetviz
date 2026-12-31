@@ -5,6 +5,7 @@
  * labels within the plot rectangle.
  */
 
+import { localNumber } from '../core/locale.js';
 import { minOf, maxOf } from '../core/utils.js';
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { lerpColor, readableOn } from '../core/colors.js';
@@ -153,7 +154,7 @@ export class HeatmapSeries extends BaseSeries {
       if (value !== undefined && dl?.enabled !== false && !ctx.suppressDataLabels && px >= 7 && cw > 14) {
         const fill = p.color ?? colorFor(value);
         const lctx = { x: p.x ?? '', y: value, point: p.options, series: this.name, name: p.name, index: p.index, color: fill };
-        const text = dl?.formatter ? dl.formatter(lctx) : String(value);
+        const text = dl?.formatter ? dl.formatter(lctx) : localNumber(value);
         // Too wide for its cell: left to the tooltip (the cell keeps its hover).
         if (!text || text.length * px * 0.58 <= cw - 4) renderer.text(text, x + cw / 2 + (dl?.offsetX || 0), y + ch / 2 + (dl?.offsetY || 0), {
           'text-anchor': 'middle', 'dominant-baseline': 'middle', ...FONTS.dataLabel,

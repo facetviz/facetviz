@@ -5,6 +5,7 @@
  */
 
 import type { TooltipOptions, TooltipContext, SeriesTooltipOptions } from './options.js';
+import { localNumber, withLocale, word, type LocaleInput } from './locale.js';
 import { escapeHTML, formatHTMLString, formatNumber } from './utils.js';
 
 interface ContainerAnchorState {
@@ -20,7 +21,7 @@ export class Tooltip {
   private options: TooltipOptions;
   private anchorState: ContainerAnchorState;
 
-  constructor(private container: HTMLElement, options: TooltipOptions) {
+  constructor(private container: HTMLElement, options: TooltipOptions, private locale?: () => LocaleInput | undefined) {
     this.options = options;
     this.el = document.createElement('div');
     this.el.className = 'facet-tooltip';
@@ -75,7 +76,7 @@ export class Tooltip {
     // in a shared tooltip still lists the other series at that x.
     if (this.options.enabled === false) return;
     if (seriesTip?.enabled === false && !ctx.points?.length) return;
-    this.el.innerHTML = this.content(ctx, seriesTip);
+    this.el.innerHTML = withLocale(this.locale?.(), () => this.content(ctx, seriesTip));
     this.el.style.opacity = '1';
   }
 
@@ -129,7 +130,7 @@ export class Tooltip {
       const rows = ctx.points.map((r) =>
         `<span style="color:${escapeHTML(r.color)}">●</span> ${escapeHTML(r.series)}: <b>${escapeHTML(fmt(r.y))}</b>`,
       );
-      return `<b>${escapeHTML(ctx.x)}</b><br/>${rows.join('<br/>')}`;
+      return `<b>${escapeHTML(localNumber(ctx.x))}</b><br/>${rows.join('<br/>')}`;
     }
 
     if (opts.format) {
@@ -153,18 +154,18 @@ export class Tooltip {
 
     // Axis label as the header, series name + value(s) in the bullet row
     // below it — the same convention the shared tooltip above uses.
-    const head = `<b>${escapeHTML(ctx.x)}</b>`;
+    const head = `<b>${escapeHTML(localNumber(ctx.x))}</b>`;
     const bullet = `<span style="color:${escapeHTML(ctx.color)}">●</span>`;
     const series = escapeHTML(ctx.series);
 
     // Boxplot five-number summary.
     if (ctx.box) {
       const b = ctx.box;
-      const row = (k: string, v: number) => `${k}: <b>${escapeHTML(fmt(v))}</b>`;
-      const rows = [row('Maximum', b.max), row('Upper quartile', b.q3), row('Median', b.median),
-         row('Lower quartile', b.q1), row('Minimum', b.min)];
+      const row = (k: string, v: number) => `${escapeHTML(k)}: <b>${escapeHTML(fmt(v))}</b>`;
+      const rows = [row(word('maximum'), b.max), row(word('upperQuartile'), b.q3), row(word('median'), b.median),
+         row(word('lowerQuartile'), b.q1), row(word('minimum'), b.min)];
       if (b.outliers?.length)
-        rows.push(`Outliers: <b>${b.outliers.map((v) => escapeHTML(fmt(v))).join(', ')}</b>`);
+        rows.push(`${escapeHTML(word('outliers'))}: <b>${b.outliers.map((v) => escapeHTML(fmt(v))).join(', ')}</b>`);
       return `${head}<br/>${bullet} <b>${series}</b><br/>` + rows.join('<br/>');
     }
 

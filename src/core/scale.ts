@@ -6,6 +6,7 @@
  * (value) axis callers pass a reversed range so larger values sit higher.
  */
 
+import { localNumber } from './locale.js';
 import { niceTicks } from './utils.js';
 
 export interface Scale {
@@ -95,7 +96,7 @@ export class LinearScale implements Scale {
 
   tickLabel(value: number | string): string {
     const v = typeof value === 'number' ? value : parseFloat(value);
-    return this.format ? this.format(v) : String(v);
+    return this.format ? this.format(v) : localNumber(v);
   }
 
   bandwidth(): number {
@@ -255,7 +256,7 @@ export class LogScale implements Scale {
 
   tickLabel(value: number | string): string {
     const v = typeof value === 'number' ? value : parseFloat(value);
-    return this.format ? this.format(v) : String(cleanLog(v));
+    return this.format ? this.format(v) : localNumber(cleanLog(v));
   }
 
   bandwidth(): number {
@@ -370,7 +371,7 @@ export class SymLogScale implements Scale {
 
   tickLabel(value: number | string): string {
     const v = typeof value === 'number' ? value : parseFloat(value);
-    return this.format ? this.format(v) : String(cleanLog(v));
+    return this.format ? this.format(v) : localNumber(cleanLog(v));
   }
 
   bandwidth(): number {
@@ -443,7 +444,7 @@ export class CategoryScale implements Scale {
   }
 
   tickLabel(value: number | string): string {
-    return this.format ? this.format(value) : String(value);
+    return this.format ? this.format(value) : localNumber(value);
   }
 
   /** Usable width for a bar within a band (excludes padding). */
