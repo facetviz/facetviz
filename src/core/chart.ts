@@ -1968,10 +1968,10 @@ export class FacetViz {
       plot: axisPlot,
       annotations: this.options.annotations ?? [],
       xScale,
-      xScale2,
+      xScale2: inverted ? yScale2 : xScale2,
       yScale,
-      // Inverted, annotations keep to the primary value axis.
-      yScale2: inverted ? undefined : yScale2,
+      yScale2,
+      inverted,
       layer: "below",
     });
     const existing = new Set(this.renderer.root.children);
@@ -1986,10 +1986,10 @@ export class FacetViz {
       plot: axisPlot,
       annotations: this.options.annotations ?? [],
       xScale,
-      xScale2,
+      xScale2: inverted ? yScale2 : xScale2,
       yScale,
-      // Inverted, annotations keep to the primary value axis.
-      yScale2: inverted ? undefined : yScale2,
+      yScale2,
+      inverted,
       layer: "above",
     });
 
@@ -4947,6 +4947,7 @@ export class FacetViz {
     }
 
     // Numeric/datetime/log x scales.
+    const catPx = inverted ? plot.height : plot.width;
     const numericScale = (
       list: BaseSeries[],
       opts: AxisOptions,
@@ -4957,11 +4958,11 @@ export class FacetViz {
       let min = opts.min ?? dmin,
         max = opts.max ?? dmax;
       if (markerR && positiveLog(opts)) {
-        const k = logPadFactor(markerR, plot.width, min, max);
+        const k = logPadFactor(markerR, catPx, min, max);
         if (opts.min === undefined) min /= k;
         if (opts.max === undefined) max *= k;
       } else if (markerR) {
-        const padX = (markerR / Math.max(1, plot.width)) * (max - min || 1);
+        const padX = (markerR / Math.max(1, catPx)) * (max - min || 1);
         if (opts.min === undefined) min -= padX;
         if (opts.max === undefined) max += padX;
       }

@@ -87,3 +87,11 @@ test('keyboard point navigation exposes focus and tooltip state', async ({ page 
   await expect(page.locator('.facet-tooltip')).toHaveCSS('opacity', '1');
   await expect(page.locator('[data-fixture="column"]')).toHaveScreenshot('keyboard-point-focus.png');
 });
+
+for (const mode of ['horizontal-waterfall', 'horizontal-range']) {
+  test(mode, async ({ page }) => {
+    await page.goto(`/test/visual/fixtures.html?mode=${mode}`);
+    await waitForFixture(page);
+    await expect(page.locator(`[data-fixture="${mode}"]`)).toHaveScreenshot(`${mode}.png`);
+  });
+}

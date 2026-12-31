@@ -90,6 +90,28 @@ export interface SeriesCapabilities {
   pointLegend?: boolean;
 }
 
+/**
+ * A chart's category and value directions: x and y, or, when it is inverted
+ * (horizontal), y and x. `at` and `box` turn pixels along the two into a
+ * point and a rectangle.
+ */
+export function orient(ctx: Pick<SeriesRenderContext, 'xScale' | 'yScale' | 'inverted'>) {
+  const { xScale, yScale, inverted } = ctx;
+  return {
+    catScale: inverted ? yScale : xScale,
+    valScale: inverted ? xScale : yScale,
+    at: (cat: number, val: number) => (inverted ? { x: val, y: cat } : { x: cat, y: val }),
+    box: (cat: number, catSize: number, v0: number, v1: number, minSize = 0) => {
+      const val = Math.min(v0, v1);
+      const size = Math.max(minSize, Math.abs(v1 - v0));
+      return inverted
+        ? { x: val, y: cat, width: size, height: catSize }
+        : { x: cat, y: val, width: catSize, height: size };
+    },
+  };
+}
+
+
 export abstract class BaseSeries {
   readonly type: ChartType;
   readonly name: string;

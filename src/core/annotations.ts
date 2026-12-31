@@ -16,6 +16,9 @@ export interface AnnotationRenderContext {
   xScale2?: Scale;
   yScale2?: Scale;
   layer: "below" | "above";
+  /** A horizontal chart: x is read on the vertical category scale (`yScale`)
+   * and y on the value scale (`xScale`). */
+  inverted?: boolean;
   project?: (angle: number, radius: number) => { x: number; y: number };
 }
 
@@ -30,17 +33,14 @@ export function renderAnnotations(ctx: AnnotationRenderContext): void {
   );
 
   for (const annotation of items) {
-    const xScale = annotation.xAxis === 1 && ctx.xScale2 ? ctx.xScale2 : ctx.xScale;
-    const yScale = annotation.yAxis === 1 && ctx.yScale2 ? ctx.yScale2 : ctx.yScale;
+    // Inverted, the second value axis is a horizontal one (`xScale2`).
+    const onX2 = (ctx.inverted ? annotation.yAxis : annotation.xAxis) === 1;
+    const xScale = onX2 && ctx.xScale2 ? ctx.xScale2 : ctx.xScale;
+    const yScale = !ctx.inverted && annotation.yAxis === 1 && ctx.yScale2 ? ctx.yScale2 : ctx.yScale;
+    const [across, up] = ctx.inverted ? [annotation.y, annotation.x] : [annotation.x, annotation.y];
     let anchor = {
-      x:
-        annotation.x === undefined
-          ? ctx.plot.x + ctx.plot.width / 2
-          : xScale.scale(annotation.x),
-      y:
-        annotation.y === undefined
-          ? ctx.plot.y + ctx.plot.height / 2
-          : yScale.scale(annotation.y),
+      x: across === undefined ? ctx.plot.x + ctx.plot.width / 2 : xScale.scale(across),
+      y: up === undefined ? ctx.plot.y + ctx.plot.height / 2 : yScale.scale(up),
     };
     if (ctx.project && annotation.x !== undefined && annotation.y !== undefined)
       anchor = ctx.project(xScale.scale(annotation.x), yScale.scale(annotation.y));

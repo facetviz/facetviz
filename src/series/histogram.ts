@@ -5,7 +5,7 @@
  */
 
 import { minOf, maxOf } from '../core/utils.js';
-import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
+import { BaseSeries, SeriesCapabilities, SeriesRenderContext, orient } from './base.js';
 import type { SeriesOptions } from '../core/options.js';
 import type { Point } from '../core/point.js';
 
@@ -64,18 +64,17 @@ export class HistogramSeries extends BaseSeries {
   }
 
   override render(ctx: SeriesRenderContext): void {
-    const { renderer, xScale, yScale } = ctx;
+    const { renderer } = ctx;
+    const { catScale, valScale, box } = orient(ctx);
     const g = renderer.group({ class: `facet-series facet-histogram ${this.name}` }, renderer.root);
-    const zeroY = yScale.scale(0);
+    const zero = valScale.scale(0);
 
     this.points.forEach((p) => {
       const b = { x0: p.options.x0 as number, x1: p.options.x1 as number };
-      const xa = xScale.scale(b.x0);
-      const xb = xScale.scale(b.x1);
-      const yTop = yScale.scale(p.y ?? 0);
+      const xa = catScale.scale(b.x0);
+      const xb = catScale.scale(b.x1);
       const el = renderer.create('rect', {
-        x: Math.min(xa, xb) + 0.5, y: yTop, width: Math.max(1, Math.abs(xb - xa) - 1),
-        height: Math.max(0, zeroY - yTop), fill: p.color ?? this.color, class: 'facet-point',
+        ...box(Math.min(xa, xb) + 0.5, Math.max(1, Math.abs(xb - xa) - 1), zero, valScale.scale(p.y ?? 0)), fill: p.color ?? this.color, class: 'facet-point',
       }, g);
       ctx.registerHover(el, p);
       el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));

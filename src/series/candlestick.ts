@@ -4,8 +4,7 @@
  * is coloured green when the period closed up, red when it closed down.
  */
 
-import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
-import { CategoryScale } from '../core/scale.js';
+import { BaseSeries, SeriesCapabilities, SeriesRenderContext, orient } from './base.js';
 import type { Point } from '../core/point.js';
 
 const UP = '#26a69a';
@@ -28,8 +27,8 @@ export class CandlestickSeries extends BaseSeries {
   }
 
   override render(ctx: SeriesRenderContext): void {
-    const { renderer, yScale } = ctx;
-    const catScale = ctx.xScale as CategoryScale;
+    const { renderer } = ctx;
+    const { catScale, valScale, at, box } = orient(ctx);
     const g = renderer.group({ class: `facet-series facet-candlestick ${this.name}` }, renderer.root);
     const bodyW = Math.min(catScale.bandwidth() * 0.6, 18);
 
@@ -43,14 +42,13 @@ export class CandlestickSeries extends BaseSeries {
 
       const cell = renderer.group({ class: 'facet-point' }, g);
       // Wick.
+      const top = at(cx, valScale.scale(high)), bottom = at(cx, valScale.scale(low));
       renderer.create('line', {
-        x1: cx, y1: yScale.scale(high), x2: cx, y2: yScale.scale(low), stroke: color, 'stroke-width': 1,
+        x1: top.x, y1: top.y, x2: bottom.x, y2: bottom.y, stroke: color, 'stroke-width': 1,
       }, cell);
       // Body.
-      const yOpen = yScale.scale(open), yClose = yScale.scale(close);
       renderer.create('rect', {
-        x: cx - bodyW / 2, y: Math.min(yOpen, yClose), width: bodyW,
-        height: Math.max(1, Math.abs(yClose - yOpen)), fill: color, stroke: color,
+        ...box(cx - bodyW / 2, bodyW, valScale.scale(open), valScale.scale(close), 1), fill: color, stroke: color,
       }, cell);
 
       ctx.registerHover(cell, p);

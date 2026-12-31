@@ -7,7 +7,7 @@
  * into the chart — just the value at each end when `dataLabels` is on.
  */
 
-import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
+import { BaseSeries, SeriesCapabilities, SeriesRenderContext, orient } from './base.js';
 import { linePath, Pt } from './paths.js';
 import { drawMarker } from './marker.js';
 import { drawDataLabel, labelString, LabelPlacement } from './data-label.js';
@@ -20,6 +20,7 @@ export class SlopeSeries extends BaseSeries {
 
   override render(ctx: SeriesRenderContext): void {
     const { renderer } = ctx;
+    const { catScale, valScale, at } = orient(ctx);
     const g = renderer.group(
       { class: `facet-series facet-slope ${this.name}` },
       renderer.root,
@@ -28,7 +29,7 @@ export class SlopeSeries extends BaseSeries {
     const data: Array<{ pt: Pt; p: Point }> = [];
     for (const p of this.points) {
       if (p.y === undefined) continue;
-      data.push({ pt: { x: ctx.xScale.scale(p.x), y: ctx.yScale.scale(p.y) }, p });
+      data.push({ pt: at(catScale.scale(p.x), valScale.scale(p.y)), p });
     }
     if (!data.length) return;
 
@@ -62,6 +63,7 @@ export class SlopeSeries extends BaseSeries {
             strokeWidth: marker.lineWidth ?? 1.5,
             width: marker.width,
             height: marker.height,
+            vertical: ctx.inverted,
           });
       ctx.registerHover(el, p);
       el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
@@ -74,7 +76,8 @@ export class SlopeSeries extends BaseSeries {
     });
   }
 
-  /** The value at each end (first point labelled to its left, last to its right). */
+  /** The value at each end (first point labelled to its left, last to its right;
+   *  above and below when horizontal). */
   private drawLabel(
     ctx: SeriesRenderContext,
     p: Point,
@@ -96,7 +99,11 @@ export class SlopeSeries extends BaseSeries {
     });
     const d = dl.distance ?? 0;
     const gap = radius + 6 + d;
-    const place: LabelPlacement = isLast
+    const place: LabelPlacement = ctx.inverted
+      ? isLast
+        ? { x: pt.x, y: pt.y + gap, anchor: 'middle', verticalAlign: 'hanging' }
+        : { x: pt.x, y: pt.y - gap, anchor: 'middle' }
+      : isLast
       ? { x: pt.x + gap, y: pt.y + 4, anchor: 'start' }
       : { x: pt.x - gap, y: pt.y + 4, anchor: 'end' };
     drawDataLabel(ctx.renderer, ctx.renderer.root, text, place, dl);

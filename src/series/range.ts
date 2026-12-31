@@ -9,7 +9,7 @@
  * target when markers are off.
  */
 
-import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
+import { BaseSeries, SeriesCapabilities, SeriesRenderContext, orient } from './base.js';
 import type { Point } from '../core/point.js';
 import { linePath, splinePath, Pt } from './paths.js';
 import { alpha } from '../core/colors.js';
@@ -29,7 +29,8 @@ export class RangeSeries extends BaseSeries {
   }
 
   override render(ctx: SeriesRenderContext): void {
-    const { renderer, xScale, yScale } = ctx;
+    const { renderer } = ctx;
+    const { catScale, valScale, at } = orient(ctx);
     const g = renderer.group({ class: `facet-series facet-arearange ${this.name}` }, renderer.root);
 
     const top: Pt[] = [];
@@ -37,9 +38,9 @@ export class RangeSeries extends BaseSeries {
     const drawn: Point[] = [];
     for (const p of this.points) {
       if (p.low === undefined || p.high === undefined) continue;
-      const x = xScale.scale(p.x);
-      top.push({ x, y: yScale.scale(p.high) });
-      bottom.push({ x, y: yScale.scale(p.low) });
+      const cat = catScale.scale(p.x);
+      top.push(at(cat, valScale.scale(p.high)));
+      bottom.push(at(cat, valScale.scale(p.low)));
       drawn.push(p);
     }
     if (!top.length) return;
@@ -77,6 +78,7 @@ export class RangeSeries extends BaseSeries {
               strokeWidth: marker?.lineWidth ?? 1,
               width: marker?.width,
               height: marker?.height,
+              vertical: ctx.inverted,
             })
           : renderer.create('circle', {
               cx: pt.x, cy: pt.y, r: 8, fill: 'transparent',

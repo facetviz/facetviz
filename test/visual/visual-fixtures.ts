@@ -219,6 +219,24 @@ if (requestedTheme) {
     }],
   });
   mount('polar-dumbbell', 'polar dumbbell', item);
+} else if (mode === 'horizontal-waterfall') {
+  const item = fixture('waterfall', {
+    chart: { inverted: true },
+    title: { text: 'horizontal waterfall' },
+    legend: { enabled: false },
+    xAxis: { categories: ['Opening', 'Sales', 'Costs', 'Closing'] },
+    series: [{ name: 'Cash', dataLabels: { enabled: true }, data: [{ y: 100, isTotal: true }, { y: 40 }, { y: -60 }, { isSum: true }] }],
+    annotations: [{ x: 'Costs', y: 80, text: 'Rent', dx: -50, dy: 30 }],
+  });
+  mount('horizontal-waterfall', 'horizontal waterfall', item);
+} else if (mode === 'horizontal-range') {
+  const item = fixture('arearange', {
+    chart: { inverted: true },
+    title: { text: 'horizontal range' },
+    xAxis: { categories },
+    series: [{ name: 'Range', data: rangeData }],
+  });
+  mount('horizontal-range', 'horizontal range', item);
 } else if (mode === 'inverted-polar') {
   const item = fixture('column', {
     chart: {
