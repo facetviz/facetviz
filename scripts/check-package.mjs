@@ -19,11 +19,15 @@ try {
     join(dir, 'check.js'),
     `import * as full from 'facetviz';
 import * as core from 'facetviz/core';
+import * as extend from 'facetviz/extend';
 import 'facetviz/series/line';
 
 for (const name of ['FacetViz', 'FacetTable', 'FacetCard'])
   if (typeof full[name] !== 'function') throw new Error('facetviz does not export ' + name);
 if (!full.isSeriesTypeRegistered('pie')) throw new Error('facetviz does not register pie');
+for (const name of ['BaseSeries', 'Renderer', 'LinearScale', 'registerSeriesType'])
+  if (typeof extend[name] !== 'function') throw new Error('facetviz/extend does not export ' + name);
+if (extend.BaseSeries !== full.BaseSeries) throw new Error('facetviz/extend has its own copy of BaseSeries');
 if (typeof core.FacetViz !== 'function') throw new Error('facetviz/core does not export FacetViz');
 console.log('[package] the published entry points import');
 `,
@@ -32,16 +36,20 @@ console.log('[package] the published entry points import');
   // The types as a TypeScript project meets them, its own chart type included.
   writeFileSync(
     join(dir, 'types.ts'),
-    `import { BaseSeries, FacetViz, registerSeriesType } from 'facetviz';
+    `import { FacetViz } from 'facetviz';
 import type { ChartType, FacetVizPointEvent } from 'facetviz';
+import { BaseSeries, registerSeriesType } from 'facetviz/extend';
+import type { SeriesCapabilities, SeriesRenderContext } from 'facetviz/extend';
 
 declare module 'facetviz' {
   interface CustomChartTypes { threshold: true }
 }
 
 class ThresholdSeries extends BaseSeries {
-  capabilities() { return { grouped: false, cartesian: true, stackable: false }; }
-  render(): void {}
+  capabilities(): SeriesCapabilities { return { grouped: false, cartesian: true, stackable: false }; }
+  render({ renderer, xScale }: SeriesRenderContext): void {
+    renderer.create('line', { x1: xScale.scale(0) });
+  }
 }
 registerSeriesType('threshold', ThresholdSeries);
 
@@ -54,6 +62,10 @@ export function make(el: HTMLElement): () => void {
     chart: { type: 'threshold', events: { load: (loaded) => loaded.update({ title: { text: 'Loaded' } }) } },
     series: [{ type: 'threshold', data: [1] }, { type: 'line', data: [2] }],
   });
+  // @ts-expect-error options are for reading
+  chart.options.title = {};
+  // @ts-expect-error internal
+  chart.series.length = 0;
   // @ts-expect-error not an event
   chart.on('point:clicked', () => {});
   chart.on('drilldown', ({ id, series }) => console.log(id.length, series.data.length));

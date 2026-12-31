@@ -25,6 +25,9 @@ Types only; nothing changes when the code runs.
   its payload's type (#14). A listener typed `(ev: unknown) => …` still
   compiles; an event name held in a `string` variable needs the type
   `keyof ChartEventMap`.
+- **A chart's internals are private** (#16): `chart.series` and
+  `chart.events`. Read what is shown from `chart.legendItems`, and subscribe
+  with `chart.on()`. `chart.options` is read-only: change it with `update()`.
 - **`chart.events.load` and `render` get a `FacetViz`**, no longer `unknown`.
 
 ### Renamed
@@ -71,6 +74,11 @@ The old names work until 1.0. Each one still in use warns once on the console.
 - **Every type an option uses is exported**, among them `AnimationOptions`,
   `ZoomOptions`, `BoostOptions`, `DrilldownOptions`, `ColumnOptions`,
   `HeatmapSeriesOptions` and `RadialBarSeriesOptions`.
+
+- **`facetviz/extend`, for writing your own chart types** (#16): `BaseSeries`,
+  `Renderer`, the scales and the types they need. It is experimental, and may
+  change in any minor release. Importing these from `facetviz` still works until
+  1.0, but is marked deprecated in your editor; there is no console warning.
 
 ## 0.3.0 — 2027-01-01
 

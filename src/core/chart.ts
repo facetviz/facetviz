@@ -173,13 +173,18 @@ const logPadFactor = (
 
 export class FacetViz {
   readonly container: HTMLElement;
-  readonly options: ChartOptions;
+  /** The options in use, defaults included. For reading: change them with `update()`. */
+  readonly options: Readonly<ChartOptions>;
+  /** `options` for the chart itself to change: a drag-zoom, a drill-down, a small chart. */
+  private get current(): ChartOptions {
+    return this.options as ChartOptions;
+  }
   /** Caller-owned configuration, kept separate from resolved series defaults. */
   private userOptions: ChartOptions;
   private renderer!: Renderer;
   private tooltip?: Tooltip;
-  readonly events = new EventEmitter();
-  series: BaseSeries[] = [];
+  private readonly events = new EventEmitter();
+  private series: BaseSeries[] = [];
   private colors: string[];
   /** Set per panel by `gateDataLabels`; read by `seriesContext`. */
   private labelsSuppressed = false;
@@ -428,7 +433,7 @@ export class FacetViz {
   private restoreAxisRange(axis: "xAxis" | "yAxis", range: AxisRange): void {
     const current = this.options[axis];
     if (Array.isArray(current)) return;
-    this.options[axis] = { ...(current ?? {}), ...range };
+    this.current[axis] = { ...(current ?? {}), ...range };
   }
 
   /** Validate and apply immediately, or queue a single rebuild/render in a batch. */
@@ -574,8 +579,8 @@ export class FacetViz {
         : { ...(a ?? {}), ...patch };
     remember("xAxis");
     remember("yAxis");
-    this.options.xAxis = overrideAxis(this.options.xAxis);
-    this.options.yAxis = overrideAxis(this.options.yAxis);
+    this.current.xAxis = overrideAxis(this.options.xAxis);
+    this.current.yAxis = overrideAxis(this.options.yAxis);
     return restore;
   }
 
@@ -1145,7 +1150,7 @@ export class FacetViz {
     const cur = this.options[axis];
     if (Array.isArray(cur)) return;
     if (!this.zoomedFrom.has(axis)) this.zoomedFrom.set(axis, { min: cur?.min, max: cur?.max });
-    this.options[axis] = { ...(cur ?? {}), min, max };
+    this.current[axis] = { ...(cur ?? {}), min, max };
   }
 
   /** Give each zoomed axis back the limits it had. */
@@ -1154,7 +1159,7 @@ export class FacetViz {
       const cur = this.options[axis];
       if (Array.isArray(cur) || !cur) continue;
       const { min: _min, max: _max, ...rest } = cur;
-      this.options[axis] = {
+      this.current[axis] = {
         ...rest,
         ...(min !== undefined ? { min } : {}),
         ...(max !== undefined ? { max } : {}),
@@ -5984,12 +5989,12 @@ export class FacetViz {
       title: this.options.title,
       xAxis: this.options.xAxis,
     });
-    this.options.series = [dd];
-    if (dd.name) this.options.title = { text: dd.name };
+    this.current.series = [dd];
+    if (dd.name) this.current.title = { text: dd.name };
     // Derive fresh categories from the drilldown data (drop the parent's).
     const xa = axisAt(this.options.xAxis, 0);
     const { categories, ...rest } = xa;
-    this.options.xAxis = rest;
+    this.current.xAxis = rest;
     return dd;
   }
 
@@ -5998,9 +6003,9 @@ export class FacetViz {
     const prev = this.drillStack.pop();
     if (!prev) return;
     this.undoZoom();
-    this.options.series = prev.series;
-    this.options.title = prev.title;
-    this.options.xAxis = prev.xAxis;
+    this.current.series = prev.series;
+    this.current.title = prev.title;
+    this.current.xAxis = prev.xAxis;
     this.build();
     this.animateNext = true;
     this.render();

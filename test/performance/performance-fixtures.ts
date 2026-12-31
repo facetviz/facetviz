@@ -130,7 +130,7 @@ if (scenario === 'svg') {
     });
   }
   updateMs = performance.now() - updateStart;
-  points = chart.series[0].points.length;
+  points = chart.options.series[0].data.length;
 } else if (scenario === 'table-page') {
   const rows = Array.from({ length: 100_000 }, (_, i) => ({
     id: i,

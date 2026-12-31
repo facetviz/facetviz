@@ -25,6 +25,11 @@
       "import": "./dist/core.js",
       "default": "./dist/core.js"
     },
+    "./extend": {
+      "types": "./dist/extend.d.ts",
+      "import": "./dist/extend.js",
+      "default": "./dist/extend.js"
+    },
     "./series/*": {
       "types": "./dist/entries/series/*.d.ts",
       "import": "./dist/entries/series/*.js",
