@@ -57,6 +57,10 @@ Pin `~0.2.0` to take only patches.
   calendar chart put the day in the wrong cell. A string with no time now keeps
   its own day in every time zone. Timestamps, `Date` objects and strings with a
   time are read as before.
+- **Legend items couldn't be used from the keyboard** (#11). Each takes focus,
+  Enter and Space toggle it, and screen readers hear a button that is pressed
+  while its series is shown. `accessibility.keyboardNavigation: false` leaves
+  them out of the Tab order.
 
 ### Project
 

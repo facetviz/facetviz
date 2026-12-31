@@ -2037,7 +2037,7 @@ child series.
 | --------------------------- | --------------------- | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`                   | `boolean`             | `true`                           | Expose chart and point semantics.                                                                                                                  |
 | `description`               | `string`              | chart title or generated summary | Accessible chart-level label.                                                                                                                      |
-| `keyboardNavigation`        | `boolean`             | `true`                           | One Tab stop enters the chart; Arrow keys navigate points, Home/End jump, and Enter/Space activate.                                                |
+| `keyboardNavigation`        | `boolean`             | `true`                           | One Tab stop enters the chart's points and one each legend item, which Enter or Space toggles; Arrow keys navigate points, Home/End jump, and Enter/Space activate.                                                |
 | `pointDescriptionFormatter` | `(context) => string` | generated label                  | Override each point's screen-reader description. Context contains `seriesName`, `seriesIndex`, `pointIndex`, `x`, `y`, `low`, `high`, and `point`. |
 
 SVG data marks use roving `tabindex`, so a chart with many points does not add
