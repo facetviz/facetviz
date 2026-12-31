@@ -1,7 +1,8 @@
 /**
  * Error-bar series — a thin vertical (or horizontal, when inverted) whisker with
  * caps spanning `low`→`high` at each category. Typically overlaid on a column or
- * line series to show uncertainty / confidence intervals.
+ * line series to show uncertainty / confidence intervals. Over columns it
+ * stands on the one it belongs to (`errorBarHosts` in series/errorbar-hosts.ts).
  */
 
 import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
@@ -29,7 +30,7 @@ export class ErrorBarSeries extends BaseSeries {
 
     for (const p of this.points) {
       if (p.low === undefined || p.high === undefined) continue;
-      const c = catScale.scale(p.x) - band / 2 + (groupIndex + 0.5) * sub;
+      const c = ctx.columnCentres?.get(String(p.x)) ?? catScale.scale(p.x) - band / 2 + (groupIndex + 0.5) * sub;
       const vLo = valScale.scale(p.low), vHi = valScale.scale(p.high);
       const line = (a: Record<string, number>) => renderer.create('line', { ...a, stroke, 'stroke-width': 1.5, class: 'facet-point' }, g);
       const el = inverted

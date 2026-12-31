@@ -54,6 +54,8 @@ import { computeStacks } from "./stacking.js";
 import { buildCanvasGrid } from "./canvas-grid.js";
 import { layoutCanvas, type CanvasLayout, type CanvasPlacedCell, type CanvasFit } from "./canvas-layout.js";
 import { HeaderTiers, categoryRotationExtent, tierWidths, SPLIT_TIER_GAP, SPLIT_TIER_PITCH, TIER_HEIGHT } from "./canvas-headers.js";
+import { errorBarHosts } from "../series/errorbar-hosts.js";
+import type { ColumnSeries } from "../series/column.js";
 import { captureSeriesState, restoreSeriesState } from "./series-state.js";
 import { enforceConfiguredValidation } from "./validation.js";
 import { paletteColor, alpha, shade } from "./colors.js";
@@ -5467,8 +5469,17 @@ export class FacetViz {
   private groupInfo(visible: BaseSeries[]): GroupInfo {
     const columnKeys: string[] = [];
     const index = new Map<number, number>();
+    // An error bar takes its column's place, not one of its own. Paired with
+    // hidden series too, so hiding one doesn't move the rest to another column.
+    const shown = new Set(visible);
+    const pane = visible[0]?.options.pane ?? 0;
+    const peers = visible.every((s) => this.series.includes(s))
+      ? this.series.filter((s) => shown.has(s) || (s.options.pane ?? 0) === pane)
+      : visible;
+    const hosts = errorBarHosts(peers);
+    for (const [error, column] of hosts) if (!shown.has(error) || !shown.has(column)) hosts.delete(error);
     for (const s of visible) {
-      if (!s.capabilities().grouped) continue;
+      if (!s.capabilities().grouped || hosts.has(s)) continue;
       // `grouping: false` pulls a series out of the side-by-side layout so it
       // paints across the full category band — overlapping any other
       // `grouping: false` series instead of taking its own slot. Flagged with
@@ -5488,7 +5499,8 @@ export class FacetViz {
       }
       index.set(s.index, ci);
     }
-    return { count: Math.max(1, columnKeys.length), index };
+    for (const [error, column] of hosts) index.set(error.index, index.get(column.index) ?? 0);
+    return { count: Math.max(1, columnKeys.length), index, hosts };
   }
 
   // -- Series render context --------------------------------------------
@@ -5504,7 +5516,8 @@ export class FacetViz {
   ): SeriesRenderContext {
     const rawIndex = group.index.get(s.index) ?? 0;
     const overlapped = rawIndex === -1;
-    return {
+    const host = group.hosts?.get(s);
+    const ctx: SeriesRenderContext = {
       renderer: this.renderer,
       plot,
       xScale,
@@ -5525,6 +5538,8 @@ export class FacetViz {
       suppressDataLabels: this.labelsSuppressed,
       background: this.theme.backgroundColor,
     };
+    if (host && !polar) ctx.columnCentres = (host as Partial<ColumnSeries>).barCentres?.call(host, ctx);
+    return ctx;
   }
 
   private bindPointInteraction(el: SVGElement, s: BaseSeries, p: Point, center?: { x: number; y: number }): void {
@@ -6383,6 +6398,8 @@ interface PanelSpec {
 interface GroupInfo {
   count: number;
   index: Map<number, number>;
+  /** The column each error bar stands on. */
+  hosts?: Map<BaseSeries, BaseSeries>;
 }
 
 interface AxisRange {
