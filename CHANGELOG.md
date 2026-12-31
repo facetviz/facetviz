@@ -17,6 +17,16 @@ Pin `~0.3.0` to take only patches.
 
 ## Unreleased
 
+### Breaking
+
+Types only; nothing changes when the code runs.
+
+- **`chart.on()` accepts only the events there are**, and gives each listener
+  its payload's type (#14). A listener typed `(ev: unknown) => …` still
+  compiles; an event name held in a `string` variable needs the type
+  `keyof ChartEventMap`.
+- **`chart.events.load` and `render` get a `FacetViz`**, no longer `unknown`.
+
 ### Renamed
 
 The old names work until 1.0. Each one still in use warns once on the console.
@@ -48,6 +58,14 @@ The old names work until 1.0. Each one still in use warns once on the console.
   | types `CanvasObjectEvent`, `CanvasResizeEvent`, `CanvasObjectKind` | `PartEvent`, `PartResizeEvent`, `PartKind` |
 
 `chart.options` reads back under the new names, whichever you gave.
+
+### Added
+
+- **Your own chart types compile** (#14): add them to `CustomChartTypes`, and
+  `type: 'threshold'` is accepted.
+- **Every type an option uses is exported**, among them `AnimationOptions`,
+  `ZoomOptions`, `BoostOptions`, `DrilldownOptions`, `ColumnOptions`,
+  `HeatmapSeriesOptions` and `RadialBarSeriesOptions`.
 
 ## 0.3.0 — 2027-01-01
 

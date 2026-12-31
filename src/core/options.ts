@@ -17,6 +17,7 @@
  */
 
 import type { ThemeInput } from "./theme.js";
+import type { FacetViz } from "./chart.js";
 // Per-type option fields are colocated with the series that owns them and
 // composed back into the public `PointOptions`/`SeriesOptions` here — mirrors
 // how a chart library can keep each chart type's shape in its own
@@ -53,7 +54,7 @@ import type {
 import type { SparklineSeriesOptions } from "../series/sparkline.js";
 
 /** Every built-in series/chart type. */
-export type ChartType =
+export type BuiltInChartType =
   | "bar" // horizontal bars
   | "column" // vertical bars
   | "arearange" // filled band between a low and high value
@@ -96,6 +97,19 @@ export type ChartType =
   | "errorbar" // low/high whiskers, usually overlaid
   | "tick" // column-width line at each value, not zero-anchored -- a dot plot
   | "sparkline"; // tiny axis-less trend line, one per table cell/row
+
+/**
+ * Your own chart types, so `type` accepts them next to the built-in ones.
+ * Add each one you register with `registerSeriesType()`:
+ *
+ *   declare module 'facetviz' {
+ *     interface CustomChartTypes { threshold: true }
+ *   }
+ */
+export interface CustomChartTypes {}
+
+/** A built-in chart type, or one of your own (see {@link CustomChartTypes}). */
+export type ChartType = BuiltInChartType | (keyof CustomChartTypes & string);
 
 export type StackingMode = "normal" | "percent";
 
@@ -1099,8 +1113,8 @@ export interface ResponsiveRule {
 
 /** Chart-wide events. Individual point events are wired through series. */
 export interface ChartEvents {
-  load?: (chart: unknown) => void;
-  render?: (chart: unknown) => void;
+  load?: (chart: FacetViz) => void;
+  render?: (chart: FacetViz) => void;
   click?: (ev: FacetVizPointEvent) => void;
   /** A part of the chart that isn't a mark (an axis, axis title, the plot area, a title…) clicked. */
   partClick?: (ev: PartEvent) => void;
@@ -1184,11 +1198,31 @@ export interface SeriesEvents {
   contextMenu?: (ev: FacetVizPointEvent) => void;
   mouseOver?: (ev: FacetVizPointEvent) => void;
   mouseOut?: (ev: FacetVizPointEvent) => void;
-  legendItemClick?: (ev: { series: string; visible: boolean }) => void;
+  legendItemClick?: (ev: LegendItemClickEvent) => void;
+}
+
+/** A legend item clicked: the series or point it stands for, and whether that now shows. */
+export interface LegendItemClickEvent {
+  series: string;
+  visible: boolean;
+}
+
+/** What `chart.on()` listens to, and what each listener is given. */
+export interface ChartEventMap {
+  /** After every render. */
+  render: FacetViz;
+  "point:click": FacetVizPointEvent;
+  "point:contextMenu": FacetVizPointEvent;
+  "point:mouseOver": FacetVizPointEvent;
+  "point:mouseOut": FacetVizPointEvent;
+  /** A point's `drilldown` series is shown. */
+  drilldown: { id: string; series: SeriesOptions };
+  /** Back up a level. */
+  drillup: Record<string, never>;
 }
 
 export interface FacetVizPointEvent {
-  type: string;
+  type: "click" | "contextMenu" | "mouseOver" | "mouseOut";
   seriesName: string;
   seriesIndex: number;
   pointIndex: number;

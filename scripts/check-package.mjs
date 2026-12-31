@@ -29,6 +29,47 @@ console.log('[package] the published entry points import');
 `,
   );
   run('node', ['check.js'], dir);
+  // The types as a TypeScript project meets them, its own chart type included.
+  writeFileSync(
+    join(dir, 'types.ts'),
+    `import { BaseSeries, FacetViz, registerSeriesType } from 'facetviz';
+import type { ChartType, FacetVizPointEvent } from 'facetviz';
+
+declare module 'facetviz' {
+  interface CustomChartTypes { threshold: true }
+}
+
+class ThresholdSeries extends BaseSeries {
+  capabilities() { return { grouped: false, cartesian: true, stackable: false }; }
+  render(): void {}
+}
+registerSeriesType('threshold', ThresholdSeries);
+
+export const type: ChartType = 'threshold';
+// @ts-expect-error a type nobody registered
+export const typo: ChartType = 'treshold';
+
+export function make(el: HTMLElement): () => void {
+  const chart = new FacetViz(el, {
+    chart: { type: 'threshold', events: { load: (loaded) => loaded.update({ title: { text: 'Loaded' } }) } },
+    series: [{ type: 'threshold', data: [1] }, { type: 'line', data: [2] }],
+  });
+  // @ts-expect-error not an event
+  chart.on('point:clicked', () => {});
+  chart.on('drilldown', ({ id, series }) => console.log(id.length, series.data.length));
+  return chart.on('point:click', (ev) => {
+    const same: FacetVizPointEvent = ev;
+    console.log(same.seriesName.length, ev.pointIndex.toFixed());
+  });
+}
+`,
+  );
+  run(
+    'node',
+    [join(root, 'node_modules/typescript/bin/tsc'), '--noEmit', '--strict', '--target', 'es2022', '--module', 'nodenext', '--lib', 'es2022,dom', 'types.ts'],
+    dir,
+  );
+  console.log('[package] the published types compile');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

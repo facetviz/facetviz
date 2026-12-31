@@ -1839,8 +1839,14 @@ seriesEvents: { click: (ev) => console.log(ev.seriesName, ev.x, ev.y) }
 const off = chart.on('point:click', (ev) => { ... });
 ```
 
-Emitted event names for `chart.on()`: `point:click`, `point:mouseOver`,
-`point:mouseOut`, `render`.
+Events for `chart.on()`, each with its own payload type (`ChartEventMap`):
+
+| Event | Listener gets |
+| --- | --- |
+| `point:click`, `point:contextMenu`, `point:mouseOver`, `point:mouseOut` | The point event above (`FacetVizPointEvent`) |
+| `render` | The chart, after every render |
+| `drilldown` | `{ id, series }`: the drill-down series now shown |
+| `drillup` | `{}`: back up a level |
 
 ---
 
@@ -2116,6 +2122,19 @@ import {
 import { FacetViz, validateChartOptions } from "facetviz/core";
 import "facetviz/series/line"; // line, spline, step
 import "facetviz/series/pie"; // pie, donut
+```
+
+In TypeScript, add your own chart types to `CustomChartTypes` and `type`
+accepts them, while a misspelled one is still an error:
+
+```ts
+registerSeriesType("threshold", ThresholdSeries);
+
+declare module "facetviz" {
+  interface CustomChartTypes {
+    threshold: true;
+  }
+}
 ```
 
 The `facetviz/series/*` subpaths correspond to renderer modules rather than

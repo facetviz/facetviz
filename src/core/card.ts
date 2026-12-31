@@ -20,7 +20,7 @@ import {
 
 export type {
   CardAccentOptions, CardBadgeItem, CardBand, CardBarItem, CardChangeItem, CardChartItem, CardComparisonContext,
-  CardDividerItem, CardIconItem, CardImageItem, CardItem, CardItemPin, CardRingItem, CardRow, CardSpacerItem, CardStackItem,
+  CardDividerItem, CardIconItem, CardImageItem, CardItem, CardItemBase, CardItemPin, CardRingItem, CardRow, CardSpacerItem, CardStackItem,
   CardStyle, CardTextItem, CardTextSpan, CardTone, CardValue, CardValueContext, CardValueItem,
 } from "./cardItems.js";
 

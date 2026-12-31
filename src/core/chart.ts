@@ -25,6 +25,7 @@ import type {
   PartEvent,
   PartKind,
   AppendDataOptions,
+  ChartEventMap,
   MarkerOptions,
   DataLabelOptions,
   LabelContext,
@@ -6226,8 +6227,8 @@ export class FacetViz {
   // -- Public API --------------------------------------------------------
 
   /** Register a chart/point event callback. Returns an unsubscribe fn. */
-  on(event: string, listener: (payload: unknown) => void): () => void {
-    return this.events.on(event, listener);
+  on<K extends keyof ChartEventMap>(event: K, listener: (payload: ChartEventMap[K]) => void): () => void {
+    return this.events.on(event, listener as (payload: unknown) => void);
   }
 
   /**
