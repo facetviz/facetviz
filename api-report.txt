@@ -1720,6 +1720,8 @@ interface SeriesEvents {
 }
 
 interface SeriesOptions extends BoxplotSeriesOptions, WaterfallSeriesOptions, DumbbellSeriesOptions, GaugeSeriesOptions, HistogramSeriesOptions, PieSeriesOptions, BubbleSeriesOptions, ScatterSeriesOptions, SparklineSeriesOptions, RadialBarSeriesOptions, MapSeriesOptions, DecompSeriesOptions, HeatmapSeriesOptions, ColumnOptions {
+    startAngle?: number;
+    endAngle?: number;
     type?: ChartType;
     name?: string;
     data: PointInput[];

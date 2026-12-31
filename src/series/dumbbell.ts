@@ -28,13 +28,25 @@ import { circularArcPath, polarCenter, projectPolar } from "./polar.js";
  * choose between the point's own value and `this.options`'.
  */
 export interface DumbbellSeriesOptions {
-  /** Low-end marker colour. Defaults to the series colour. */
+  /**
+   * Low-end marker colour. Defaults to the series colour.
+   * @default series colour
+   */
   lowColor?: string;
-  /** High-end marker colour (also the legend swatch). Defaults to the series colour. */
+  /**
+   * High-end marker colour (also the legend swatch). Defaults to the series colour.
+   * @default series colour
+   */
   highColor?: string;
-  /** Connector line colour. */
+  /**
+   * Connector line colour.
+   * @default '#b0b0b0'
+   */
   connectorColor?: string;
-  /** Connector line thickness. */
+  /**
+   * Connector line thickness.
+   * @default 7
+   */
   connectorWidth?: number;
 }
 

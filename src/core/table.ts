@@ -91,11 +91,20 @@ export type FacetTableSortDirection = "asc" | "desc";
 export interface FacetTableSortIndicatorPaths {
   /** Paths per state; `none` is the unsorted column. */
   paths: { asc: string[]; desc: string[]; none: string[] };
-  /** Coordinate system of the paths. Default `0 0 14 14`. */
+  /**
+   * Coordinate system of the paths. Default `0 0 14 14`.
+   * @default "0 0 14 14"
+   */
   viewBox?: string;
-  /** Rendered width and height in pixels. Default `16`. */
+  /**
+   * Rendered width and height in pixels.
+   * @default 16
+   */
   size?: number;
-  /** Opacity of an unsorted column's icon. Default `0.5`. */
+  /**
+   * Opacity of an unsorted column's icon.
+   * @default 0.5
+   */
   unsortedOpacity?: number;
 }
 
@@ -156,22 +165,47 @@ export interface FacetTablePaginationLabels {
 }
 
 export interface FacetTablePaginationOptions {
-  /** Enable/disable pagination when an options object is supplied. Default `true`. */
+  /**
+   * Enable/disable pagination when an options object is supplied.
+   * @default true
+   */
   enabled?: boolean;
-  /** Number of rows rendered at once. Default `25`. */
+  /**
+   * Number of rows rendered at once.
+   * @default 25
+   */
   pageSize?: number;
-  /** Initial 1-based page. Later changes can use `setPage()`. Default `1`. */
+  /**
+   * Initial 1-based page. Later changes can use `setPage()`.
+   * @default 1
+   */
   page?: number;
-  /** Values offered by the page-size selector. Default `[10, 25, 50, 100]`. */
+  /**
+   * Values offered by the page-size selector.
+   * @default [10, 25, 50, 100]
+   */
   pageSizeOptions?: number[];
-  /** Show the page-size selector. Default `true`. */
+  /**
+   * Show the page-size selector.
+   * @default true
+   */
   showPageSize?: boolean;
-  /** Show numbered page buttons between previous and next. Default `true`. */
+  /**
+   * Show numbered page buttons between previous and next.
+   * @default true
+   */
   showPageNumbers?: boolean;
-  /** Maximum numbered page buttons shown at once. Default `5`. */
+  /**
+   * Maximum numbered page buttons shown at once.
+   * @default 5
+   */
   maxPageButtons?: number;
-  /** Keep controls visible even when all rows fit on one page. Default `false`. */
+  /**
+   * Keep controls visible even when all rows fit on one page.
+   * @default false
+   */
   alwaysShow?: boolean;
+  /** @default "left" */
   align?: "left" | "center" | "right";
   labels?: FacetTablePaginationLabels;
   onPageChange?: (page: number, pageSize: number) => void;
@@ -242,15 +276,25 @@ export type FacetTableCellFormatter<Row extends FacetTableRow> = (
 ) => string | Node;
 
 export interface FacetTableCellChartOptions<Row extends FacetTableRow> {
-  /** Chart renderer used in this column. Default `sparkline`. */
+  /**
+   * Chart renderer used in this column. Default `sparkline`.
+   * @default 'sparkline'
+   */
   type?: ChartType;
-  /** Cell chart height in pixels. Default `44`. */
+  /**
+   * Cell chart height in pixels.
+   * @default 44
+   */
   height?: number;
-  /** Minimum width reserved for the chart host. Default `120`. */
+  /**
+   * Minimum width reserved for the chart host.
+   * @default 120
+   */
   minWidth?: number;
   /**
    * `shared` gives every chart in this column the same value-axis domain,
    * making magnitudes comparable between rows. Default `independent`.
+   * @default 'independent'
    */
   scale?: "independent" | "shared";
   /**
@@ -292,7 +336,10 @@ export interface FacetTableColumn<Row extends FacetTableRow> {
   /** Horizontal cell alignment. `align` remains as a backwards-compatible alias. */
   horizontalAlign?: "left" | "center" | "right";
   align?: "left" | "center" | "right";
-  /** Vertical alignment for heading, value, and chart cells. Default `middle`. */
+  /**
+   * Vertical alignment for heading, value, and chart cells. Default `middle`.
+   * @default 'middle'
+   */
   verticalAlign?: "top" | "middle" | "bottom";
   /** Used by dimension/value alignment; inferred from the value when omitted. */
   role?: "dimension" | "value";
@@ -318,11 +365,17 @@ export interface FacetTableColumnGroup<Row extends FacetTableRow> {
   header: string;
   /** Child groups or leaf columns. Empty groups are not allowed. */
   columns: FacetTableColumnDefinition<Row>[];
-  /** Horizontal group-heading alignment. Default `center`. */
+  /**
+   * Horizontal group-heading alignment. Default `center`.
+   * @default 'center'
+   */
   horizontalAlign?: "left" | "center" | "right";
   /** Backwards-compatible alias for `horizontalAlign`. */
   align?: "left" | "center" | "right";
-  /** Vertical group-heading alignment. Default `middle`. */
+  /**
+   * Vertical group-heading alignment. Default `middle`.
+   * @default 'middle'
+   */
   verticalAlign?: "top" | "middle" | "bottom";
   /** Style this group header cell. */
   headerStyle?: FacetTableStyle;
@@ -340,12 +393,16 @@ export interface FacetTableOptions<Row extends FacetTableRow> {
   className?: string;
   /** Structural layout and responsive table behavior. */
   layout?: FacetTableLayoutOptions;
+  /** @default "No data" */
   emptyText?: string;
   /** Top-level visual overrides for every structural part of the table. */
   style?: FacetTableStyleOptions<Row>;
   /** Semantic header, row/column, and border appearance controls. */
   appearance?: FacetTableAppearanceOptions;
-  /** `true` uses defaults; an object customizes paging; omitted/false disables it. */
+  /**
+   * `true` uses defaults; an object customizes paging; omitted/false disables it.
+   * @default false
+   */
   pagination?: boolean | FacetTablePaginationOptions;
   /** Custom header sort icon. Defaults to stroked arrows. */
   sortIndicator?: FacetTableSortIndicator;

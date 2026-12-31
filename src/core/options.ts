@@ -195,20 +195,37 @@ export interface SeriesOptions
     DecompSeriesOptions,
     HeatmapSeriesOptions,
     ColumnOptions {
+  /**
+   * Where a radial bar's or a gauge's arc starts, in degrees.
+   * @default `-90` (radial bars), `180` (gauges)
+   */
+  startAngle?: number;
+  /**
+   * Where a radial bar's or a gauge's arc ends, in degrees.
+   * @default `180` (radial bars), `360` (gauges)
+   */
+  endAngle?: number;
+  /** @default `chart.type` */
   type?: ChartType;
   name?: string;
   data: PointInput[];
+  /** @default palette */
   color?: string;
   /**
    * Area/areaspline interior fill. A string uses a solid SVG paint; a linear
    * gradient uses object-bounding-box coordinates (0..1) by default.
+   * @default series colour
    */
   fillColor?: AreaFillColor;
   /** Group id used for stacking / grouping. Series sharing a stack pile up. */
   stack?: string | number;
   stacking?: StackingMode;
-  /** Which axis (by index) this series binds to. Enables combo charts. */
+  /**
+   * Which axis (by index) this series binds to. Enables combo charts.
+   * @default 0
+   */
   xAxis?: 0 | 1;
+  /** @default 0 */
   yAxis?: 0 | 1;
   /**
    * The pane it's drawn in, stacked down from 0 (side by side for horizontal
@@ -216,8 +233,12 @@ export interface SeriesOptions
    * axis and scale and they share the category axis. See `panes`.
    */
   pane?: number;
+  /** @default true */
   visible?: boolean;
-  /** Whether this series contributes an item to the chart legend. */
+  /**
+   * Whether this series contributes an item to the chart legend.
+   * @default true
+   */
   showInLegend?: boolean;
   /**
    * A heading its legend item is listed under. Neighbouring series with the
@@ -247,6 +268,7 @@ export interface SeriesOptions
    * sideways tick), clear of a bar's own label beside it.
    */
   labelAtEnd?: boolean;
+  /** @default 2 */
   lineWidth?: number;
   /**
    * Column/bar, pie/donut and box plot series: the outline of each bar,
@@ -260,11 +282,14 @@ export interface SeriesOptions
   /** Line-family and area series: SVG dash pattern for the line, e.g. '6 4'
    * (dashed) or '1 4' (dotted). Unset draws a solid line. */
   dashStyle?: string;
-  /** Line-family series: opacity (0..1) of the line and its markers;
+  /**
+   * Line-family series: opacity (0..1) of the line and its markers;
    * data labels have their own (`dataLabels.opacity`). Column/bar series: opacity of the bars' fill;
    * their data labels stay fully opaque. Scatter series: opacity of the
    * points' fill, also of points with their own color; their outline
-   * stays opaque. Box plot series: opacity of the boxes' fill. */
+   * stays opaque. Box plot series: opacity of the boxes' fill.
+   * @default 1
+   */
   opacity?: number;
   /** Areas in a stack: negative values hang below zero from a base of their
    * own, positive ones stand above, as columns do, rather than every series
@@ -287,6 +312,7 @@ export interface SeriesOptions
   size?: number;
   /** Marker configuration for point-based series. */
   marker?: MarkerOptions;
+  /** @default disabled */
   dataLabels?: DataLabelOptions;
   /** Radar/area fill opacity (0 = line only). */
   fillOpacity?: number;
@@ -319,14 +345,24 @@ export interface LinearGradientColor {
 export type AreaFillColor = string | LinearGradientColor;
 
 export interface MarkerOptions {
+  /** @default `false` (line/area), `true` (scatter, arearange) */
   enabled?: boolean;
+  /** @default `4` (line/area), `5` (scatter) */
   radius?: number;
-  /** `line`: a thin line across the value axis, as in a barcode chart. */
+  /**
+   * `line`: a thin line across the value axis, as in a barcode chart.
+   * @default 'circle'
+   */
   symbol?: "circle" | "square" | "diamond" | "triangle" | "rectangle" | "line";
+  /** @default series colour */
   fillColor?: string;
+  /** @default '#fff' */
   lineColor?: string;
+  /** @default 1 */
   lineWidth?: number;
+  /** @default 4 */
   height?: number; // for rectangle symbol only
+  /** @default 4 */
   width?: number; // for rectangle symbol only
 }
 
@@ -334,14 +370,18 @@ export interface DataLabelOptions {
   /**
    * Draw the label even where it overlaps one already drawn in the chart
    * (default false: a label that would overlap is left out).
+   * @default false
    */
   allowOverlap?: boolean;
   /** A label that would overlap one already drawn moves up or down a line
    * or two to a clear place first, and is left out only if none is. */
   nudge?: boolean;
+  /** @default false */
   enabled?: boolean;
+  /** @default '{y}' */
   format?: string; // e.g. '{y}' or '{point.name}: {y}'
   formatter?: (ctx: LabelContext) => string;
+  /** @default theme */
   color?: string;
   /** A label's own color from its point (e.g. red below zero); what it
    * returns wins over `color`, nothing returned keeps `color`. Column,
@@ -350,6 +390,7 @@ export interface DataLabelOptions {
   /** Opacity (0..1) of the labels, text and background, apart from the
    * series' own `opacity`. Unset: fully opaque. */
   opacity?: number;
+  /** @default '11px' */
   fontSize?: string;
   fontWeight?: string;
   /** `italic` slants the label. */
@@ -358,7 +399,10 @@ export interface DataLabelOptions {
   textDecoration?: "none" | "underline" | "line-through";
   /** The label's font, a CSS font-family list (no `var()`: it is an SVG attribute). */
   fontFamily?: string;
-  /** Horizontal text alignment relative to the resolved label position. */
+  /**
+   * Horizontal text alignment relative to the resolved label position.
+   * @default natural
+   */
   align?: "left" | "center" | "right";
   /**
    * Where the label sits relative to its point/bar/slice:
@@ -368,6 +412,7 @@ export interface DataLabelOptions {
    *  - pie / donut: inside-first by default (falling back to `outside` when a
    *    label does not fit); `outside` forces every label beyond the sector.
    *    `inside` explicitly selects the adaptive inside-first behaviour.
+   * @default type-dependent
    */
   position?:
     | "outside"
@@ -384,18 +429,25 @@ export interface DataLabelOptions {
    * top edge and `end` the bottom. Default `center`.
    */
   crossAlign?: "start" | "center" | "end";
-  /** Extra pixel offset applied in the label's natural direction. */
+  /**
+   * Extra pixel offset applied in the label's natural direction.
+   * @default 0
+   */
   distance?: number;
   /** Pixels to move the label right (negative: left), after placing it. */
   offsetX?: number;
   /** Pixels to move the label down (negative: up), after placing it. */
   offsetY?: number;
-  /** Rotate the label text (degrees). */
+  /**
+   * Rotate the label text (degrees).
+   * @default 0
+   */
   rotation?: number;
   /**
    * Label every `every`th point of the series only: points 0, n, 2n … in
    * the series' own order (its data's indexes, so gaps still count). Unset
    * or 1: every point. Line, area, scatter, bubble, column and bar.
+   * @default 1
    */
   every?: number;
   /**
@@ -444,8 +496,12 @@ export interface LabelContext {
 
 export interface TitleOptions {
   text?: string;
-  /** Render the title. Default `true` when text is present. */
+  /**
+   * Render the title. Default `true` when text is present.
+   * @default true
+   */
   enabled?: boolean;
+  /** @default 'center' */
   align?: "left" | "center" | "right";
   /** What `align` lines up with: the whole chart (default) or the plot
    * area, past the axis labels. Set on the title, it applies to the
@@ -454,9 +510,15 @@ export interface TitleOptions {
   /** Above the plot (default) or under everything else. Set on the title,
    * it applies to the subtitle too. */
   verticalAlign?: "top" | "bottom";
-  /** Space below the title block in pixels (above it, at the bottom). */
+  /**
+   * Space below the title block in pixels (above it, at the bottom).
+   * @default auto
+   */
   margin?: number;
-  /** Additional vertical offset applied to the rendered title. */
+  /**
+   * Additional vertical offset applied to the rendered title.
+   * @default 0
+   */
   offsetY?: number;
   style?: Partial<CSSStyleDeclaration> | Record<string, string>;
 }
@@ -465,13 +527,25 @@ export interface AxisTitleOptions {
   text?: string;
   /** Render the axis title. Default `true` when text is present. */
   enabled?: boolean;
-  /** Position along the axis. */
+  /**
+   * Position along the axis.
+   * @default 'center'
+   */
   align?: "start" | "center" | "end";
-  /** Gap between the tick labels and title in pixels. */
+  /**
+   * Gap between the tick labels and title in pixels.
+   * @default auto
+   */
   margin?: number;
-  /** Additional offset away from the plot in pixels. */
+  /**
+   * Additional offset away from the plot in pixels.
+   * @default 0
+   */
   offset?: number;
-  /** Polar x-axis placement. Ignored by Cartesian axes. */
+  /**
+   * Polar x-axis placement. Ignored by Cartesian axes.
+   * @default 'outer'
+   */
   position?: "outer" | "center";
   style?: Record<string, string>;
   /** A second, smaller line beyond the title. */
@@ -480,13 +554,17 @@ export interface AxisTitleOptions {
 }
 
 export interface AxisLabelOptions {
+  /** @default true */
   enabled?: boolean;
+  /** @default '{value}' */
   format?: string; // '{value}'
   formatter?: (value: number | string) => string;
+  /** @default 0 */
   rotation?: number;
   /**
    * Candidate rotations used when horizontal category labels overlap.
    * The first rotation that fits is selected before labels are thinned.
+   * @default [0]
    */
   autoRotation?: number[];
   /**
@@ -495,11 +573,17 @@ export interface AxisLabelOptions {
    * or thinned. The label's set size stays the largest. Default off.
    */
   shrinkToFit?: boolean | number;
-  /** Draw every Nth label. Automatic collision handling may choose a larger step. */
+  /**
+   * Draw every Nth label. Automatic collision handling may choose a larger step.
+   * @default auto
+   */
   step?: number;
   /** Maximum rendered width of one label in pixels. */
   maxWidth?: number;
-  /** What to do when a label exceeds `maxWidth`. Default `'ellipsis'`. */
+  /**
+   * What to do when a label exceeds `maxWidth`.
+   * @default 'ellipsis'
+   */
   overflow?: "ellipsis" | "hide";
   /** Category axes thinned to every Nth label: the last one is drawn too
    *  (the one before it left out when too close), e.g. a closing total. */
@@ -523,11 +607,13 @@ export interface AxisLabelOptions {
   /**
    * Unrotated labels along the bottom that don't fit their slot break onto
    * a second line at a space (both lines fitting) before being cut short.
+   * @default false
    */
   wrap?: boolean;
   /**
    * Polar x-axis placement. `inner` curves category labels around the centre
    * hole; ignored by Cartesian axes.
+   * @default 'outer'
    */
   position?: "outer" | "inner";
   /**
@@ -535,6 +621,7 @@ export interface AxisLabelOptions {
    * labels farther away from the plot. On polar x-axes, positive values move
    * inner labels toward the centre, outer labels away from the plot, and
    * inverted radial labels beside the vertical radius.
+   * @default contextual
    */
   offset?: number;
   style?: Record<string, string>;
@@ -546,31 +633,49 @@ export interface AxisOptions {
    * its elements). Defaults to `xAxis[0]`, `xAxis[1]`, `yAxis[0]`, `yAxis[1]`.
    */
   id?: string;
-  /** Render the axis at all. When false, no line/ticks/labels/grid are drawn
-   *  and no space is reserved for it. */
+  /**
+   * Render the axis at all. When false, no line/ticks/labels/grid are drawn
+   *  and no space is reserved for it.
+   * @default true
+   */
   enabled?: boolean;
   /** @deprecated Use `enabled`. Works until 1.0. */
   visible?: boolean;
-  /** Place the axis on the opposite side: y-axis → right, x-axis → top. */
+  /**
+   * Place the axis on the opposite side: y-axis → right, x-axis → top.
+   * @default false
+   */
   opposite?: boolean;
   /** Category labels for a categorical axis. */
   categories?: string[];
+  /** @default inferred */
   type?: "linear" | "log" | "category" | "datetime";
   /** Draw a vertical/horizontal guide line at the hovered position. */
   crosshair?: boolean;
   title?: AxisTitleOptions;
+  /** @default data min */
   min?: number;
+  /** @default data max */
   max?: number;
   /** Approximate number of ticks (linear axes). */
-  /** Approximate number of ticks on a linear axis. Default `4`. */
+  /**
+   * Approximate number of ticks on a linear axis.
+   * @default 4
+   */
   tickCount?: number;
+  /** @default enabled */
   labels?: AxisLabelOptions;
   /** SVG dash array for major grid lines, for example `'6 3'`. */
   gridLineDashStyle?: string;
-  /** On a category axis: grid lines through each category ('on', the
-   * default) or between neighbouring categories ('between'). */
+  /**
+   * On a category axis: grid lines through each category ('on', the
+   * default) or between neighbouring categories ('between').
+   * @default 'on'
+   */
   gridLinePlacement?: 'on' | 'between';
+  /** @default `1` on a value axis; none on a category axis */
   gridLineWidth?: number;
+  /** @default '#e6e6e6' */
   gridLineColor?: string;
   /**
    * Fill every other category band across the plot area. Only applies to
@@ -583,16 +688,30 @@ export interface AxisOptions {
    * Minor grid lines are disabled when this option is omitted.
    */
   minorTickInterval?: number | "auto";
-  /** Minor grid line thickness. Default `1` when minor grid lines are enabled. */
+  /**
+   * Minor grid line thickness. Default `1` when minor grid lines are enabled.
+   * @default 1
+   */
   minorGridLineWidth?: number;
-  /** Minor grid line colour. Defaults to `gridLineColor`. */
+  /**
+   * Minor grid line colour. Defaults to `gridLineColor`.
+   * @default major colour
+   */
   minorGridLineColor?: string;
-  /** SVG dash array for minor grid lines. Default `'2 2'`. */
+  /**
+   * SVG dash array for minor grid lines.
+   * @default '2 2'
+   */
   minorGridLineDashStyle?: string;
-  /** Tick marks' length in px (default 5; outside, at most 8, to leave the
-   * labels clear), color (default the axis line's), and side. */
+  /**
+   * Tick marks' length in px (default 5; outside, at most 8, to leave the
+   * labels clear), color (default the axis line's), and side.
+   * @default 5
+   */
   tickLength?: number;
+  /** @default axis line's */
   tickColor?: string;
+  /** @default 'outside' */
   tickPosition?: "outside" | "inside";
   /** A dotted line across the plot at zero, when the axis's range runs
    * through it (continuous axes); an object sets its color, width and dash. */
@@ -600,8 +719,12 @@ export interface AxisOptions {
   /** Short tick marks at the minor intervals (with `minorTickInterval`;
    * `minorGridLineWidth: 0` keeps the ticks without the grid lines). */
   minorTicks?: boolean;
+  /** @default '#ccd6eb' */
   lineColor?: string;
-  /** The axis line's width, px. Default 1; a y axis's 0 (none), except on a polar chart. */
+  /**
+   * The axis line's width, px. Default 1; a y axis's 0 (none), except on a polar chart.
+   * @default `1`; `0` on a y axis
+   */
   lineWidth?: number;
   /** Draw the small tick marks between the axis line and its labels. Default
    * true; a y axis's false, except on a polar chart. */
@@ -610,7 +733,10 @@ export interface AxisOptions {
   plotLines?: PlotLineOptions[];
   /** Shaded reference bands spanning an axis value interval. */
   plotBands?: PlotBandOptions[];
-  /** Reverse the axis direction. */
+  /**
+   * Reverse the axis direction.
+   * @default false
+   */
   reversed?: boolean;
   /**
    * `true`: the axis always reaches zero. `false`: it never forces zero, not
@@ -650,6 +776,7 @@ export interface AxisOptions {
    * On a second value axis with its own range: ticks on the first axis's
    * grid lines (as many, at the same heights) and zero level with the
    * first axis's zero, so the two read against one grid.
+   * @default false
    */
   alignTicks?: boolean;
   /**
@@ -677,20 +804,29 @@ export interface AxisOptions {
    * as on a plain category axis); `'all'` draws one between every leaf as
    * well; `'none'` draws none. The baseline stays either way (`lineWidth: 0`
    * hides it).
+   * @default 'groups'
    */
   groupLines?: "groups" | "all" | "none";
-  /** Aggregation used when collapsing points into nested-axis leaves. */
+  /**
+   * Aggregation used when collapsing points into nested-axis leaves.
+   * @default 'sum'
+   */
   aggregate?: "sum" | "avg" | "count" | "min" | "max";
 }
 
 export interface PlotLineOptions {
   /** Axis value the line is drawn at. */
   value: number | string;
+  /** @default '#e63946' */
   color?: string;
+  /** @default 1.5 */
   width?: number;
   /** Dash pattern, e.g. '4 3'. */
   dashStyle?: string;
-  /** Stacking order relative to the series (default drawn above grid, below series). */
+  /**
+   * Stacking order relative to the series (default drawn above grid, below series).
+   * @default 'below'
+   */
   zIndex?: "above" | "below";
   /**
    * Draws the line across only some categories of the other axis, not the
@@ -734,6 +870,7 @@ export interface PlotBandOptions {
   from: number | string;
   /** Band end value. */
   to: number | string;
+  /** @default `rgba(70,130,180,0.12)` */
   color?: string;
   /** An outline around the band. */
   borderColor?: string;
@@ -755,22 +892,34 @@ export interface PlotBandOptions {
 }
 
 export interface HoverStateOptions {
+  /** @default true */
   enabled?: boolean;
   /** Scale multiplier applied to a point on hover, e.g. 1.06. */
   scale?: number;
-  /** Brighten the point colour on hover by this ratio (0..1). */
+  /**
+   * Brighten the point colour on hover by this ratio (0..1).
+   * @default 0.08
+   */
   brightness?: number;
-  /** Outline the point on hover with a border this wide, in px (default 0: none). */
+  /**
+   * Outline the point on hover with a border this wide, in px (default 0: none).
+   * @default 0
+   */
   borderWidth?: number;
-  /** The hover border's color (default: a darker shade of the point's own). */
+  /**
+   * The hover border's color (default: a darker shade of the point's own).
+   * @default darker shade of the point's color
+   */
   borderColor?: string;
 }
 
 export interface TooltipOptions {
+  /** @default true */
   enabled?: boolean;
   /** Token string, e.g. '<b>{series}</b><br/>{x}: {y}'. */
   format?: string;
   formatter?: (ctx: TooltipContext) => string;
+  /** @default false */
   shared?: boolean;
   backgroundColor?: string;
   borderColor?: string;
@@ -847,6 +996,7 @@ export interface LegendColorKey {
 }
 
 export interface LegendOptions {
+  /** @default true */
   enabled?: boolean;
   /**
    * Gradient entries drawn before the series items. Hide the series they
@@ -867,31 +1017,59 @@ export interface LegendOptions {
    * is unchanged.
    */
   order?: string[];
-  /** Horizontal alignment (top/bottom legends) or which side (vertical legends). */
+  /**
+   * Horizontal alignment (top/bottom legends) or which side (vertical legends).
+   * @default 'center'
+   */
   align?: "left" | "center" | "right";
-  /** Vertical placement for a horizontal legend. */
+  /**
+   * Vertical placement for a horizontal legend.
+   * @default 'bottom'
+   */
   verticalAlign?: "top" | "bottom";
   /**
    * Item flow. `horizontal` (default) → a strip at top/bottom; `vertical` →
    * a stacked column placed on the left or right (per `align`).
+   * @default 'horizontal'
    */
   layout?: "horizontal" | "vertical";
-  /** Gap between the legend and adjacent chart content in pixels. */
+  /**
+   * Gap between the legend and adjacent chart content in pixels.
+   * @default contextual
+   */
   margin?: number;
-  /** Padding around the legend items in pixels. */
+  /**
+   * Padding around the legend items in pixels.
+   * @default 0
+   */
   padding?: number;
-  /** Horizontal translation applied after the legend is laid out. */
+  /**
+   * Horizontal translation applied after the legend is laid out.
+   * @default 0
+   */
   offsetX?: number;
-  /** Vertical translation applied after the legend is laid out. */
+  /**
+   * Vertical translation applied after the legend is laid out.
+   * @default 0
+   */
   offsetY?: number;
-  /** Gap between the colour symbol and its label. Default `6`. */
+  /**
+   * Gap between the colour symbol and its label.
+   * @default 6
+   */
   symbolPadding?: number;
   /** A short note after an item's name, smaller and lighter (e.g. what a
    *  pie slice's value is); long ones are cut, the whole note on hover. */
   itemNote?: (label: string) => string | null | undefined;
-  /** Gap after each item in a horizontal legend. Default `18`. */
+  /**
+   * Gap after each item in a horizontal legend.
+   * @default 18
+   */
   itemGap?: number;
-  /** Gap between rows/items. Default `6`. */
+  /**
+   * Gap between rows/items.
+   * @default 6
+   */
   rowGap?: number;
   itemStyle?: Record<string, string>;
 }
@@ -1019,16 +1197,26 @@ export interface TrellisOptions {
   columnOrder?: string[];
   /** The row panels' values in order, as `columnOrder`. */
   rowOrder?: string[];
-  /** Gap in px between panels. */
+  /**
+   * Gap in px between panels.
+   * @default `0` / `16`
+   */
   gap?: number;
-  /** Share the y scale across all panels (default true). */
+  /**
+   * Share the y scale across all panels.
+   * @default true
+   */
   sharedY?: boolean;
-  /** Share the x scale across all panels (default true). */
+  /**
+   * Share the x scale across all panels.
+   * @default true
+   */
   sharedX?: boolean;
   /**
    * Render as a cross-tab table: a single shared y-axis on the left and
    * x-axis along the bottom, with row/column dimension names shown once as
-   * headers rather than repeating a full axis in every cell. Default true.
+   * headers rather than repeating a full axis in every cell.
+   * @default true
    */
   table?: boolean;
 }
@@ -1276,16 +1464,24 @@ export interface AccessibilityPointContext {
 
 /** Accessibility hints applied to the chart and its rendered data points. */
 export interface AccessibilityOptions {
+  /** @default true */
   enabled?: boolean;
-  /** Overrides the auto description (defaults to the chart title). */
+  /**
+   * Overrides the auto description (defaults to the chart title).
+   * @default chart title or generated summary
+   */
   description?: string;
   /**
    * Enable roving keyboard navigation across rendered SVG data points.
    * Arrow keys move between points; Home/End jump to the first/last point;
-   * Enter/Space activate the same click path as a pointer. Default `true`.
+   * Enter/Space activate the same click path as a pointer.
+   * @default true
    */
   keyboardNavigation?: boolean;
-  /** Override the screen-reader label generated for each rendered point. */
+  /**
+   * Override the screen-reader label generated for each rendered point.
+   * @default generated label
+   */
   pointDescriptionFormatter?: (ctx: AccessibilityPointContext) => string;
 }
 
@@ -1329,29 +1525,45 @@ export interface DrilldownOptions {
 export type ChartOptionsUpdate = Clearable<Partial<ChartOptions>>;
 
 export interface ChartOptions {
+  /** @default {} */
   chart?: {
+    /** @default 'line' */
     type?: ChartType;
+    /** @default container width */
     width?: number;
+    /** @default 400 */
     height?: number;
+    /** @default theme background */
     backgroundColor?: string;
+    /** @default [16,16,16,16] */
     spacing?: [number, number, number, number]; // top right bottom left
-    /** px between the plot and the chart's edge (inside `spacing`) on each
+    /**
+     * px between the plot and the chart's edge (inside `spacing`) on each
      * side with no visible axis: one number, or top, right, bottom, left.
      * Default 6 above and below, 8 at the sides. 0 lets columns and areas
-     * stand right on the bottom edge, e.g. level with text beside them. */
+     * stand right on the bottom edge, e.g. level with text beside them.
+     * @default `6` / `8`
+     */
     plotPadding?: number | [number, number, number, number];
+    /** @default false */
     inverted?: boolean;
+    /** @default false */
     polar?: boolean;
     /**
      * Donut-style hole in a general polar chart. A number is pixels; a
      * percentage string is relative to the outer radius, e.g. `'35%'`.
+     * @default 0
      */
     polarInnerSize?: number | string;
-    /** Fill of the polar centre hole. Defaults to the chart background. */
+    /**
+     * Fill of the polar centre hole. Defaults to the chart background.
+     * @default chart background
+     */
     polarInnerBackgroundColor?: string;
     /**
      * Angular grid dividers. `spoke` draws through category centres;
      * `sector` draws category boundaries so each wedge is outlined.
+     * @default 'spoke'
      */
     polarGridLineMode?: "spoke" | "sector";
     /**
@@ -1359,22 +1571,33 @@ export interface ChartOptions {
      * `polygon`: straight edges between the categories' spokes, as a radar's
      * web. Needs categories on the angular axis (3 or more); otherwise
      * circles. Ignored when inverted.
+     * @default 'circle'
      */
     polarGridShape?: "circle" | "polygon";
     /**
      * How a polar chart's values map to radius: "linear" (default), or
      * "sqrt" so a wedge's area (not its length) grows with its value, as a
      * rose's should.
+     * @default 'linear'
      */
     polarRadius?: "linear" | "sqrt";
     events?: ChartEvents;
     /** @deprecated Use the root `colors`. Works until 1.0. */
     colors?: string[];
-    /** Enter animation (default enabled). Pass `false` to disable. */
+    /**
+     * Enter animation (default enabled). Pass `false` to disable.
+     * @default on
+     */
     animation?: boolean | AnimationOptions;
-    /** Drag-to-zoom. Pass `'x'` / `'xy'` or a {@link ZoomOptions} object. */
+    /**
+     * Drag-to-zoom. Pass `'x'` / `'xy'` or a {@link ZoomOptions} object.
+     * @default off
+     */
     zoom?: "x" | "y" | "xy" | false | ZoomOptions;
-    /** Auto re-render when the container resizes (default true). */
+    /**
+     * Auto re-render when the container resizes.
+     * @default true
+     */
     reflow?: boolean;
     /**
      * Hovering a mark highlights every series' mark at the same x as well
@@ -1387,6 +1610,7 @@ export interface ChartOptions {
      * and legend gaps, hiding data labels, and, at the smallest sizes, hiding
      * axis lines. Explicit margin options are never compacted. Default `true`;
      * pass `false` to preserve the full-size layout and every configured element.
+     * @default true
      */
     autoCompact?: boolean;
     /** @deprecated Use `autoCompact`. Works until 1.0. */
@@ -1400,6 +1624,7 @@ export interface ChartOptions {
      * including for an explicit `style.fontSize` you set on any of those;
      * pass `false` to render every font size verbatim, in real pixels,
      * regardless of the chart's own size.
+     * @default true
      */
     scaleFonts?: boolean;
     /**
@@ -1429,18 +1654,26 @@ export interface ChartOptions {
      * per point, and lines are min/max-decimated to the pixel resolution.
      * `true` forces it on; `false` disables it; the default auto-enables it past
      * the threshold. See {@link BoostOptions}.
+     * @default auto
      */
     boost?: boolean | BoostOptions;
   };
   title?: TitleOptions;
   subtitle?: TitleOptions;
+  /** @default {} */
   xAxis?: AxisOptions | AxisOptions[];
+  /** @default {} */
   yAxis?: AxisOptions | AxisOptions[];
+  /** @default enabled */
   tooltip?: TooltipOptions;
+  /** @default enabled */
   legend?: LegendOptions;
   plotOptions?: PlotOptions;
   series: SeriesOptions[];
-  /** Colours cycled through by series without an explicit colour. */
+  /**
+   * Colours cycled through by series without an explicit colour.
+   * @default theme palette
+   */
   colors?: string[];
   trellis?: TrellisOptions;
   /** Header levels, dividers, banding and field labels of nested axes and small multiples, and how panes are sized. */
@@ -1469,13 +1702,15 @@ export interface ChartOptions {
    * Visual theme. A built-in name (`'light'` | `'dark'` | `'high-contrast'` |
    * `'pastel'`), or a custom object (optionally extending a built-in via `base`).
    * Explicit `colors` / `chart.backgroundColor` / axis colours still win.
+   * @default 'light'
    */
   theme?: ThemeInput;
   /**
    * Month names, number separators and the built-in words ("Reset zoom",
    * "Back"): a language tag such as `'de-DE'`, which sets the names and
    * separators from the browser, or each on its own. Words stay English until
-   * given in `words`. Default English.
+   * given in `words`.
+   * @default English
    */
   locale?: LocaleInput;
   /** Wire series-level events without repeating on every series. */

@@ -18,53 +18,115 @@ import type { Point } from "../core/point.js";
 
 /** Per-gauge series options. */
 export interface GaugeSeriesOptions {
-  /** Minimum value of the gauge (default 0). */
+  /**
+   * Minimum value of the gauge.
+   * @default 0
+   */
   min?: number;
-  /** Maximum value of the gauge (default 100). */
+  /**
+   * Maximum value of the gauge.
+   * @default 100
+   */
   max?: number;
+  /** @default the `min` value */
   minLabel?: string;
+  /** @default the `max` value */
   maxLabel?: string;
-  /** Single colour for the value band (default: series colour). */
+  /**
+   * Single colour for the value band (default: series colour).
+   * @default series palette
+   */
   color?: string;
-  /** Background track colour (default: theme grid line colour). */
+  /**
+   * Background track colour (default: theme grid line colour).
+   * @default theme grid colour
+   */
   trackColor?: string;
-  /** Band thickness: pixels, or a percentage of the radius such as `'20%'`
-   * (default: auto ~18% of radius). */
+  /**
+   * Band thickness: pixels, or a percentage of the radius such as `'20%'`
+   * (default: auto ~18% of radius).
+   * @default adaptive, about 18%
+   */
   thickness?: number | string;
-  /** Give open track and value-band ends circular caps (default: false). */
+  /**
+   * Give open track and value-band ends circular caps.
+   * @default false
+   */
   roundedEnds?: boolean;
-  /** Arc start in degrees (default 180, at 9 o'clock). */
+  /**
+   * Arc start in degrees (default 180, at 9 o'clock).
+   * @default 180
+   */
   startAngle?: number;
-  /** Arc end in degrees (default 360, at 3 o'clock). The sweep may be up to 360°. */
+  /**
+   * Arc end in degrees (default 360, at 3 o'clock). The sweep may be up to 360°.
+   * @default 360
+   */
   endAngle?: number;
   /** Reference markers on the band. May also be set via `plotOptions.gauge`. */
   markers?: Array<{
     /** Value at which to place the marker (between min and max). */
     value: number;
-    /** Optional label override; defaults to the value. */
+    /**
+     * Optional label override; defaults to the value.
+     * @default marker value
+     */
     label?: string;
-    /** Optional colour for the marker line and label; defaults to the axis title colour. */
+    /**
+     * Optional colour for the marker line and label; defaults to the axis title colour.
+     * @default the axis title colour
+     */
     color?: string;
-    /** Label position: 'outside' (default) or 'inside' the band. */
+    /**
+     * Label position: 'outside' (default) or 'inside' the band.
+     * @default 'outside'
+     */
     labelPosition?: "outside" | "inside";
-    /** CSS font size, e.g. '14px'. Default '10px'. */
+    /**
+     * CSS font size, e.g. '14px'.
+     * @default '10px'
+     */
     fontSize?: string;
-    /** Opacity of the line and label, 0–1 (default 1). */
+    /**
+     * Opacity of the line and label, 0–1.
+     * @default 1
+     */
     opacity?: number;
   }>;
-  /** Show min/max labels at the band ends (default: true). */
+  /**
+   * Show min/max labels at the band ends.
+   * @default true
+   */
   showMinMax?: boolean;
-  /** Show the minimum label. `showMinMax: false` takes precedence. */
+  /**
+   * Show the minimum label. `showMinMax: false` takes precedence.
+   * @default true
+   */
   showMinLabel?: boolean;
-  /** Show the maximum label. `showMinMax: false` takes precedence. */
+  /**
+   * Show the maximum label. `showMinMax: false` takes precedence.
+   * @default true
+   */
   showMaxLabel?: boolean;
-  /** Centre value formatter. Receives the numeric value, returns a string. */
+  /**
+   * Centre value formatter. Receives the numeric value, returns a string.
+   * @default the value as it is
+   */
   centerFormatter?: (value: number) => string;
-  /** CSS centre value font size, e.g. '20px' (default: auto ~10-22px, from the dial's own radius). */
+  /**
+   * CSS centre value font size, e.g. '20px' (default: auto ~10-22px, from the dial's own radius).
+   * @default adaptive, 10–22 px
+   */
   centerFontSize?: string;
-  /** Position of the point/series name within each gauge (default: 'center'). */
+  /**
+   * Position of the point/series name within each gauge.
+   * @default 'center'
+   */
   namePosition?: "top" | "center" | "bottom";
-  /** Track/bg track opacity (default 0.15). */
+  /**
+   * Track/bg track opacity.
+   * @default 0.15
+   */
   trackOpacity?: number;
   /** Coloured stretches of the dial (zones such as red / amber / green),
    * drawn over the track. Values are clamped to min–max. */
@@ -88,10 +150,16 @@ export interface GaugeSeriesOptions {
         /** 0–1 (default 1). */
         opacity?: number;
       };
-  /** Draw the coloured band from min to the value (default: true, false
-   * with a needle). */
+  /**
+   * Draw the coloured band from min to the value (default: true, false
+   * with a needle).
+   * @default `true`; `false` with a needle
+   */
   valueBand?: boolean;
-  /** The value band's opacity, 0–1 (default 1). */
+  /**
+   * The value band's opacity, 0–1.
+   * @default 1
+   */
   valueOpacity?: number;
 }
 

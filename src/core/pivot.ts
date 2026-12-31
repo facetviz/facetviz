@@ -63,15 +63,24 @@ export interface PivotDataOptions<Row extends FacetTableRow> {
   rows: ReadonlyArray<PivotFieldInput<Row>>;
   columns: ReadonlyArray<PivotFieldInput<Row>>;
   measures: ReadonlyArray<PivotMeasure<Row>>;
-  /** Add hierarchical row subtotals after child rows. Default `false`. */
+  /**
+   * Add hierarchical row subtotals after child rows.
+   * @default false
+   */
   subtotals?: boolean;
   /** Add total rows/columns. Boolean enables or disables both. Default `false`. */
   grandTotals?: boolean | PivotGrandTotalsOptions;
-  /** Value used when no records exist for a pivot cell. Default `null`. */
+  /**
+   * Value used when no records exist for a pivot cell.
+   * @default null
+   */
   emptyValue?: unknown;
   /** Template or callback for subtotal row labels. Default `{value} — subtotal`. */
   subtotalLabel?: string | ((value: unknown, key: keyof Row & string, path: unknown[]) => string);
-  /** Label used by the grand-total row and column group. Default `Grand total`. */
+  /**
+   * Label used by the grand-total row and column group. Default `Grand total`.
+   * @default 'Grand total'
+   */
   grandTotalLabel?: string;
 }
 

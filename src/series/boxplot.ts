@@ -60,9 +60,12 @@ export interface BoxplotPointOptions {
  */
 export interface BoxplotSeriesOptions {
   boxColors?: BoxColors;
-  /** Outlier marker styling — see point-level `outliers`. Defaults to a
+  /**
+   * Outlier marker styling — see point-level `outliers`. Defaults to a
    *  small hollow circle (background-coloured fill, `boxColors.border`
-   *  stroke). */
+   *  stroke).
+   * @default hollow circle
+   */
   outlierMarker?: MarkerOptions;
 }
 

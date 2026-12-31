@@ -86,8 +86,8 @@ export class LineSeries extends BaseSeries {
     // The opacity fades the line and its markers; data labels have their own
     // (dataLabels.opacity), so they're drawn outside it.
     const marks =
-      typeof opacity === 'number' && Number.isFinite(opacity)
-        ? renderer.group({ class: 'facet-line-marks', opacity: Math.min(1, Math.max(0, opacity)) }, g)
+      typeof opacity === 'number' && opacity < 1
+        ? renderer.group({ class: 'facet-line-marks', opacity: Math.max(0, opacity) }, g)
         : g;
     const segments = this.pixelSegments(ctx);
     const data = segments.flat();

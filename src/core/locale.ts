@@ -69,23 +69,48 @@ export interface LocaleOptions {
   /**
    * A language tag such as `'de-DE'`: month and day names and the number
    * separators come from the browser. Anything set below wins over it.
+   * @default English
    */
   language?: string;
-  /** Between a number's whole and decimal part. Default `'.'`. */
+  /**
+   * Between a number's whole and decimal part.
+   * @default '.'
+   */
   decimal?: string;
-  /** Between groups of three digits, where a format asks for them (`,.0f`). Default `','`. */
+  /**
+   * Between groups of three digits, where a format asks for them (`,.0f`).
+   * @default ','
+   */
   thousands?: string;
-  /** Short forms of a thousand, million, billion and trillion (`.1s`). Default `['k', 'M', 'B', 'T']`. */
+  /**
+   * Short forms of a thousand, million, billion and trillion (`.1s`).
+   * @default ['k', 'M', 'B', 'T']
+   */
   units?: [string, string, string, string];
-  /** January to December, for `%B`. */
+  /**
+   * January to December, for `%B`.
+   * @default English
+   */
   months?: string[];
-  /** January to December, for `%b`. */
+  /**
+   * January to December, for `%b`.
+   * @default English
+   */
   shortMonths?: string[];
-  /** Sunday to Saturday, for `%A`. */
+  /**
+   * Sunday to Saturday, for `%A`.
+   * @default English
+   */
   days?: string[];
-  /** Sunday to Saturday, for `%a`. */
+  /**
+   * Sunday to Saturday, for `%a`.
+   * @default English
+   */
   shortDays?: string[];
-  /** The library's own words, such as `resetZoom` and `back`; those left out stay English. */
+  /**
+   * The library's own words, such as `resetZoom` and `back`; those left out stay English.
+   * @default English
+   */
   words?: Partial<LocaleWords>;
 }
 
