@@ -65,7 +65,11 @@ function resolveAxes(
     const m = id.match(new RegExp(`^${kind}\\[(\\d+)\\]$`));
     if (m) while (list.length <= Number(m[1])) list.push({});
   }
-  if (!list.length) return axis;
+  // A chart given no y axis still draws one, with the defaults set below.
+  if (!list.length) {
+    if (kind === "xAxis") return axis;
+    list.push({});
+  }
   const out = list.map((a, i) => {
     const over = byId[a.id ?? ""] ?? byId[`${kind}[${i}]`];
     const r = over ? merge({} as AxisOptions, a, over) : { ...a };
