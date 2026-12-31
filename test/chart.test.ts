@@ -908,8 +908,8 @@ describe('plotPadding', () => {
     const el = container();
     new FacetViz(el, {
       chart: { type: 'column', animation: false, height: 80, spacing: [0, 0, 0, 0], ...(padding !== undefined ? { plotPadding: padding } : {}) },
-      xAxis: { categories: ['A', 'B'], visible: false },
-      yAxis: { visible: false },
+      xAxis: { categories: ['A', 'B'], enabled: false },
+      yAxis: { enabled: false },
       legend: { enabled: false },
       series: [{ name: 'S', data: [3, 5] }],
     });

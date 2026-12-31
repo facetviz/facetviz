@@ -9,6 +9,7 @@
 import type { ChartOptions } from "./options.js";
 import type { ThemeInput } from "./theme.js";
 import { FacetViz } from "./chart.js";
+import { currentNames } from "./option-names.js";
 import { resolveTheme } from "./theme.js";
 import { formatValue, merge } from "./utils.js";
 import {
@@ -982,14 +983,14 @@ export class FacetCard {
         },
         title: { enabled: false },
         subtitle: { enabled: false },
-        xAxis: { visible: false },
-        yAxis: { visible: false },
+        xAxis: { enabled: false },
+        yAxis: { enabled: false },
         legend: { enabled: false },
         tooltip: { enabled: true },
         series: [],
         theme: this.options.theme,
       } as ChartOptions,
-      options,
+      currentNames(options),
     );
   }
 

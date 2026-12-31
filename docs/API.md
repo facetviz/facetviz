@@ -705,6 +705,13 @@ rows, columns, filters, or sorting change.
 
 The root object passed to `new FacetViz(container, options)`.
 
+**How options are named.** Each setting has one name. A group of settings (a
+title, the legend, an axis, a header level) is turned on and off with
+`enabled`; a single yes/no setting is named for what it does (`ticks`,
+`startOnZero`). `series.visible` is not a switch but a state, which the legend
+changes. Names from before 0.4 still work, with a console warning, until 1.0:
+see the [changelog](../CHANGELOG.md).
+
 | Key            | Type                                             | Default       | Description                                                           |
 | -------------- | ------------------------------------------------ | ------------- | --------------------------------------------------------------------- |
 | `chart`        | [`ChartConfig`](#chartoptions-chart)             | `{}`          | Chart-wide settings (type, size, background, events).                 |
@@ -743,7 +750,6 @@ The root object passed to `new FacetViz(container, options)`.
 | `polarGridLineMode`         | `'spoke' \| 'sector'`              | `'spoke'`        | Draw angular grid lines through category centres or along sector boundaries.                                      |
 | `polarGridShape`            | `'circle' \| 'polygon'`            | `'circle'`       | Value rings as circles, or polygons straight from spoke to spoke (a radar's web); needs 3+ categories.             |
 | `polarRadius`               | `'linear' \| 'sqrt'`              | `'linear'`       | How values map to radius on a polar chart: `'sqrt'` makes a wedge's area (not its length) grow with its value, as a rose's should. |
-| `colors`                    | `string[]`                         | –                | Alias of top-level `colors`.                                                                                      |
 | `events`                    | [`ChartEvents`](#events)           | –                | Chart-level `load` / `render` / `click` callbacks.                                                                |
 | `responsive`                | `boolean`                          | `true`           | Compact default axis-title/legend gaps on constrained charts, hide data labels when the plot area (inside axes, title and legend) is under 100 px on its short side (stacked columns and bars instead drop only the labels that don't fit their own segment), and hide axis lines below 110 px; explicit margins stay fixed and `false` disables automatic simplification. |
 | `scaleFonts`                | `boolean`                          | `true`           | Scale default and explicitly configured chart font sizes with chart dimensions. Set `false` when a supplied `fontSize` must remain an exact CSS pixel value. |
@@ -776,7 +782,7 @@ Applies to both `xAxis` and `yAxis`. A **category axis** is used when
 
 | Key                      | Type                                            | Default      | Description                                                                                                                                        |
 | ------------------------ | ----------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `visible`                | `boolean`                                       | `true`       | When `false`, nothing is drawn and **no space is reserved** for the axis.                                                                          |
+| `enabled`                | `boolean`                                       | `true`       | When `false`, nothing is drawn and **no space is reserved** for the axis.                                                                          |
 | `opposite`               | `boolean`                                       | `false`      | Move the axis to the opposite side: **y → right**, **x → top**. For a nested x-axis this triggers the [split layout](#nested-hierarchical-x-axis). |
 | `categories`             | `string[]`                                      | –            | Category labels; makes this a categorical axis.                                                                                                    |
 | `type`                   | `'linear' \| 'log' \| 'category' \| 'datetime'` | inferred     | Scale type. An x axis set to `'linear'` keeps columns and bars at their numbers (points `{ x: 4.4, y: 38 }`), each 4–24px wide; on the canvas it runs from just below its smallest number to just above its largest (room for half a column; its own min / max kept, and zero when all values are on one side of it) with round ticks inside, about one per 70px; a tick at a panel's right edge is left out, and up a bar chart's side values grow upwards. `plotLines` on it are drawn in every panel. A `'datetime'` x axis on the canvas (in panels too) is a timeline: half a period's room at each end, ticks by year, month or day as the range calls for. |
@@ -1503,19 +1509,19 @@ xAxis: { dimensions: ['Region', 'Category'], aggregate: 'sum', opposite: true },
 ```ts
 canvas: {
   headers: { Region: { size: 24, label: { style: { fontWeight: '700' } }, background: '#f6f7fb' },
-             Category: { visible: false } },          // hide one level; its room goes to the panes
+             Category: { enabled: false } },          // hide one level; its room goes to the panes
   dividers: { columns: { level: 0, color: '#999', width: 1, dashStyle: '4 2' } },
   banding: { columns: { color: 'rgba(0,0,0,.04)', headerColor: 'rgba(0,0,0,.06)', level: 0 } },
-  fieldLabels: { columns: { visible: true } },
+  fieldLabels: { columns: { enabled: true } },
 }
 ```
 
 | Key | Description |
 | --- | --- |
-| `headers[field]` | `visible`, `size` (px: height across columns, width down rows), `label` (`style`, `rotation`, `format` with `{value}`), `background` |
+| `headers[field]` | `enabled`, `size` (px: height across columns, width down rows), `label` (`style`, `rotation`, `format` with `{value}`), `background` |
 | `dividers.columns` / `.rows` | `level`: a header level (it and every level outside it), `'all'` (every category too) or `'none'`; default every header level. `color`, `width`, `dashStyle`. `xAxis.groupLines` still works when this isn't set. |
 | `banding.columns` / `.rows` | Every other group of `level` (default the innermost header level) shaded in the panes (`color`) and its header cells (`headerColor`); `size` groups per band |
-| `fieldLabels.columns` / `.rows` | `visible`: the header fields' names beside their levels (`data-fv-kind="fieldLabel"`), bold above their (regular) values; `text` in place of the name, e.g. `Region / Segment` |
+| `fieldLabels.columns` / `.rows` | `enabled`: the header fields' names beside their levels (`data-fv-kind="fieldLabel"`), bold above their (regular) values; `text` in place of the name, e.g. `Region / Segment` |
 
 Horizontal bars (`chart.type: 'bar'` or `inverted`) use `.rows`: the levels run
 down the left, the outer level farthest out.
@@ -1714,14 +1720,14 @@ Every axis is addressed by its canvas id (`xAxis[0]`, `yAxis[1]`, or its own
 
 ```ts
 yAxis: [{ id: 'sales@rows' }, { id: 'target@rows:dual', sync: true }],
-canvas: { axes: { 'sales@rows': { range: { mode: 'fixed', start: 0, end: 'auto' }, title: { text: 'Sales', subtitle: 'in $K' } } } },
+canvas: { axes: { 'sales@rows': { min: 0, title: { text: 'Sales', subtitle: 'in $K' } } } },
 ```
 
 | Option | Description |
 | --- | --- |
-| `range.mode` | `'auto'` / `'uniform'` (one range for every pane row or column the axis repeats on) / `'independent'` (each its own; small multiples) / `'fixed'` |
-| `range.start`, `range.end` | With `fixed`: a number or `'auto'` for that end (same as `min` / `max`) |
-| `range.includeZero` / `startOnZero` | `true` always reaches zero; `false` never forces it, not even under columns |
+| `range.mode` | `'auto'` / `'uniform'` (one range for every pane row or column the axis repeats on) / `'independent'` (each its own; small multiples) |
+| `min`, `max` | Fixed ends of the range; leave one out and it is set by the data |
+| `startOnZero` | `true` always reaches zero; `false` never forces it, not even under columns |
 | `type: 'log'` + `log.mode` | `'positive'` (default) or `'symmetric'` (through zero, logarithmic either side); `log.base` sets the powers ticks fall on |
 | `tickInterval`, `tickOrigin` | Major ticks every interval from the origin; `'none'` draws no ticks, labels or grid lines |
 | `title.subtitle` | A second, smaller line beyond the title (`title.subtitleStyle`) |

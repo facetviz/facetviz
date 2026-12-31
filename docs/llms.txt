@@ -506,7 +506,7 @@ and set `series:'value'`:
 Axes, legend, background, animation, responsive font scaling, and per-chart
 resize observation are disabled/minimized by default for compact cell charts.
 Override axes, legend, tooltip, and plot settings through `chart.options`.
-Set `xAxis.visible:true`/`yAxis.visible:true` when axes should be drawn.
+Set `xAxis.enabled:true`/`yAxis.enabled:true` when axes should be drawn.
 FacetTable uses one ResizeObserver for the whole table. `scale:'shared'` computes
 one value-axis domain from all rows in that chart column, including rows on
 other pages; use it when magnitudes must be comparable. `independent` emphasizes
@@ -673,7 +673,6 @@ interface ChartOptions {
     polarInnerSize?: number|string;           // pixels or e.g. '35%'
     polarInnerBackgroundColor?: string;       // e.g. '#fff'
     polarGridLineMode?: 'spoke'|'sector';     // category centres or boundaries
-    colors?: string[];
     animation?: boolean | { enabled?: boolean; duration?: number; easing?: string };
     zoom?: 'x' | 'y' | 'xy' | false | { type?: 'x'|'y'|'xy'|false };
     reflow?: boolean;                         // default true
@@ -692,7 +691,7 @@ interface ChartOptions {
   legend?: LegendOptions;
   plotOptions?: { series?: Partial<SeriesOptions>; [type: string]: Partial<SeriesOptions>|undefined };
   series: SeriesOptions[];                    // REQUIRED
-  colors?: string[];                          // palette; chart.colors has precedence
+  colors?: string[];                          // palette; overrides the theme's
   theme?: 'light'|'dark'|'high-contrast'|'pastel'|ThemeObject;
   trellis?: { columns?: string; rows?: string; gap?: number;
               sharedX?: boolean; sharedY?: boolean; table?: boolean };
@@ -731,7 +730,7 @@ interface ChartOptions {
 
 ```ts
 interface AxisOptions {
-  visible?: boolean;
+  enabled?: boolean;                         // false: nothing drawn, no space kept
   opposite?: boolean;                        // x→top, y→right
   categories?: string[];
   type?: 'linear'|'log'|'category'|'datetime';
@@ -997,7 +996,7 @@ Type-specific series options:
 
 - Prefer `theme` or a root palette over repeated series colors.
 - Built-ins: `'light'`, `'dark'`, `'high-contrast'`, `'pastel'`.
-- `chart.colors` overrides top-level `colors`, which overrides theme colors.
+- Top-level `colors` overrides theme colors. (`chart.colors` is its old name.)
 - An explicit `series.color` intentionally opts that series out of later palette
   changes.
 - Use consistent color for the same concept across charts. Do not rely on color

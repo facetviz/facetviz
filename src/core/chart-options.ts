@@ -16,8 +16,8 @@ import { merge } from "./utils.js";
  */
 const SPARKLINE_DEFAULTS: Partial<ChartOptions> = {
   chart: { spacing: [2, 2, 2, 2] },
-  xAxis: { visible: false },
-  yAxis: { visible: false },
+  xAxis: { enabled: false },
+  yAxis: { enabled: false },
   legend: { enabled: false },
 };
 
@@ -56,7 +56,7 @@ export function resolveChartOptions(user: ChartOptions): ChartOptions {
 /**
  * Each axis with its `canvas.axes` settings laid over it (by its `id`, or
  * `xAxis[0]`…), and its `range` read into the bounds the scales use:
- * `fixed` start / end become `min` / `max`, `includeZero` `startOnZero`.
+ * `fixed` start / end (older names) become `min` / `max`, `includeZero` `startOnZero`.
  */
 function resolveAxes(
   axis: AxisOptions | AxisOptions[] | undefined,

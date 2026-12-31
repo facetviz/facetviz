@@ -8,7 +8,7 @@ export const DEFAULT_OPTIONS: Partial<ChartOptions> = {
     spacing: [16, 16, 16, 16],
     inverted: false,
     polar: false,
-    // `backgroundColor`, `colors`, `width`, and `height` are intentionally
+    // `backgroundColor`, `width`, and `height` are intentionally
     // left unset so the theme (and the container's actual size) can supply
     // them — the constructor falls back to clientWidth/clientHeight, then a
     // hardcoded 640×400, only once it sees these are genuinely unset.

@@ -285,7 +285,7 @@ export class HeaderTiers {
     // Header levels: below, a row each (label 12 px into it); on top, each
     // label 4 px above its row's bottom.
     this.cfg.cells.forEach((level, l) => {
-      if (this.header(l).visible === false) return;
+      if (this.header(l).enabled === false) return;
       for (const placed of level) {
         const { rect } = placed;
         const y = split ? rect.y + rect.height - 4 : rect.y + 12;
@@ -327,7 +327,7 @@ export class HeaderTiers {
     }
 
     this.cfg.cells.forEach((level, l) => {
-      if (this.header(l).visible === false) return;
+      if (this.header(l).enabled === false) return;
       for (const placed of level) {
         const { rect } = placed;
         this.headerText(placed, l, rect.x + rect.width / 2, rect.y + rect.height / 2 + 4, { "text-anchor": "middle" }, g);
@@ -417,7 +417,7 @@ export class HeaderTiers {
   /** Field names beside their levels, when asked for. */
   private drawFieldLabels(g: SVGGElement): void {
     const opts = this.cfg.vertical ? this.cfg.canvas.fieldLabels?.rows : this.cfg.canvas.fieldLabels?.columns;
-    if (!opts?.visible) return;
+    if (!opts?.enabled) return;
     const { renderer, plot, fields, vertical, split } = this.cfg;
     const style = { ...FONTS.axisLabel, "font-weight": "600", fill: THEME.axis.labelColor, ...sanitizeStyle(opts.style) };
     const put = (field: string, x: number, y: number, anchor: string) => {
@@ -427,7 +427,7 @@ export class HeaderTiers {
     };
     this.cfg.cells.forEach((level, l) => {
       const rect = level[0]?.rect;
-      if (!rect || this.header(l).visible === false) return;
+      if (!rect || this.header(l).enabled === false) return;
       if (vertical) put(fields[l], rect.x + rect.width / 2, plot.y - 6, "middle");
       else put(fields[l], plot.x - 6, split ? rect.y + rect.height - 4 : rect.y + 12, "end");
     });

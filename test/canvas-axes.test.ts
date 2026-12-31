@@ -38,16 +38,16 @@ describe('axis objects', () => {
   });
 
   it('fixes either end of the range, leaving the other automatic', () => {
-    const both = labels(column([1, 2, 3, 4], { yAxis: { range: { mode: 'fixed', start: 0, end: 10 } } }), 'yAxis[0]');
+    const both = labels(column([1, 2, 3, 4], { yAxis: { min: 0, max: 10 } }), 'yAxis[0]');
     expect(both[0]).toBe('0');
     expect(both[both.length - 1]).toBe('10');
-    const endOnly = labels(column([1, 2, 3, 4], { yAxis: { range: { mode: 'fixed', start: 'auto', end: 20 } } }), 'yAxis[0]');
+    const endOnly = labels(column([1, 2, 3, 4], { yAxis: { max: 20 } }), 'yAxis[0]');
     expect(endOnly[endOnly.length - 1]).toBe('20');
   });
 
   it('lets columns start above zero when zero is not included', () => {
     expect(labels(column([100, 104, 108, 110]), 'yAxis[0]')[0]).toBe('0');
-    const lifted = labels(column([100, 104, 108, 110], { yAxis: { range: { includeZero: false } } }), 'yAxis[0]');
+    const lifted = labels(column([100, 104, 108, 110], { yAxis: { startOnZero: false } }), 'yAxis[0]');
     expect(Number(lifted[0])).toBeGreaterThan(90);
   });
 

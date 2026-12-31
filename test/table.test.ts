@@ -440,7 +440,7 @@ describe("FacetTable", () => {
     const cats = table.charts.map((chart) => (chart.options.xAxis as { categories?: string[] }).categories);
     expect(cats).toEqual([["x", "y"], ["z"]]);
     // Axes stay hidden under the cell's own options.
-    expect((table.charts[0].options.xAxis as { visible?: boolean }).visible).toBe(false);
+    expect((table.charts[0].options.xAxis as { enabled?: boolean }).enabled).toBe(false);
   });
 
   it("resizes a resizable column from its heading's handle, by pointer or keys", () => {
