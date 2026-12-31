@@ -27,6 +27,11 @@ Pin `~0.2.0` to take only patches.
 
 - **A radar chart's series were drawn far outside the chart** when their
   values were above 1. The outer ring is now the largest value.
+- **Some bad data threw instead of drawing what it could** (#6). A sankey link
+  that closes a loop is left out with a console warning (validation reports
+  `sankey.cycle` as a warning, no longer an error); an invalid date counts as
+  blank in a pivot; a chart with no `series`, or a series with no `data`, is
+  empty.
 - **A butterfly chart's side names were drawn over its tick labels.** They
   have a line of their own below them.
 - **A side axis's title touched its tick labels on a small chart.** The gap

@@ -33,14 +33,19 @@ export function resolveChartOptions(user: ChartOptions): ChartOptions {
   );
   const globalType = merged.chart?.type ?? "line";
   const plot = merged.plotOptions ?? {};
-  merged.series = user.series.map((series) => {
+  // A chart whose data hasn't come yet is empty, not an error.
+  if (user.series != null && !Array.isArray(user.series))
+    throw new TypeError("FacetViz: series must be an array");
+  merged.series = (user.series ?? []).map((series, i) => {
+    if (series.data != null && !Array.isArray(series.data))
+      throw new TypeError(`FacetViz: series[${i}].data must be an array`);
     const type = (series.type ?? globalType) as ChartType;
     return merge(
       {} as SeriesOptions,
       plot.series ?? {},
       plot[type] ?? {},
       { type },
-      series,
+      { ...series, data: series.data ?? [] },
     );
   });
   merged.xAxis = resolveAxes(merged.xAxis, "xAxis", merged);

@@ -2190,7 +2190,7 @@ function groupPathSignature(groupPath: ReadonlyArray<unknown>): string {
 }
 
 function groupPathValueSignature(value: unknown): string {
-  if (value instanceof Date) return "date:" + value.toISOString();
+  if (value instanceof Date) return "date:" + value.getTime();
   if (value && typeof value === "object") {
     try {
       return "object:" + JSON.stringify(value);

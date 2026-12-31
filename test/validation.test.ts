@@ -218,9 +218,8 @@ describe('configuration validation', () => {
         { from: 'C', to: '', weight: 0 },
       ] }],
     });
-    expect(result.errors.map((issue) => issue.code)).toEqual(expect.arrayContaining([
-      'sankey.cycle', 'sankey.link.required',
-    ]));
+    expect(result.errors.map((issue) => issue.code)).toContain('sankey.link.required');
+    expect(result.warnings.map((issue) => issue.code)).toContain('sankey.cycle');
   });
 
   it('warns about missing hierarchy parents and drilldown references', () => {

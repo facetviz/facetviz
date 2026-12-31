@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FacetViz } from '../src/index.js';
 
 function container(width = 600, height = 400): HTMLElement {
@@ -113,14 +113,24 @@ describe('regressions', () => {
     })).toThrow(/positive integer/);
   });
 
-  it('rejects cyclic sankey data', () => {
-    expect(() => new FacetViz(container(), {
+  it('leaves out sankey links that close a loop, with a warning', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = container();
+    new FacetViz(el, {
       chart: { type: 'sankey', animation: false },
       series: [{ data: [
         { from: 'A', to: 'B', weight: 1 },
-        { from: 'B', to: 'A', weight: 1 },
+        { from: 'B', to: 'C', weight: 1 },
+        { from: 'C', to: 'A', weight: 1 },
+        { from: 'C', to: 'C', weight: 1 },
+        { from: 'A', to: 'C', weight: 1 },
       ] }],
-    })).toThrow(/acyclic/);
+    });
+    const labels = [...el.querySelectorAll('.facet-sankey .facet-point')].map((n) => n.getAttribute('aria-label')).filter(Boolean);
+    expect(labels.map((l) => l!.replace(/^.*: |, weight.*$/g, ''))).toEqual(['A to B', 'B to C', 'A to C']);
+    expect(warn.mock.calls).toHaveLength(1);
+    expect(warn.mock.calls[0][0]).toMatch(/C → A, C → C/);
+    warn.mockRestore();
   });
 
   it('restores responsive option overrides when rendering throws', () => {

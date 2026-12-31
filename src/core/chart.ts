@@ -6225,7 +6225,7 @@ export class FacetViz {
   /** Replace one series' data in place and re-render (incremental update). */
   setData(seriesIndex: number, data: SeriesOptions["data"]): void {
     if (this.destroyed) return;
-    const opts = this.userOptions.series[seriesIndex];
+    const opts = this.userOptions.series?.[seriesIndex];
     if (!opts) return;
     const nextOptions = {
       ...this.userOptions,
@@ -6256,7 +6256,7 @@ export class FacetViz {
     options: AppendDataOptions = {},
   ): void {
     if (this.destroyed || points.length === 0) return;
-    const opts = this.userOptions.series[seriesIndex];
+    const opts = this.userOptions.series?.[seriesIndex];
     if (!opts) return;
     const maxPoints = options.maxPoints;
     if (
@@ -6264,7 +6264,7 @@ export class FacetViz {
       (!Number.isSafeInteger(maxPoints) || maxPoints <= 0)
     )
       throw new RangeError("FacetViz.appendData(): maxPoints must be a positive integer.");
-    let data = [...opts.data, ...points];
+    let data = [...(opts.data ?? []), ...points];
     if (maxPoints !== undefined && data.length > maxPoints)
       data = data.slice(data.length - maxPoints);
     const nextOptions = {

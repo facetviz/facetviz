@@ -287,7 +287,7 @@ function buildPivotTree<Row extends FacetTableRow>(
   rows.forEach((row) => {
     let node = root;
     fields.forEach((field) => {
-      const value = row[field.key];
+      const value = pivotFieldValue(row[field.key]);
       const signature = pivotValueSignature(value);
       let child = node.children.get(signature);
       if (!child) {
@@ -389,7 +389,7 @@ function assignPivotValues<Row extends FacetTableRow>(
 ): void {
   const buckets = new Map<string, Row[]>();
   sourceRows.forEach((row) => {
-    const signature = pivotPathSignature(columnFields.map((field) => row[field.key]));
+    const signature = pivotPathSignature(columnFields.map((field) => pivotFieldValue(row[field.key])));
     const bucket = buckets.get(signature);
     if (bucket) bucket.push(row);
     else buckets.set(signature, [row]);
@@ -439,7 +439,7 @@ function orderedPivotChildren<Row extends FacetTableRow>(
   if (!order) return children;
   const sourceIndex = new Map(children.map((child, index) => [child, index]));
   const explicit = Array.isArray(order)
-    ? new Map(order.map((value, index) => [pivotValueSignature(value), index]))
+    ? new Map(order.map((value, index) => [pivotValueSignature(pivotFieldValue(value)), index]))
     : undefined;
   return children.sort((a, b) => {
     let compared = 0;
@@ -476,6 +476,11 @@ function uniquePivotKey(base: string, used: Set<string>): string {
   while (used.has(key)) key = `${base}_${suffix++}`;
   used.add(key);
   return key;
+}
+
+/** An invalid date is no date: it counts as blank. */
+function pivotFieldValue(value: unknown): unknown {
+  return value instanceof Date && Number.isNaN(value.getTime()) ? null : value;
 }
 
 function pivotPathSignature(path: ReadonlyArray<unknown>): string {
