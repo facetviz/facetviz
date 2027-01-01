@@ -14,7 +14,9 @@ const metrics = {
 // 0.5: 122,764 B gzip, with four chart types (path, polygon, bump, waffle),
 // what keeps marks between draws, and what lets the core leave out its
 // layouts (the core's own budget is in check-modular-bundles.mjs).
-const budgets = { rawBytes: 390_000, gzipBytes: 124_000 };
+// 1.0: 125,009 B gzip, with what readers of a screen reader need: tooltips read
+// out, and canvas charts' data as a table.
+const budgets = { rawBytes: 395_000, gzipBytes: 126_500 };
 
 console.log(`[bundle-size] ${JSON.stringify({ ...metrics, budgets })}`);
 

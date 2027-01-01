@@ -52,10 +52,13 @@ describe.sequential('modular entrypoints', () => {
     expect(panes).toThrow('import "facetviz/layouts/panes"');
     const validated = draw({ validation: true });
     expect(validated).toThrow('import "facetviz/validation"');
+    const table = draw({ accessibility: { dataTable: true } });
+    expect(table).toThrow('import "facetviz/data-table"');
 
     await import('../src/entries/layouts/all.js');
     await import('../src/entries/validation.js');
-    for (const chart of [polar, trellis, nested, panes, validated]) expect(chart).not.toThrow();
+    await import('../src/entries/data-table.js');
+    for (const chart of [polar, trellis, nested, panes, validated, table]) expect(chart).not.toThrow();
   });
 
   it('the default entrypoint remains backward-compatible and registers all types', async () => {

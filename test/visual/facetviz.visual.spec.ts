@@ -95,3 +95,20 @@ for (const mode of ['horizontal-waterfall', 'horizontal-range']) {
     await expect(page.locator(`[data-fixture="${mode}"]`)).toHaveScreenshot(`${mode}.png`);
   });
 }
+
+test('the data of a canvas chart opens as a table from the keyboard', async ({ page }) => {
+  await page.goto('/test/visual/fixtures.html?mode=canvas-data');
+  await waitForFixture(page);
+  const open = page.getByRole('button', { name: 'Show data as a table' });
+  await open.focus();
+  await expect(page.locator('[data-fixture="canvas-data"]')).toHaveScreenshot('data-table-button.png');
+  await page.keyboard.press('Enter');
+  const next = page.getByRole('button', { name: 'Next' });
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect(next).toBeFocused();
+  await expect(page.locator('.facet-data-table').getByRole('status')).toHaveText('Page 2 of 20');
+  await expect(page.locator('[data-fixture="canvas-data"]')).toHaveScreenshot('data-table.png');
+  await page.keyboard.press('Escape');
+  await expect(open).toBeFocused();
+});

@@ -30,6 +30,13 @@ const WORDS = {
   candleDescription: "open {open}, high {high}, low {low}, close {close}",
   spanDescription: "start {start}, end {end}",
   unknown: "unknown",
+  // The chart's data as a table
+  showData: "Show data as a table",
+  dataOf: "Data of {chart}",
+  close: "Close",
+  category: "Category",
+  series: "Series",
+  dataPoint: "Data point",
   // Tables
   noData: "No data",
   filterPlaceholder: "Filter…",

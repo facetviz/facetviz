@@ -18,12 +18,35 @@ let descriptions = 0;
 
 const containerAnchors = new WeakMap<HTMLElement, ContainerAnchorState>();
 
+/**
+ * Lets a container place absolute children, until the function returned is
+ * called. Counted, as several charts and tooltips may share one container.
+ */
+export function anchorContainer(container: HTMLElement): () => void {
+  let state = containerAnchors.get(container);
+  if (!state) {
+    state = {
+      count: 0,
+      changed: getComputedStyle(container).position === 'static',
+      originalPosition: container.style.position,
+    };
+    containerAnchors.set(container, state);
+    if (state.changed) container.style.position = 'relative';
+  }
+  state.count++;
+  return () => {
+    if (--state.count) return;
+    if (state.changed) container.style.position = state.originalPosition;
+    containerAnchors.delete(container);
+  };
+}
+
 export class Tooltip {
   private el: HTMLDivElement;
   /** The tooltip's text for screen readers, which a focused mark points to. */
   private description = document.createElement('div');
   private options: TooltipOptions;
-  private anchorState: ContainerAnchorState;
+  private release: () => void;
 
   constructor(private container: HTMLElement, options: TooltipOptions, private locale?: () => LocaleInput | undefined) {
     this.options = options;
@@ -59,24 +82,7 @@ export class Tooltip {
       opacity: '0',
       zIndex: '10',
     } as CSSStyleDeclaration);
-    // Ensure the container can anchor absolute children. Reference counting
-    // keeps multiple charts/tooltips in one container from restoring too soon.
-    const existingAnchor = containerAnchors.get(container);
-    if (existingAnchor) {
-      existingAnchor.count++;
-      this.anchorState = existingAnchor;
-    } else {
-      const changed = getComputedStyle(container).position === 'static';
-      this.anchorState = {
-        count: 1,
-        changed,
-        originalPosition: container.style.position,
-      };
-      containerAnchors.set(container, this.anchorState);
-      if (changed) {
-        container.style.position = 'relative';
-      }
-    }
+    this.release = anchorContainer(container);
     container.append(this.el, this.description);
   }
 
@@ -135,12 +141,7 @@ export class Tooltip {
   destroy(): void {
     this.el.remove();
     this.description.remove();
-    this.anchorState.count--;
-    if (this.anchorState.count === 0) {
-      if (this.anchorState.changed)
-        this.container.style.position = this.anchorState.originalPosition;
-      containerAnchors.delete(this.container);
-    }
+    this.release();
   }
 
   private content(ctx: TooltipContext, tip?: SeriesTooltipOptions): string {

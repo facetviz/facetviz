@@ -23,6 +23,7 @@ import * as extend from 'facetviz/extend';
 import 'facetviz/series/line';
 import 'facetviz/layouts/polar';
 import 'facetviz/layouts/all';
+import 'facetviz/data-table';
 import { validateChartOptions } from 'facetviz/validation';
 
 for (const name of ['FacetViz', 'FacetTable', 'FacetCard'])

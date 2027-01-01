@@ -7,6 +7,7 @@ interface AccessibilityOptions {
     enabled?: boolean;
     description?: string;
     keyboardNavigation?: boolean;
+    dataTable?: boolean;
     pointDescriptionFormatter?: (ctx: AccessibilityPointContext) => string;
 }
 
@@ -2589,6 +2590,12 @@ const WORDS: {
     candleDescription: string;
     spanDescription: string;
     unknown: string;
+    showData: string;
+    dataOf: string;
+    close: string;
+    category: string;
+    series: string;
+    dataPoint: string;
     noData: string;
     filterPlaceholder: string;
     applyFilter: string;

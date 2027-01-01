@@ -1,5 +1,6 @@
 import "../entries/layouts/all.js";
 import "../entries/validation.js";
+import "../entries/data-table.js";
 import { registerAreaSeries } from "../entries/series/area.js";
 import { registerBoxplotSeries } from "../entries/series/boxplot.js";
 import { registerBubbleSeries } from "../entries/series/bubble.js";
