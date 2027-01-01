@@ -37,6 +37,12 @@ function measuringContext(root: SVGSVGElement): string | undefined {
   return `${fontsLoaded}|${INHERITED.map((name) => (style as unknown as Record<string, string>)[name]).join('|')}`;
 }
 
+// SVG fragment IDs share the surrounding document's namespace. Keep resource
+// IDs unique across chart instances so browsers do not resolve a series or
+// text path against an element belonging to a different chart.
+let svgIds = 0;
+export const svgId = (name: string): string => `${name}-${++svgIds}`;
+
 export type Attrs = Record<string, string | number | undefined | null>;
 
 export class Renderer {
@@ -108,6 +114,7 @@ export class Renderer {
    * Draw a part of the chart, with last draw's elements of the part of that
    * name where they still serve. Only for code that sets attributes through
    * the renderer and adds no listeners: both would outlive the draw.
+   * @internal
    */
   keep(name: string, draw: () => void): void {
     while (this.drawnParts.has(name)) name += '+';
@@ -146,20 +153,20 @@ export class Renderer {
     el.remove();
   }
 
-  /** Put an element on top of what has been drawn so far. */
+  /** Put an element on top of what has been drawn so far. @internal */
   add(el: SVGElement): void {
     this.part?.drawn.push(el);
     this.root.insertBefore(el, this.waiting);
   }
 
-  /** The chart's top-level elements drawn so far. */
+  /** The chart's top-level elements drawn so far. @internal */
   drawn(): Element[] {
     const all = Array.from(this.root.children);
     const end = this.waiting ? all.indexOf(this.waiting as Element) : -1;
     return end < 0 ? all : all.slice(0, end);
   }
 
-  /** End a draw: update the elements taken again, and remove those that weren't. */
+  /** End a draw: update the elements taken again, and remove those that weren't. @internal */
   finish(): void {
     for (const [el, had] of this.reused) {
       const has = this.attrsOf.get(el)!;
@@ -196,6 +203,7 @@ export class Renderer {
     }
   }
 
+  /** @internal */
   addClass(el: SVGElement, name: string): void {
     const known = this.attrsOf.get(el);
     const own = known ? known.class : el.getAttribute('class');
