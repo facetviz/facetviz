@@ -14,7 +14,7 @@ const chart = new FacetViz(container, options);
 
 **Contents**
 
-- [ChartOptions](#chartoptions) · [chart](#chartoptions-chart) · [title / subtitle](#title--subtitle)
+- [ChartOptions](#chartoptions) · [chart](#chartoptionschart) · [title / subtitle](#title--subtitle)
 - [Axes](#axisoptions) · [plotLines](#plotlineoptions) · [plotBands](#plotbandoptions)
 - [series](#seriesoptions) · [marker](#markeroptions) · [dataLabels](#datalabeloptions) · [states.hover](#hoverstateoptions) · [boxColors](#boxplot-options) · [dumbbell](#dumbbell-options) · [gauge](#gauge-options)
 - [tooltip](#tooltipoptions) · [legend](#legendoptions) · [plotOptions](#plotoptions)
@@ -714,7 +714,7 @@ see the [migration guide](MIGRATION.md).
 
 | Key            | Type                                             | Default       | Description                                                           |
 | -------------- | ------------------------------------------------ | ------------- | --------------------------------------------------------------------- |
-| `chart`        | [`ChartConfig`](#chartoptions-chart)             | `{}`          | Chart-wide settings (type, size, background, events).                 |
+| `chart`        | [`ChartConfig`](#chartoptionschart)             | `{}`          | Chart-wide settings (type, size, background, events).                 |
 | `title`        | [`TitleOptions`](#title--subtitle)               | –             | Main heading. Omit `text` to hide.                                    |
 | `subtitle`     | [`TitleOptions`](#title--subtitle)               | –             | Secondary heading under the title.                                    |
 | `xAxis`        | [`AxisOptions`](#axisoptions) \| `AxisOptions[]` | `{}`          | X-axis config; arrays support a primary axis plus one secondary axis. |

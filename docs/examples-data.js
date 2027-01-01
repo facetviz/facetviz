@@ -69,6 +69,18 @@ for (const region of ["East", "West"])
         cat,
       });
 
+/** Australia's states as GeoJSON, much simplified; the ACT is part of New South Wales. */
+const outline = (id, ring) => ({ id, geometry: { type: "Polygon", coordinates: [ring] } });
+const australia = [
+  outline("WA", [[129,-14.9],[128.2,-14.8],[126.9,-13.8],[125.2,-14.6],[124.4,-16.4],[123.6,-17.3],[122.2,-17.3],[122.2,-18.2],[121,-19.6],[119,-20],[116.8,-20.6],[114.6,-21.8],[113.8,-22.6],[113.4,-24.4],[114.2,-26.3],[113.6,-26.6],[114.2,-28],[115,-30],[115.7,-31.7],[115.7,-33.3],[115,-34.3],[116.6,-35],[118.2,-35],[119.9,-34],[122,-33.9],[123.8,-33.8],[124.3,-33],[126.2,-32.3],[129,-31.7],[129,-14.9]]),
+  outline("NT", [[129,-14.9],[130,-13.2],[130.8,-12.4],[132.6,-12.1],[132.7,-11.5],[135,-12.2],[136.8,-12.2],[135.9,-13.5],[135.6,-14.9],[137.2,-15.9],[138,-16.5],[138,-26],[129,-26],[129,-14.9]]),
+  outline("QLD", [[138,-16.5],[139.3,-17.4],[140.9,-17.4],[141.6,-15],[141.6,-12.8],[142.5,-10.7],[143.4,-12.6],[143.8,-14.4],[145.3,-15],[146,-17.5],[147,-19.3],[148.8,-20.3],[149.7,-22.3],[150.8,-23.4],[152.7,-25.2],[153.1,-26.5],[153.5,-28.2],[152,-28.5],[150.5,-28.7],[149,-29],[141,-29],[141,-26],[138,-26],[138,-16.5]]),
+  outline("NSW", [[141,-29],[149,-29],[150.5,-28.7],[152,-28.5],[153.5,-28.2],[153.1,-30.5],[152.5,-32.2],[151.3,-33.6],[150.7,-35.2],[150,-37.5],[148,-36.8],[147,-36.1],[144.8,-36.1],[143.3,-34.8],[141,-34],[141,-29]]),
+  outline("VIC", [[141,-34],[143.3,-34.8],[144.8,-36.1],[147,-36.1],[148,-36.8],[150,-37.5],[147.8,-37.9],[146.4,-39],[144.9,-38.3],[143.5,-38.8],[141,-38.1],[141,-34]]),
+  outline("SA", [[129,-26],[141,-26],[141,-38.1],[139.8,-37.2],[138.5,-35.6],[138.3,-34.5],[137.9,-32.8],[136,-34.8],[135.2,-34.5],[134.2,-32.8],[132.2,-32],[131,-31.5],[129,-31.7],[129,-26]]),
+  outline("TAS", [[144.7,-40.7],[146.5,-41.1],[148.3,-40.9],[148.3,-42.2],[147.4,-43.2],[146.8,-43.6],[146,-43.4],[145.3,-42.3],[144.7,-40.7]]),
+];
+
 /** URL-safe slug of a title (used as the example's anchor id). */
 export const slug = (s) =>
   "ex-" +
@@ -730,6 +742,23 @@ export const EXAMPLES = [
             ["E", 35, 25],
           ],
         },
+      ],
+    },
+  },
+  {
+    cat: "Points",
+    title: "Tick",
+    desc: "A short line at each value, side by side; the axis need not start at zero.",
+    types: ["tick"],
+    cfg: {
+      chart: { type: "tick", height: 300 },
+      title: { text: "Average response time" },
+      xAxis: { categories: months },
+      yAxis: { title: { text: "Milliseconds" } },
+      tooltip: { shared: true, valueSuffix: " ms" },
+      series: [
+        { name: "Web", data: [212, 205, 221, 198, 190, 186] },
+        { name: "Mobile", data: [248, 240, 236, 229, 231, 218] },
       ],
     },
   },
@@ -1932,6 +1961,95 @@ new FacetTable(el, {
   },
   {
     cat: "Grid & hierarchy",
+    title: "Treemap",
+    desc: "A hierarchy as nested rectangles, each sized by its value.",
+    types: ["treemap"],
+    cfg: {
+      chart: { type: "treemap", height: 340 },
+      title: { text: "Sales by category" },
+      legend: { enabled: false },
+      series: [
+        {
+          name: "Sales",
+          data: [
+            { id: "tech", name: "Technology" },
+            { id: "phones", parent: "tech", name: "Phones", value: 32 },
+            { id: "laptops", parent: "tech", name: "Laptops", value: 21 },
+            { id: "audio", parent: "tech", name: "Audio", value: 9 },
+            { id: "home", name: "Home" },
+            { id: "chairs", parent: "home", name: "Chairs", value: 18 },
+            { id: "tables", parent: "home", name: "Tables", value: 12 },
+            { id: "office", name: "Office" },
+            { id: "paper", parent: "office", name: "Paper", value: 14 },
+            { id: "pens", parent: "office", name: "Pens", value: 7 },
+            { id: "other", name: "Other", value: 10, last: true },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    cat: "Grid & hierarchy",
+    title: "Decomposition tree",
+    desc: "A total split into its parts, level by level; each column shows the parts of the opened node before it.",
+    types: ["decomp"],
+    cfg: {
+      chart: { type: "decomp", height: 340 },
+      title: { text: "Where revenue comes from" },
+      legend: { enabled: false },
+      series: [
+        {
+          name: "Revenue",
+          levels: ["Total", "Region", "Product"],
+          data: [
+            { level: 0, name: "All", y: 100, valueText: "$100K", opened: true },
+            { level: 1, name: "West", y: 46, valueText: "$46K", opened: true },
+            { level: 1, name: "East", y: 34, valueText: "$34K" },
+            { level: 1, name: "Central", y: 20, valueText: "$20K" },
+            { level: 2, name: "Phones", y: 21, valueText: "$21K" },
+            { level: 2, name: "Chairs", y: 14, valueText: "$14K" },
+            { level: 2, name: "Paper", y: 11, valueText: "$11K" },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    cat: "Grid & hierarchy",
+    title: "Map",
+    desc: "Areas filled by their data, and dots by longitude and latitude. The outlines are GeoJSON you give it; these are simplified.",
+    types: ["map"],
+    tall: true,
+    cfg: {
+      chart: { type: "map", height: 380 },
+      title: { text: "Where Australians live" },
+      subtitle: { text: "Millions of people, approximate" },
+      legend: { enabled: false },
+      series: [
+        {
+          name: "Population",
+          projection: "mercator",
+          center: "auto",
+          features: australia,
+          data: [
+            { key: "NSW", name: "New South Wales", y: 8.3, color: "#1e5fa8" },
+            { key: "VIC", name: "Victoria", y: 6.8, color: "#3478c0" },
+            { key: "QLD", name: "Queensland", y: 5.5, color: "#5592d2" },
+            { key: "WA", name: "Western Australia", y: 2.9, color: "#82b1e0" },
+            { key: "SA", name: "South Australia", y: 1.9, color: "#a3c6ea" },
+            { key: "TAS", name: "Tasmania", y: 0.6, color: "#c3daf2" },
+            { key: "NT", name: "Northern Territory", y: 0.3, color: "#d6e6f6" },
+            { name: "Sydney", lon: 151.2, lat: -33.9, y: 5.5, radius: 8, color: "#fe6a35" },
+            { name: "Melbourne", lon: 145, lat: -37.8, y: 5.2, radius: 8, color: "#fe6a35" },
+            { name: "Brisbane", lon: 153, lat: -27.5, y: 2.7, radius: 6, color: "#fe6a35" },
+            { name: "Perth", lon: 115.9, lat: -32, y: 2.3, radius: 5, color: "#fe6a35" },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    cat: "Grid & hierarchy",
     title: "Treegraph",
     desc: "Hierarchy from id/parent.",
     types: ["treegraph"],
@@ -2426,6 +2544,16 @@ new FacetTable(el, {
     },
   },
 ];
+
+/** Every chart type, in the groups the Guide lists them in. */
+export const TYPE_CATEGORIES = {
+  "Bars & columns": ["column", "bar", "waterfall", "histogram", "bullet", "marimekko", "butterfly"],
+  "Lines & areas": ["line", "spline", "step", "area", "areaspline", "arearange", "areasplinerange", "columnrange", "slope", "bump", "sparkline"],
+  Circular: ["pie", "donut", "radialbar", "gauge", "sunburst", "radar"],
+  Points: ["scatter", "jitter", "bubble", "path", "polygon", "dumbbell", "lollipop", "tick", "timeline"],
+  Statistical: ["boxplot", "candlestick", "errorbar"],
+  "Grid & hierarchy": ["heatmap", "calendar", "waffle", "funnel", "treemap", "treegraph", "decomp", "sankey", "gantt", "map"],
+};
 
 /** Map a chart type → the anchor of the first example that demonstrates it. */
 export const TYPE_TO_EXAMPLE = (() => {

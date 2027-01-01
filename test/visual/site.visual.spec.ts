@@ -37,6 +37,23 @@ test('website: the page links are in the menu, and charts follow the theme butto
   await expect(background).toHaveAttribute('fill', '#ffffff');
 });
 
+test('website: a link to a section of the API reference goes to it', async ({ page }) => {
+  await page.goto('/docs/api.html#text--label-formatting');
+  await expect(page.getByRole('heading', { name: 'Text & label formatting' })).toBeInViewport();
+});
+
+test('website: "Edit this chart" opens that chart in the playground', async ({ page }) => {
+  await page.goto('/docs/index.html');
+  await page.getByRole('link', { name: 'Edit this chart' }).click();
+  await expect(page.locator('svg.facet-root').first()).toContainText('Quarterly revenue');
+});
+
+test('website: every example draws', async ({ page }) => {
+  await page.goto('/docs/examples.html');
+  await expect(page.locator('.example').last().locator('.chart > *').first()).toBeVisible();
+  expect(await page.locator('.example .chart > p').allInnerTexts()).toEqual([]);
+});
+
 test('website: the screen reader test asks for what the charts really say', async ({ page }) => {
   await page.goto('/docs/screen-reader.html');
   await expect(page.locator('#card .facet-card')).toBeVisible();
