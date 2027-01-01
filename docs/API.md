@@ -2110,14 +2110,16 @@ child series.
 | `enabled`                   | `boolean`             | `true`                           | Expose chart and point semantics.                                                                                                                  |
 | `description`               | `string`              | chart title or generated summary | Accessible chart-level label.                                                                                                                      |
 | `keyboardNavigation`        | `boolean`             | `true`                           | One Tab stop enters the chart's points and one each legend item, which Enter or Space toggles; Arrow keys navigate points, Home/End jump, and Enter/Space activate.                                                |
+| `dataTable`                 | `boolean`             | on charts drawn on canvas        | A button, seen while it has the keyboard focus, that opens the chart's data as a table. `true` offers it on every chart, `false` on none. |
 | `pointDescriptionFormatter` | `(context) => string` | generated label                  | Override each point's screen-reader description. Context contains `seriesName`, `seriesIndex`, `pointIndex`, `x`, `y`, `low`, `high`, and `point`. |
 
 SVG data marks use roving `tabindex`, so a chart with many points does not add
 one page-level Tab stop per mark. Focus also shows the point tooltip, and a
 screen reader reads it after the point's label where it says more: a unit, a
-`formatter`'s text, or the other series of a shared tooltip. Canvas
-boost mode retains the chart-level description but intentionally does not expose
-thousands of individual focus targets.
+`formatter`'s text, or the other series of a shared tooltip. On a
+chart drawn on canvas the points can't be focused: after the chart comes a
+button, **Show data as a table**, with 100 rows to a page. Escape closes it. In
+a bundle made from `facetviz/core` it needs `import "facetviz/data-table"`.
 
 ### Configuration validation
 
@@ -2195,6 +2197,7 @@ import "facetviz/layouts/small-multiples"; // trellis
 import "facetviz/layouts/panes"; // series in panes (`pane`)
 import "facetviz/layouts/nested"; // xAxis.dimensions
 import "facetviz/validation"; // the `validation` option
+import "facetviz/data-table"; // the data of canvas charts as a table, and `accessibility.dataTable`
 ```
 
 An option whose part isn't imported throws an error that names the import.

@@ -58,6 +58,7 @@ import 'facetviz/layouts/small-multiples'; // trellis
 import 'facetviz/layouts/panes';           // series[].pane
 import 'facetviz/layouts/nested';          // xAxis.dimensions
 import 'facetviz/validation';              // the validation option
+import 'facetviz/data-table';              // canvas charts' data as a table, for accessibility
 ```
 
 Other family paths mirror renderer module names; `column` also registers bar

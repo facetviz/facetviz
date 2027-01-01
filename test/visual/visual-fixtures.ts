@@ -274,6 +274,16 @@ if (requestedTheme) {
     }],
   });
   mount('inverted-polar', 'inverted polar', item);
+} else if (mode === 'canvas-data') {
+  mount('canvas-data', 'canvas data', fixture('line', {
+    title: { text: 'Temperature' },
+    xAxis: { title: { text: 'Minute' } },
+    tooltip: { valueSuffix: ' °C' },
+    series: ['North', 'South'].map((name, k) => ({
+      name,
+      data: Array.from({ length: 2000 }, (_, i) => Math.round(20 + k * 4 + 8 * Math.sin(i / 150))),
+    })),
+  }));
 } else {
   const item = fixtures.find((candidate) => candidate.type === requestedType);
   if (!item) throw new Error(`Unknown chart fixture: ${requestedType}`);

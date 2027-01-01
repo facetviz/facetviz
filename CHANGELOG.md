@@ -17,6 +17,14 @@ Pin `~0.5.0` to take only patches.
 
 ## Unreleased
 
+### Added
+
+- **The data of a chart drawn on canvas, as a table** (#32). A button after the
+  chart, seen while it has the keyboard focus, opens it over the chart.
+  `accessibility.dataTable: true` offers it on every chart, `false` on none.
+  With `facetviz/core`, import `facetviz/data-table`. `locale.words` has six
+  new words for it.
+
 ### Fixed
 
 - **Screen readers hear a point's tooltip** (#32). With the point focused, it

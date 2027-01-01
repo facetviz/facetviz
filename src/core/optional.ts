@@ -19,6 +19,7 @@ export interface OptionalParts {
   "series/radar": Layout;
   "series/marimekko": Layout;
   "series/column": Layout;
+  "data-table": (chart: FacetViz) => { refresh(): void; destroy(): void };
   validation: (options: ChartOptions) => void;
 }
 
@@ -27,6 +28,9 @@ const parts: Partial<OptionalParts> = {};
 export function addPart<K extends keyof OptionalParts>(name: K, part: OptionalParts[K]): void {
   parts[name] = part;
 }
+
+/** A part, if it was imported. */
+export const partIfAny = <K extends keyof OptionalParts>(name: K): OptionalParts[K] | undefined => parts[name] as OptionalParts[K] | undefined;
 
 /** A part, which `option` asks for. */
 export function part<K extends keyof OptionalParts>(name: K, option: string): OptionalParts[K] {

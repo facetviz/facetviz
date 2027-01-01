@@ -40,6 +40,11 @@
       "import": "./dist/entries/layouts/*.js",
       "default": "./dist/entries/layouts/*.js"
     },
+    "./data-table": {
+      "types": "./dist/entries/data-table.d.ts",
+      "import": "./dist/entries/data-table.js",
+      "default": "./dist/entries/data-table.js"
+    },
     "./validation": {
       "types": "./dist/entries/validation.d.ts",
       "import": "./dist/entries/validation.js",
@@ -52,11 +57,13 @@
     "./src/series/register-all.ts",
     "./src/entries/series/*.ts",
     "./src/entries/layouts/*.ts",
+    "./src/entries/data-table.ts",
     "./src/entries/validation.ts",
     "./dist/index.js",
     "./dist/series/register-all.js",
     "./dist/entries/series/*.js",
     "./dist/entries/layouts/*.js",
+    "./dist/entries/data-table.js",
     "./dist/entries/validation.js"
   ],
   "files": [

@@ -45,6 +45,7 @@ const hasInput = (entry, suffix) =>
 // What only some charts use stays out until it is imported.
 const optional = [
   'src/core/validation.ts',
+  'src/core/data-table.ts',
   'src/core/canvas-headers.ts',
   ...['polar', 'small-multiples', 'panes', 'nested', 'butterfly', 'radar', 'marimekko'].map((f) => `src/core/layouts/${f}.ts`),
 ];

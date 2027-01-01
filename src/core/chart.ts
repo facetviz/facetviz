@@ -43,7 +43,7 @@ import { layoutCanvas, type CanvasLayout, type CanvasPlacedCell, type CanvasFit 
 import { errorBarHosts } from "../series/errorbar-hosts.js";
 import type { ColumnSeries } from "../series/column.js";
 import { captureSeriesState, restoreSeriesState } from "./series-state.js";
-import { part } from "./optional.js";
+import { part, partIfAny } from "./optional.js";
 import { renderPolarPanel } from "./layouts/round.js";
 import { paletteColor, alpha } from "./colors.js";
 import {
@@ -230,6 +230,7 @@ export class FacetViz {
   /** Each series' total of y, for tooltips' percentage; worked out once. */
   private seriesTotals = new Map<BaseSeries, number>();
   private accessiblePoints: PointBinding[] = [];
+  private dataTable?: { refresh(): void; destroy(): void };
   /** The axes a drag has zoomed, each with the limits it had before. */
   private zoomedFrom = new Map<"xAxis" | "yAxis", AxisRange>();
   /** Saved series/title/xAxis levels for drill-down navigation. */
@@ -819,6 +820,7 @@ export class FacetViz {
 
     this.renderer.finish();
     this.applyAccessibility();
+    this.offerData();
     this.installCanvasEvents();
     this.installResizeHandles();
     this.installZoom(outer);
@@ -894,6 +896,17 @@ export class FacetViz {
     const scope = `[data-fv-chart="${root.getAttribute("data-fv-chart")}"]`;
     const ring = cssColor(this.theme.axis.labelColor);
     style.textContent = `${scope} .facet-a11y-point:focus,${scope} .facet-legend-item:focus{outline:none}${scope} .facet-legend-item:focus-visible{outline:2px solid ${ring};outline-offset:2px}${scope} .facet-a11y-point:focus-visible{filter:drop-shadow(0 0 2px ${ring}) drop-shadow(0 0 2px ${ring})}`;
+  }
+
+  /** The data as a table, where the points can't be reached: on canvas. */
+  private offerData(): void {
+    const a = this.options.accessibility;
+    const asked = a?.enabled !== false && a?.dataTable;
+    if (!asked && (asked === false || !this.renderer.root.querySelector(".facet-boost"))) {
+      this.dataTable?.destroy();
+      this.dataTable = undefined;
+    } else if (this.dataTable) this.dataTable.refresh();
+    else this.dataTable = (asked ? part("data-table", "`accessibility.dataTable`") : partIfAny("data-table"))?.(this);
   }
 
   /** Enter animation: bars grow from the baseline, lines draw in, the rest fade. */
@@ -3568,7 +3581,8 @@ export class FacetViz {
   }
 
   /** Human-readable fallback for standard and specialised point shapes. */
-  private pointAccessibilityLabel(s: BaseSeries, p: Point): string {
+  /** @internal */
+  pointAccessibilityLabel(s: BaseSeries, p: Point): string {
     const context = {
       seriesName: s.name,
       seriesIndex: s.index,
@@ -4279,6 +4293,7 @@ export class FacetViz {
     this.boostHoverCleanups.forEach((cleanup) => cleanup());
     this.boostHoverCleanups = [];
     this.tooltip?.destroy();
+    this.dataTable?.destroy();
     this.resizeObserver?.disconnect();
     this.events.clear();
     this.renderer?.root.remove();

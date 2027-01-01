@@ -1495,6 +1495,12 @@ export interface AccessibilityOptions {
    */
   keyboardNavigation?: boolean;
   /**
+   * A button, seen while it has the keyboard focus, that opens the chart's
+   * data as a table. `true` offers it on every chart, `false` on none.
+   * @default on charts drawn on canvas
+   */
+  dataTable?: boolean;
+  /**
    * Override the screen-reader label generated for each rendered point.
    * @default generated label
    */
