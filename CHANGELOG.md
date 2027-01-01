@@ -21,9 +21,19 @@ Pin `~0.4.0` to take only patches.
 
 - **Charts don't animate for readers who ask for less motion** (#27), like
   cards: no entry animation, and hover changes at once.
+- **A change to a chart doesn't replay its entry animation** (#22): not
+  `addPoint` / `appendData`, and not `update` unless it gives `series` or a
+  new `chart.type`. The tooltip, hover highlight and keyboard focus stay on
+  their mark when the chart is drawn again.
+- **Marks are the same elements from one draw to the next** (#22). Code that
+  adds listeners or attributes to them itself after each `render` now adds to
+  the same ones: use `chart.on("point:click", …)` and the options instead.
 
 ### Faster
 
+- **An update redraws only what it changes** (#22). Marks stay in the page,
+  and only the attributes that differ are written: with 1,200 columns, a new
+  title or an added point takes about a tenth of the time it did.
 - **Text is measured once, not on every render** (#24). It is measured again
   when a font loads or the chart inherits another one.
 - **A chart listens once for all its points** (#23), where each mark had 14

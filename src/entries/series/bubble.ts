@@ -1,5 +1,5 @@
 import { BubbleSeries } from "../../series/bubble.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerBubbleSeries = () => registerSeriesType("bubble", BubbleSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerBubbleSeries = () => registerBuiltIn(["bubble"], BubbleSeries);
 registerBubbleSeries();
 export { BubbleSeries };

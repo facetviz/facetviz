@@ -1,5 +1,5 @@
 import { ErrorBarSeries } from "../../series/errorbar.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerErrorBarSeries = () => registerSeriesType("errorbar", ErrorBarSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerErrorBarSeries = () => registerBuiltIn(["errorbar"], ErrorBarSeries);
 registerErrorBarSeries();
 export { ErrorBarSeries };

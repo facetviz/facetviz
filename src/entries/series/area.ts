@@ -1,5 +1,5 @@
 import { AreaSeries } from "../../series/area.js";
-import { registerSeriesTypes } from "../../series/registry.js";
-export const registerAreaSeries = () => registerSeriesTypes(["area", "areaspline"], AreaSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerAreaSeries = () => registerBuiltIn(["area", "areaspline"], AreaSeries);
 registerAreaSeries();
 export { AreaSeries };

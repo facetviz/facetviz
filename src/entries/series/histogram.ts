@@ -1,5 +1,5 @@
 import { HistogramSeries } from "../../series/histogram.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerHistogramSeries = () => registerSeriesType("histogram", HistogramSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerHistogramSeries = () => registerBuiltIn(["histogram"], HistogramSeries);
 registerHistogramSeries();
 export { HistogramSeries };

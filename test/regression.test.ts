@@ -90,7 +90,7 @@ describe('regressions', () => {
     expect(document.activeElement).toBe(second);
     Object.defineProperty(el, 'clientHeight', { value: 300, configurable: true });
     chart.reflow();
-    expect(second.isConnected).toBe(false);
+    expect(chart.size.height).toBe(300);
     expect(document.activeElement?.getAttribute('aria-label')).toBe(label);
     expect(el.contains(document.activeElement)).toBe(true);
   });

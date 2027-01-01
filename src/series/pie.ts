@@ -426,7 +426,7 @@ export class PieSeries extends BaseSeries {
         shown = `${shown}…`;
       }
       el.textContent = shown;
-      el.setAttribute('font-size', `${px}px`);
+      ctx.renderer.attr(el, { 'font-size': `${px}px` });
       return px;
     };
     const set = (text: string) => {
@@ -437,8 +437,8 @@ export class PieSeries extends BaseSeries {
       if (!second) caption.textContent = '';
       // Two lines sit either side of the centre.
       const gap = second ? (valueSize + capSize) / 2 * 0.55 : 0;
-      value.setAttribute('y', String(c.cy - gap));
-      caption.setAttribute('y', String(c.cy + gap + 2));
+      ctx.renderer.attr(value, { y: c.cy - gap });
+      ctx.renderer.attr(caption, { y: c.cy + gap + 2 });
     };
     const readout: CenterReadout = { set, idle: () => set(options?.idle ?? '') };
     readout.idle();

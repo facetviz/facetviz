@@ -1,5 +1,5 @@
 import { FunnelSeries } from "../../series/funnel.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerFunnelSeries = () => registerSeriesType("funnel", FunnelSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerFunnelSeries = () => registerBuiltIn(["funnel"], FunnelSeries);
 registerFunnelSeries();
 export { FunnelSeries };

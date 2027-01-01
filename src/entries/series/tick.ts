@@ -1,5 +1,5 @@
 import { TickSeries } from "../../series/tick.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerTickSeries = () => registerSeriesType("tick", TickSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerTickSeries = () => registerBuiltIn(["tick"], TickSeries);
 registerTickSeries();
 export { TickSeries };

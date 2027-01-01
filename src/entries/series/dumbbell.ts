@@ -1,5 +1,5 @@
 import { DumbbellSeries } from "../../series/dumbbell.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerDumbbellSeries = () => registerSeriesType("dumbbell", DumbbellSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerDumbbellSeries = () => registerBuiltIn(["dumbbell"], DumbbellSeries);
 registerDumbbellSeries();
 export { DumbbellSeries };

@@ -25,10 +25,10 @@ const TIMES = 12;
  * laptop: counts are what catches a small regression. */
 const LIMITS: Record<string, Partial<Result>> = {
   render: { totalMs: 400, elements: 1_500, listeners: 60, measured: 10 },
-  resize: { totalMs: 400, elements: 1_500, listeners: 60, measured: 10 },
-  title: { totalMs: 400, elements: 1_500, listeners: 60, measured: 1 },
-  'add-point': { totalMs: 400, elements: 1_500, listeners: 60, measured: 1 },
-  'toggle-legend': { totalMs: 400, elements: 1_500, listeners: 60, measured: 1 },
+  resize: { totalMs: 400, elements: 80, listeners: 60, measured: 10 },
+  title: { totalMs: 400, elements: 80, listeners: 60, measured: 1 },
+  'add-point': { totalMs: 400, elements: 80, listeners: 60, measured: 1 },
+  'toggle-legend': { totalMs: 400, elements: 350, listeners: 60, measured: 1 },
   hover: { totalMs: 100, elements: 0, listeners: 0, measured: 0 },
 };
 

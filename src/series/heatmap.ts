@@ -181,8 +181,8 @@ export class HeatmapSeries extends BaseSeries {
       // Angled up and to the right, ending (above) or starting (below) at the cell.
       const y = top ? gy - 6 : gy + gh + 8;
       const el = renderer.text(fit.text(c), x, y, { 'text-anchor': top ? 'start' : 'end', 'dominant-baseline': 'middle', ...FONTS.axisLabel }, g);
-      el.setAttribute('transform', `rotate(-45 ${x} ${y})`);
-      if (fit.text(c) !== c) el.appendChild(renderer.create('title', {})).textContent = c;
+      renderer.attr(el, { transform: `rotate(-45 ${x} ${y})` });
+      if (fit.text(c) !== c) renderer.create('title', {}, el).textContent = c;
     });
     // Row labels (cut with … past their room, the whole name in a title).
     const rowRoom = leftPad - 8;
@@ -200,7 +200,7 @@ export class HeatmapSeries extends BaseSeries {
       if (i % rowStep) return;
       const t = rowText(r);
       const el = renderer.text(t, gx - 6, gy + i * ch + ch / 2, { 'text-anchor': 'end', 'dominant-baseline': 'middle', ...FONTS.axisLabel }, g);
-      if (t !== r) el.appendChild(renderer.create('title', {})).textContent = r;
+      if (t !== r) renderer.create('title', {}, el).textContent = r;
     });
     // The line between the grid and the column labels.
     if (opts.axisLine !== false) {

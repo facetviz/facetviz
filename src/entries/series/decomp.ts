@@ -1,5 +1,5 @@
 import { DecompSeries } from "../../series/decomp.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerDecompSeries = () => registerSeriesType("decomp", DecompSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerDecompSeries = () => registerBuiltIn(["decomp"], DecompSeries);
 registerDecompSeries();
 export { DecompSeries };
