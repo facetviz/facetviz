@@ -129,3 +129,30 @@ test('the data of a canvas chart opens as a table from the keyboard', async ({ p
   await page.keyboard.press('Escape');
   await expect(open).toBeFocused();
 });
+
+test('a table keeps the keyboard focus when it is sorted and its page turned', async ({ page }) => {
+  await page.goto('/test/visual/fixtures.html');
+  await page.evaluate(async () => {
+    const { FacetTable } = await import(/* @vite-ignore */ '/src/index.ts' as string);
+    document.body.innerHTML = '<div id="table"></div>';
+    new FacetTable('#table', {
+      columns: [{ key: 'n', header: 'Number', sortable: true }],
+      rows: Array.from({ length: 6 }, (_, n) => ({ n })),
+      pagination: { pageSize: 2 },
+    });
+  });
+  const sort = page.getByRole('button', { name: 'Number' });
+  await sort.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(sort).toBeFocused();
+  await expect(page.getByRole('columnheader')).toHaveAttribute('aria-sort', 'descending');
+
+  const next = page.getByRole('button', { name: 'Next' });
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect(next).toBeFocused();
+  await page.keyboard.press('Enter');
+  // The last page: Next can't be used any more.
+  await expect(page.getByRole('button', { name: '3', exact: true })).toBeFocused();
+});

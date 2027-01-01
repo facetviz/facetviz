@@ -33,6 +33,8 @@ Pin `~0.5.0` to take only patches.
   is read after the point's label where it says more: a unit, a `formatter`'s
   text, or the other series of a shared tooltip. An invisible tooltip can no
   longer be read on its own.
+- **The keyboard focus stays in a table** (#91) when it is sorted, filtered or
+  updated, or its page is turned. It went back to the top of the page.
 
 ## 0.5.0 — 2027-01-01
 
