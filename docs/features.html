@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>FacetViz — Feature guide</title>
   <meta name="description" content="Learn every major FacetViz capability through focused explanations, small copyable configurations, and live charts." />
+  <link rel="icon" href="./assets/icon.png" sizes="96x96" type="image/png" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="FacetViz" />
   <meta property="og:title" content="FacetViz — Feature guide" />
@@ -43,6 +45,7 @@
       <nav>
         <a href="#start">Start with data</a>
         <a href="#compose">Compose a view</a>
+        <a href="#display">Cards and tables</a>
         <a href="#explain">Explain the data</a>
         <a href="#interact">Add interaction</a>
         <a href="#ship">Ship to production</a>
@@ -212,9 +215,61 @@ yAxis: {
         </article>
       </section>
 
-      <section id="explain" class="feature-section">
+      <section id="display" class="feature-section">
         <div class="section-intro">
           <span class="section-index">03</span>
+          <div><span class="eyebrow">Cards and tables</span><h2>Put figures next to their charts.</h2><p>Show one measure in a card, or many in a table whose cells hold charts. Both use the same formats and locale as charts.</p></div>
+        </div>
+
+        <article class="feature-doc feature-live" id="cards" data-demo="cards">
+          <div class="feature-copy">
+            <div class="feature-label"><span>Metric card</span><code>FacetCard</code></div>
+            <h3>One figure, its change, and its trend</h3>
+            <p>Give the value and a previous one: the card works out the difference and colors it. The chart inside takes any chart config. Progress bars, goals, ranges, and status bands can be added the same way.</p>
+            <div class="use-when"><strong>Use it when</strong><span>One number matters most, and its direction matters next.</span></div>
+            <a class="text-link" href="./api.html#metric-cards">Card options →</a>
+          </div>
+          <div class="feature-example">
+            <div class="example-toolbar"><span><i></i> Live result</span><span>Change + sparkline</span></div>
+            <div class="feature-chart auto" aria-label="Live metric card with a sparkline"></div>
+            <pre><code class="language-js"></code></pre>
+          </div>
+        </article>
+
+        <article class="feature-doc feature-live" id="tables" data-demo="tables">
+          <div class="feature-copy">
+            <div class="feature-label"><span>Table</span><code>FacetTable</code></div>
+            <h3>Charts inside table cells</h3>
+            <p>Mark a column with <code>chart</code> and each row's value becomes the data of a small chart. The rest is an ordinary HTML table that can be sorted, filtered, and split into pages.</p>
+            <div class="use-when"><strong>Use it when</strong><span>Readers look up exact values and compare trends row by row.</span></div>
+            <a class="text-link" href="./api.html#charts-inside-table-cells">Table options →</a>
+          </div>
+          <div class="feature-example">
+            <div class="example-toolbar"><span><i></i> Live result</span><span>Sort by a heading</span></div>
+            <div class="feature-chart auto" aria-label="Live table with a sparkline in each row"></div>
+            <pre><code class="language-js"></code></pre>
+          </div>
+        </article>
+
+        <article class="feature-doc feature-live" id="pivot" data-demo="pivot">
+          <div class="feature-copy">
+            <div class="feature-label"><span>Pivot table</span><code>pivotData</code></div>
+            <h3>Turn raw records into a pivot table</h3>
+            <p><code>pivotData</code> groups the records and returns the rows and columns that <code>FacetTable</code> draws. Totals are worked out from the records themselves, so an average stays right.</p>
+            <div class="use-when"><strong>Use it when</strong><span>The data is one record per sale, visit, or event, not yet summarized.</span></div>
+            <a class="text-link" href="./api.html#generate-a-pivot-table-from-raw-data">Pivot options →</a>
+          </div>
+          <div class="feature-example">
+            <div class="example-toolbar"><span><i></i> Live result</span><span>Region by quarter</span></div>
+            <div class="feature-chart auto" aria-label="Live pivot table of revenue by region and quarter"></div>
+            <pre><code class="language-js"></code></pre>
+          </div>
+        </article>
+      </section>
+
+      <section id="explain" class="feature-section">
+        <div class="section-intro">
+          <span class="section-index">04</span>
           <div><span class="eyebrow">Explain the data</span><h2>Add context where readers need it.</h2><p>Use one formatting language across axes, tooltips, and labels, then anchor commentary to real data values.</p></div>
         </div>
 
@@ -229,6 +284,21 @@ yAxis: {
           <div class="feature-example">
             <div class="example-toolbar"><span><i></i> Live result</span><span>Currency + data labels</span></div>
             <div class="feature-chart" aria-label="Live chart demonstrating formatted data labels"></div>
+            <pre><code class="language-js"></code></pre>
+          </div>
+        </article>
+
+        <article class="feature-doc feature-live" id="locale" data-demo="locale">
+          <div class="feature-copy">
+            <div class="feature-label"><span>Language</span><code>locale</code></div>
+            <h3>Numbers, dates, and words in the reader's language</h3>
+            <p>A language tag sets the separators and the names of months and days. Words of the library's own, such as "Reset zoom", stay English unless you give them under <code>words</code>. Cards and tables take <code>locale</code> too.</p>
+            <div class="use-when"><strong>Good to know</strong><span>A format keeps its English form: <code>,.0f</code> prints 1.234 in German.</span></div>
+            <a class="text-link" href="./api.html#locale">Locale options →</a>
+          </div>
+          <div class="feature-example">
+            <div class="example-toolbar"><span><i></i> Live result</span><span>German</span></div>
+            <div class="feature-chart" aria-label="Live chart with German month names and numbers"></div>
             <pre><code class="language-js"></code></pre>
           </div>
         </article>
@@ -275,7 +345,7 @@ tooltip: {
 
       <section id="interact" class="feature-section">
         <div class="section-intro">
-          <span class="section-index">04</span>
+          <span class="section-index">05</span>
           <div><span class="eyebrow">Add interaction</span><h2>Let people inspect and navigate.</h2><p>Start with built-in hover and keyboard behavior, then add callbacks or progressive drill-down only where they help.</p></div>
         </div>
 
@@ -319,11 +389,26 @@ const off = chart.on('point:click', (event) => {
             <pre><code class="language-js"></code></pre>
           </div>
         </article>
+
+        <article class="feature-doc feature-live" id="data-table" data-demo="data-table">
+          <div class="feature-copy">
+            <div class="feature-label"><span>Data table</span><code>accessibility.dataTable</code></div>
+            <h3>Offer the data behind the chart as a table</h3>
+            <p>The points of a chart drawn on canvas can't be reached by keyboard, so such a chart has a button that opens its data as a table. Set <code>true</code> to offer it on every chart, or <code>false</code> on none.</p>
+            <div class="use-when"><strong>Try it</strong><span>Tab past the chart's points: the button appears. Enter opens the table, and Escape closes it.</span></div>
+            <a class="text-link" href="./api.html#accessibility">Accessibility options →</a>
+          </div>
+          <div class="feature-example">
+            <div class="example-toolbar"><span><i></i> Keyboard ready</span><span>Tab to the button</span></div>
+            <div class="feature-chart" aria-label="Live chart that offers its data as a table"></div>
+            <pre><code class="language-js"></code></pre>
+          </div>
+        </article>
       </section>
 
       <section id="ship" class="feature-section">
         <div class="section-intro">
-          <span class="section-index">05</span>
+          <span class="section-index">06</span>
           <div><span class="eyebrow">Ship to production</span><h2>Design for real containers and real data.</h2><p>Responsive rules adapt information density, while canvas rendering keeps high-volume plots useful.</p></div>
         </div>
 
@@ -368,10 +453,18 @@ new FacetViz('#chart', { ...options, validation: { mode: 'error' } });</code></p
           <article class="feature-doc compact" id="modular-builds">
             <div class="feature-label"><span>Bundle control</span><code>facetviz/core</code></div>
             <h3>Ship only the renderer families you use</h3>
-            <p>The full entrypoint registers every chart type. For a smaller application bundle, import the core and register selected series families through side-effect imports.</p>
+            <p>The full entrypoint registers every chart type. For a smaller application bundle, import the core and the series families you use. Some layouts and options need an import too; without it, the chart throws an error that names the one to add.</p>
             <pre><code class="language-js">import { FacetViz } from 'facetviz/core';
 import 'facetviz/series/line';
 import 'facetviz/series/pie';
+
+// Only for charts that use them:
+import 'facetviz/layouts/polar'; // chart.polar
+import 'facetviz/layouts/small-multiples'; // trellis
+import 'facetviz/layouts/panes'; // series[].pane
+import 'facetviz/layouts/nested'; // xAxis.dimensions
+import 'facetviz/validation'; // validation
+import 'facetviz/data-table'; // accessibility.dataTable
 
 new FacetViz('#chart', options);</code></pre>
           </article>
@@ -380,7 +473,7 @@ new FacetViz('#chart', options);</code></pre>
 
       <section id="operate" class="feature-section">
         <div class="section-intro">
-          <span class="section-index">06</span>
+          <span class="section-index">07</span>
           <div><span class="eyebrow">Update &amp; extend</span><h2>Treat a chart as a living application component.</h2><p>Update data without replacing the chart, export on demand, or register a renderer for a domain-specific mark.</p></div>
         </div>
 
@@ -432,7 +525,7 @@ registerSeriesType('threshold', ThresholdSeries);</code></pre>
   </div>
 
   <script type="module">
-    import { FacetViz, renderChart, highlight, initChrome, scrollspy } from './site.js';
+    import { FacetViz, FacetCard, FacetTable, pivotData, renderChart, highlight, initChrome, scrollspy } from './site.js';
 
     const months = ['Jan', 'Feb', 'Mar', 'Apr'];
     const trellisRows = [
@@ -446,7 +539,142 @@ registerSeriesType('threshold', ThresholdSeries);</code></pre>
       { x: 'Feb', y: 16, region: 'West', channel: 'Store' },
     ];
 
+    const sales = [
+      { region: 'North', quarter: 'Q1', revenue: 120 },
+      { region: 'North', quarter: 'Q1', revenue: 80 },
+      { region: 'North', quarter: 'Q2', revenue: 150 },
+      { region: 'South', quarter: 'Q1', revenue: 90 },
+      { region: 'South', quarter: 'Q2', revenue: 110 },
+      { region: 'South', quarter: 'Q2', revenue: 60 },
+    ];
+
     const DEMOS = {
+      cards: {
+        kind: FacetCard,
+        cfg: {
+          title: { text: 'Revenue', subtitle: 'This month' },
+          value: 1284000,
+          format: '$,.2s',
+          comparison: { previousValue: 1150000, label: 'vs last month' },
+          chart: { chart: { type: 'sparkline' }, series: [{ data: [82, 91, 88, 105, 116, 128] }] },
+        },
+        snippet: `import { FacetCard } from 'facetviz';
+
+new FacetCard('#revenue', {
+  title: { text: 'Revenue', subtitle: 'This month' },
+  value: 1284000,
+  format: '$,.2s',
+  comparison: { previousValue: 1150000, label: 'vs last month' },
+  chart: {
+    chart: { type: 'sparkline' },
+    series: [{ data: [82, 91, 88, 105, 116, 128] }],
+  },
+});`,
+      },
+      tables: {
+        kind: FacetTable,
+        cfg: {
+          columns: [
+            { key: 'product', header: 'Product', sortable: true },
+            { key: 'revenue', header: 'Revenue', format: '{value:$,.0f}', sortable: true },
+            { key: 'trend', header: 'Trend', chart: { type: 'sparkline' } },
+          ],
+          rows: [
+            { product: 'Alpha', revenue: 120000, trend: [5, 8, 6, 11, 14] },
+            { product: 'Beta', revenue: 85000, trend: [9, 8, 7, 5, 4] },
+            { product: 'Gamma', revenue: 97000, trend: [4, 6, 5, 7, 9] },
+          ],
+        },
+        snippet: `import { FacetTable } from 'facetviz';
+
+new FacetTable('#products', {
+  columns: [
+    { key: 'product', header: 'Product', sortable: true },
+    { key: 'revenue', header: 'Revenue', format: '{value:$,.0f}', sortable: true },
+    { key: 'trend', header: 'Trend', chart: { type: 'sparkline' } },
+  ],
+  rows: [
+    { product: 'Alpha', revenue: 120000, trend: [5, 8, 6, 11, 14] },
+    { product: 'Beta', revenue: 85000, trend: [9, 8, 7, 5, 4] },
+    { product: 'Gamma', revenue: 97000, trend: [4, 6, 5, 7, 9] },
+  ],
+});`,
+      },
+      pivot: {
+        kind: FacetTable,
+        cfg: pivotData(sales, {
+          rows: [{ key: 'region', header: 'Region' }],
+          columns: ['quarter'],
+          measures: [{ key: 'revenue', header: 'Revenue', aggregate: 'sum', format: '{value:$,.0f}' }],
+          grandTotals: true,
+        }),
+        snippet: `import { FacetTable, pivotData } from 'facetviz';
+
+const sales = [
+  { region: 'North', quarter: 'Q1', revenue: 120 },
+  { region: 'North', quarter: 'Q1', revenue: 80 },
+  { region: 'North', quarter: 'Q2', revenue: 150 },
+  { region: 'South', quarter: 'Q1', revenue: 90 },
+  { region: 'South', quarter: 'Q2', revenue: 110 },
+  { region: 'South', quarter: 'Q2', revenue: 60 },
+];
+
+new FacetTable('#sales', pivotData(sales, {
+  rows: [{ key: 'region', header: 'Region' }],
+  columns: ['quarter'],
+  measures: [{ key: 'revenue', header: 'Revenue', aggregate: 'sum', format: '{value:$,.0f}' }],
+  grandTotals: true,
+}));`,
+      },
+      locale: {
+        cfg: {
+          locale: 'de-DE',
+          chart: { type: 'line', height: 250 },
+          title: { text: 'Besuche' },
+          xAxis: { type: 'datetime', labels: { format: '{value:%B}' } },
+          yAxis: { labels: { format: '{value:,.0f}' } },
+          legend: { enabled: false },
+          series: [{ name: 'Besuche', marker: { enabled: true }, data: [['2026-01-01', 1200], ['2026-02-01', 1850], ['2026-03-01', 1640], ['2026-04-01', 2300], ['2026-05-01', 2750]] }],
+        },
+        snippet: `import { FacetViz } from 'facetviz';
+
+new FacetViz('#visits', {
+  locale: 'de-DE',
+  chart: { type: 'line' },
+  title: { text: 'Besuche' },
+  xAxis: { type: 'datetime', labels: { format: '{value:%B}' } },
+  yAxis: { labels: { format: '{value:,.0f}' } },
+  legend: { enabled: false },
+  series: [{
+    name: 'Besuche',
+    marker: { enabled: true },
+    data: [
+      ['2026-01-01', 1200], ['2026-02-01', 1850], ['2026-03-01', 1640],
+      ['2026-04-01', 2300], ['2026-05-01', 2750],
+    ],
+  }],
+});`,
+      },
+      'data-table': {
+        cfg: {
+          chart: { type: 'column', height: 250 },
+          title: { text: 'Downloads' },
+          xAxis: { categories: months },
+          legend: { enabled: false },
+          accessibility: { dataTable: true },
+          series: [{ name: 'Downloads', data: [310, 420, 380, 510] }],
+        },
+        snippet: `import { FacetViz } from 'facetviz';
+
+new FacetViz('#downloads', {
+  chart: { type: 'column' },
+  title: { text: 'Downloads' },
+  xAxis: { categories: ['Jan', 'Feb', 'Mar', 'Apr'] },
+  legend: { enabled: false },
+  accessibility: { dataTable: true },
+  series: [{ name: 'Downloads', data: [310, 420, 380, 510] }],
+});`,
+      },
       'data-shapes': {
         cfg: {
           chart: { type: 'column', height: 250 },
@@ -575,7 +803,7 @@ annotations: [{
 
     document.querySelectorAll('[data-demo]').forEach((card) => {
       const demo = DEMOS[card.dataset.demo];
-      renderChart(FacetViz, card.querySelector('.feature-chart'), demo.cfg);
+      renderChart(demo.kind ?? FacetViz, card.querySelector('.feature-chart'), demo.cfg);
       card.querySelector('pre code').textContent = demo.snippet;
     });
 

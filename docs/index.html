@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>FacetViz — a modular TypeScript + SVG charting library</title>
   <meta name="description" content="FacetViz is a dependency-free TypeScript + SVG charting library with a declarative config API, small-multiples trellising, and 40+ chart types." />
+  <link rel="icon" href="./assets/icon.png" sizes="96x96" type="image/png" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="FacetViz" />
   <meta property="og:title" content="FacetViz — a modular TypeScript + SVG charting library" />
@@ -51,6 +53,7 @@
       </nav>
       <div class="grouplbl">More</div>
       <nav>
+        <a href="./choose.html">Choose a chart →</a>
         <a href="./features.html">Feature guide →</a>
         <a href="./examples.html">Examples →</a>
         <a href="./api.html">API reference →</a>
@@ -83,7 +86,7 @@
           <div class="panel live-preview">
             <div class="panel-heading">
               <div><span class="live-dot"></span><strong>Live preview</strong></div>
-              <a href="./playground.html">Edit this chart →</a>
+              <a id="hero-edit" href="./playground.html">Edit this chart →</a>
             </div>
             <div id="hero-chart"></div>
           </div>
@@ -99,7 +102,7 @@
 
         <div class="section-heading">
           <div><span class="eyebrow">Choose a starting point</span><h2>Go from question to chart.</h2></div>
-          <a href="./examples.html">View all examples →</a>
+          <a href="./choose.html">Help me choose →</a>
         </div>
         <div class="features use-cases">
           <a class="feature" href="./examples.html#ex-grouped-column"><span class="feature-kicker">Compare</span><h4>Categories &amp; rankings</h4><p>Column, bar, lollipop, slope, and dumbbell charts.</p></a>
@@ -199,12 +202,12 @@ series: [{
   </div>
 
   <script type="module">
-    import { FacetViz, renderChart, pretty, highlight, initChrome, scrollspy } from './site.js';
-    import { TYPE_TO_EXAMPLE } from './examples-data.js';
+    import { FacetViz, renderChart, pretty, highlight, initChrome, scrollspy, opensInPlayground } from './site.js';
+    import { TYPE_CATEGORIES, TYPE_TO_EXAMPLE } from './examples-data.js';
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
     const R = (el, cfg) => renderChart(FacetViz, el, cfg);
 
-    R(document.getElementById('hero-chart'), {
+    const hero = {
       chart: { type: 'column', height: 300 }, title: { text: 'Quarterly revenue' },
       xAxis: { categories: ['Q1', 'Q2', 'Q3', 'Q4'] },
       yAxis: { title: { text: 'USD' }, labels: { format: '${value:,.0f}' } },
@@ -213,7 +216,9 @@ series: [{
         { name: 'Product A', data: [1.2e6, 1.5e6, 1.9e6, 2.3e6] },
         { name: 'Product B', type: 'spline', data: [0.8e6, 1.1e6, 1.0e6, 1.6e6] },
       ],
-    });
+    };
+    R(document.getElementById('hero-chart'), hero);
+    opensInPlayground(document.getElementById('hero-edit'), hero.title.text, hero);
 
     const tutorials = [
       { chart: { type: 'column', height: 260 }, series: [{ name: 'Visitors', data: [3, 6, 4, 8, 5] }] },
@@ -236,24 +241,11 @@ series: [{
     });
 
     // Chart types grouped into sections; each links to a live example that uses it.
-    const TYPE_CATEGORIES = {
-      'Bars & columns': ['column', 'bar', 'waterfall', 'histogram', 'bullet', 'marimekko'],
-      'Lines & areas': ['line', 'spline', 'step', 'area', 'areaspline', 'arearange', 'areasplinerange', 'columnrange'],
-      'Circular': ['pie', 'donut', 'radialbar', 'gauge', 'sunburst'],
-      'Points': ['scatter', 'jitter', 'bubble', 'dumbbell', 'timeline'],
-      'Statistical': ['boxplot', 'candlestick', 'errorbar'],
-      'Grid & hierarchy': ['heatmap', 'calendar', 'funnel', 'treegraph', 'sankey', 'gantt', 'radar', 'butterfly'],
-    };
     const typeLinks = document.getElementById('type-links');
     for (const [cat, list] of Object.entries(TYPE_CATEGORIES)) {
       const lbl = document.createElement('div'); lbl.className = 'type-cat'; lbl.textContent = cat; typeLinks.appendChild(lbl);
       const row = document.createElement('div'); row.className = 'type-links';
-      row.innerHTML = list.map((t) => {
-        const anchor = TYPE_TO_EXAMPLE[t];
-        return anchor
-          ? `<a href="./examples.html#${anchor}" title="See the ${t} example">${t}</a>`
-          : `<a href="./examples.html" aria-disabled="true">${t}</a>`;
-      }).join('');
+      row.innerHTML = list.map((t) => `<a href="./examples.html#${TYPE_TO_EXAMPLE[t]}" title="See the ${t} example">${t}</a>`).join('');
       typeLinks.appendChild(row);
     }
 

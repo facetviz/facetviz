@@ -44,6 +44,23 @@ test('website: the page links are in the menu, and charts follow the theme butto
   await expect(background).toHaveAttribute('fill', '#ffffff');
 });
 
+test('website: a link to a section of the API reference goes to it', async ({ page }) => {
+  await page.goto('/docs/api.html#text--label-formatting');
+  await expect(page.getByRole('heading', { name: 'Text & label formatting' })).toBeInViewport();
+});
+
+test('website: "Edit this chart" opens that chart in the playground', async ({ page }) => {
+  await page.goto('/docs/index.html');
+  await page.getByRole('link', { name: 'Edit this chart' }).click();
+  await expect(page.locator('svg.facet-root').first()).toContainText('Quarterly revenue');
+});
+
+test('website: every example draws', async ({ page }) => {
+  await page.goto('/docs/examples.html');
+  await expect(page.locator('.example').last().locator('.chart > *').first()).toBeVisible();
+  expect(await page.locator('.example .chart > p').allInnerTexts()).toEqual([]);
+});
+
 test('website: the screen reader test asks for what the charts really say', async ({ page }) => {
   await page.goto('/docs/screen-reader.html');
   await expect(page.locator('#card .facet-card')).toBeVisible();
@@ -79,4 +96,32 @@ test('website: the screen reader test asks for what the charts really say', asyn
   await page.locator('#setup').fill('A reader');
   await page.locator('#points').getByLabel('As it should').first().check();
   await expect(page.locator('#result')).toHaveValue(/\*\* A reader[^]*\| 1\.1 \| works \|[^]*\| 1\.2 \| not tried \|/);
+});
+
+test('website: the complete snippets of the feature guide draw what is shown above them', async ({ page }) => {
+  await page.goto('/docs/features.html');
+  const ids = ['cards', 'tables', 'pivot', 'locale', 'data-table'];
+  for (const id of ids) {
+    const shown = page.locator(`#${id} .feature-chart`);
+    await expect(shown.locator('.facet-card, .facet-table, svg.facet-root').first()).toBeVisible();
+    // Run as written, in an element of its own.
+    const drawn = await page.evaluate(async (source) => {
+      const target = document.createElement('div');
+      target.id = source.match(/new Facet\w+\('#([\w-]+)'/)![1];
+      target.style.width = '480px';
+      document.body.append(target);
+      const names = source.match(/^import \{ (.+) \} from 'facetviz';\n/)!;
+      const library = await import(/* @vite-ignore */ '/src/index.ts' as string);
+      const all = names[1].split(', ');
+      new Function(...all, source.slice(names[0].length))(...all.map((name) => library[name]));
+      const text = target.textContent;
+      target.remove();
+      return text;
+    }, (await page.locator(`#${id} pre code`).textContent())!);
+    const words = (text: string | null) => text!.replace(/\[data-fv-chart[^}]*\}|@media[^}]*\}+/g, '').replace(/\s+/g, ' ');
+    expect(words(drawn), id).toBe(words(await shown.evaluate((el) => el.textContent)));
+  }
+  // German, and the button that opens the data.
+  await expect(page.locator('#locale .feature-chart')).toContainText('März');
+  await expect(page.locator('#data-table').getByRole('button', { name: 'Show data as a table' })).toBeAttached();
 });

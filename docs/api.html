@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>FacetViz — API reference</title>
   <meta name="description" content="Every FacetViz configuration key, with its type, default and meaning." />
+  <link rel="icon" href="./assets/icon.png" sizes="96x96" type="image/png" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="FacetViz" />
   <meta property="og:title" content="FacetViz — API reference" />
@@ -53,9 +55,7 @@
   </div>
 
   <script type="module">
-    import { highlight, initChrome, scrollspy } from './site.js';
-
-    const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    import { headingId, highlight, initChrome, scrollspy } from './site.js';
 
     (async () => {
       try {
@@ -67,11 +67,11 @@
         el.innerHTML = marked.parse(md);
         document.getElementById('api-status').style.display = 'none';
 
-        // Build the section navigation from H2 (and their H3) headings.
+        // Every heading can be linked to; the H2s make the section navigation.
         const nav = document.getElementById('api-nav');
         nav.innerHTML = '';
-        el.querySelectorAll('h2, h3').forEach((h) => {
-          if (!h.id) h.id = slug(h.textContent);
+        el.querySelectorAll('h2, h3, h4').forEach((h) => {
+          if (!h.id) h.id = headingId(h.textContent);
           if (h.tagName === 'H2') {
             const a = document.createElement('a');
             a.href = '#' + h.id; a.textContent = h.textContent;
