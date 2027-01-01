@@ -3450,6 +3450,7 @@ export class FacetViz {
       this.tooltip.show(this.tooltipContext(b.series, b.point), b.series.options.tooltip);
       this.showCrosshair(b.series, b.point);
       if (!at) {
+        if (b.focusable) this.tooltip.describe(b.el);
         const rect = b.el.getBoundingClientRect();
         at = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       }
@@ -3461,6 +3462,7 @@ export class FacetViz {
   private leavePoint(b: PointBinding): void {
     if (this.hovered?.at) for (const each of this.hoveredWith(b)) this.unhighlight(each);
     this.hovered = undefined;
+    b.el.removeAttribute("aria-describedby");
     if (this.tooltip) {
       this.tooltip.hide();
       this.hideCrosshair();
