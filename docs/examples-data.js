@@ -636,6 +636,53 @@ export const EXAMPLES = [
   },
   {
     cat: "Points",
+    title: "Connected scatter",
+    desc: "Two measures moving together through time, joined in order.",
+    types: ["path"],
+    cfg: {
+      chart: { type: "path", height: 340 },
+      xAxis: { title: { text: "Unemployment (%)" } },
+      yAxis: { title: { text: "Inflation (%)" } },
+      series: [
+        {
+          name: "Economy",
+          dataLabels: { enabled: true, formatter: (p) => p.name },
+          data: [
+            { x: 4.0, y: 2.0, name: "2019" },
+            { x: 8.0, y: 1.2, name: "2020" },
+            { x: 5.5, y: 4.9, name: "2021" },
+            { x: 3.6, y: 8.0, name: "2022" },
+            { x: 3.7, y: 4.1, name: "2023" },
+            { x: 4.1, y: 2.9, name: "2024" },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    cat: "Points",
+    title: "Polygon",
+    desc: "Filled shapes under a scatter; a shape inside another is a hole.",
+    types: ["polygon"],
+    cfg: {
+      chart: { type: "scatter", height: 340 },
+      xAxis: { type: "linear", title: { text: "Temperature (°C)" } },
+      yAxis: { title: { text: "Humidity (%)" } },
+      series: [
+        {
+          type: "polygon",
+          name: "Comfortable",
+          data: [[19, 30], [25, 30], [26, 45], [24, 62], [19, 65]],
+        },
+        {
+          name: "Readings",
+          data: [[17, 48], [20, 41], [22, 50], [23, 36], [24, 57], [27, 61], [28, 44]],
+        },
+      ],
+    },
+  },
+  {
+    cat: "Points",
     title: "Dumbbell",
     desc: "Two connected points per category.",
     types: ["dumbbell"],

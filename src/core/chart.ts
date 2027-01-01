@@ -3237,8 +3237,13 @@ export class FacetViz {
   /** @internal */
   xNumericDomain(visible: BaseSeries[]): [number, number] {
     const xs: number[] = [];
-    for (const s of visible)
-      for (const p of s.points) if (typeof p.x === "number") xs.push(p.x);
+    for (const s of visible) {
+      // A gap (`null`) among points with an x of their own has none: its x is
+      // only its place in the data.
+      const own = s.points.some((p) => p.x !== p.index);
+      for (const p of s.points)
+        if (typeof p.x === "number" && !(own && p.y === undefined && !Object.keys(p.options).length)) xs.push(p.x);
+    }
     return xs.length ? extent(xs) : [0, 1];
   }
 

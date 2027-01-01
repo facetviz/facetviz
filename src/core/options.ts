@@ -98,6 +98,8 @@ export type BuiltInChartType =
   | "marimekko" // variable-width 100% stacked columns
   | "errorbar" // low/high whiskers, usually overlaid
   | "tick" // column-width line at each value, not zero-anchored -- a dot plot
+  | "path" // points joined in the order given: a connected scatter plot
+  | "polygon" // a closed, filled shape through its points
   | "sparkline"; // tiny axis-less trend line, one per table cell/row
 
 /**

@@ -624,6 +624,7 @@ Use this decision order:
 | One small part-to-whole | `pie`/`donut` | 2–6 positive slices | Many slices or close comparisons |
 | Relationship between two numbers | `scatter` | x and y are continuous | Categorical x |
 | Relationship plus magnitude | `bubble` | z is meaningful and nonnegative | Precise z comparisons |
+| Two measures moving together through time | `path` | points in time order, each named by its time | Many crossings; use two lines |
 | Distribution of raw values | `histogram` | Raw numeric observations | Already aggregated bins |
 | Distribution by category | `boxplot` | Five-number summaries/outliers | Audience cannot read boxplots |
 | Show overlapping category values | `jitter` | Individual observations matter | Very large datasets |
@@ -695,6 +696,8 @@ gantt            duration bars per row
 marimekko        variable-width 100% stacked columns
 errorbar         low/high whiskers, usually overlaid
 tick             column-width line at each value, not zero-anchored -- a dot plot
+path             points joined in the order given: a connected scatter plot
+polygon          a closed, filled shape through its points
 sparkline        tiny axis-less trend line, one per table cell/row
 ```
 

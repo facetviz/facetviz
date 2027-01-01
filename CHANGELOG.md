@@ -41,6 +41,17 @@ Only for bundles made from `facetviz/core`; `facetviz` and
   adds listeners or attributes to them itself after each `render` now adds to
   the same ones: use `chart.on("point:click", …)` and the options instead.
 
+### Added
+
+- **Path and polygon charts** (#28): `path` joins its points in the order given
+  (a connected scatter plot), and `polygon` draws them as a filled shape, with
+  holes.
+
+### Fixed
+
+- A `null` among points with a number for their x no longer stretches the
+  x axis to where it stands in the data.
+
 ### Faster
 
 - **An update redraws only what it changes** (#22). Marks stay in the page,
