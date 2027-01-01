@@ -151,14 +151,18 @@ describe('canvas grid', () => {
   });
 
   it('builds a large grid in one pass per level', () => {
-    const big = Array.from({ length: 50_000 }, (_, i) => ({ a: `a${i % 20}`, b: `b${i % 50}`, c: `c${i % 7}` }));
-    const t = performance.now();
+    // Counts reads of the records, as the time it takes depends on the computer.
+    let reads = 0;
+    const fields = { a: 20, b: 50, c: 7 };
+    const big = Array.from({ length: 50_000 }, (_, i) => Object.defineProperties({}, Object.fromEntries(Object.entries(fields).map(([key, count]) =>
+      [key, { enumerable: true, get: () => { reads++; return `${key}${i % count}`; } }]))));
     const g = buildCanvasGrid({
       records: big,
       rows: [{ kind: 'dim', field: 'a' }, { kind: 'dim', field: 'c' }],
       columns: [{ kind: 'dim', field: 'b' }],
     });
     expect(g.panes.length).toBe(g.rows.leaves.length * 50);
-    expect(performance.now() - t).toBeLessThan(1500);
+    // Each of the three fields once to group the record, and once to find its pane.
+    expect(reads / big.length).toBeLessThanOrEqual(6);
   });
 });
