@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FacetViz — Choose a chart</title>
+  <meta name="description" content="Start from your question and find the chart that answers it: when to use each type, and when not to." />
+  <link rel="icon" href="./assets/icon.png" sizes="96x96" type="image/png" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FacetViz" />
+  <meta property="og:title" content="FacetViz — Choose a chart" />
+  <meta property="og:description" content="Start from your question and find the chart that answers it: when to use each type, and when not to." />
+  <meta property="og:url" content="https://facetviz.github.io/facetviz/choose.html" />
+  <meta property="og:image" content="https://facetviz.github.io/facetviz/assets/preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Charts drawn with FacetViz" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script src="./docs-theme.js"></script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <button class="btn menu-btn" id="menuBtn" aria-label="Menu">☰</button>
+    <a class="brand" href="./"><span class="mark">F</span> FacetViz</a>
+    <nav class="topnav">
+      <a href="./" data-page="guide">Guide</a>
+      <a href="./features.html" data-page="features">Features</a>
+      <a href="./examples.html" data-page="examples">Examples</a>
+      <a href="./api.html" data-page="api">API</a>
+      <a href="./theme.html" data-page="theme">Theme</a>
+      <a href="https://github.com/facetviz/facetviz" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+    <div class="spacer"></div>
+    <a class="btn primary" href="./playground.html">▶ Playground</a>
+  </header>
+
+  <div class="layout">
+    <aside class="side" id="side">
+      <div class="grouplbl">Your question</div>
+      <nav id="question-nav"></nav>
+      <div class="grouplbl">Next</div>
+      <nav>
+        <a href="./examples.html">All live examples →</a>
+        <a href="./features.html">Feature guide →</a>
+      </nav>
+    </aside>
+    <main class="content">
+      <h1>Choose a chart</h1>
+      <p class="lead">Start from the question your readers have. Each question has the charts that answer it, the usual choice first.</p>
+      <p class="note">Not sure? Take a <strong>column</strong> chart to compare categories and a <strong>line</strong> chart for anything over time. To repeat one chart for each region or product, use <a href="./features.html#small-multiples">small multiples</a>.</p>
+      <div id="questions"></div>
+    </main>
+  </div>
+
+  <script type="module">
+    import { FacetViz, renderChart, initChrome, scrollspy } from './site.js';
+    import { EXAMPLES, TYPE_TO_EXAMPLE, slug } from './examples-data.js';
+    import { QUESTIONS } from './chart-guide.js';
+
+    const nav = document.getElementById('question-nav');
+    const list = document.getElementById('questions');
+    for (const { id, question, topic, intro, charts } of QUESTIONS) {
+      nav.insertAdjacentHTML('beforeend', `<a href="#${id}">${topic}</a>`);
+      const links = (types) => types.map((type) =>
+        `<a href="./examples.html#${TYPE_TO_EXAMPLE[type]}" aria-label="Example of ${type}"><code>${type}</code></a>`).join(' ');
+      list.insertAdjacentHTML('beforeend', `<section id="${id}" class="question">
+          <h2>${question}</h2>
+          <p>${intro}</p>
+          <div class="panel question-chart"></div>
+          <div class="advice-list">${charts.map(({ name, types, use, avoid }) => `
+            <article class="panel advice">
+              <h3>${name}</h3>
+              <p><strong>Use it when</strong> ${use}</p>
+              <p><strong>Not when</strong> ${avoid}</p>
+              <p class="advice-types">See it live: ${links(types)}</p>
+            </article>`).join('')}
+          </div>
+        </section>`);
+      const example = EXAMPLES.find((e) => slug(e.title) === TYPE_TO_EXAMPLE[charts[0].types[0]]);
+      renderChart(FacetViz, list.lastElementChild.querySelector('.question-chart'), { ...example.cfg, chart: { ...example.cfg.chart, height: undefined } });
+    }
+
+    initChrome('choose');
+    scrollspy('#side');
+    // The sections were not there yet when the page opened at one of them.
+    if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  </script>
+</body>
+</html>
