@@ -24,8 +24,27 @@ for (const name of ['index', 'features', 'examples', 'api', 'theme', 'canvas', '
 
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/assets\/preview\.png$/);
     await expect(page.locator('meta[name="description"]')).toHaveCount(1);
+
+    const more = page.getByRole('navigation', { name: 'More pages' });
+    await more.scrollIntoViewIfNeeded();
+    for (const link of ['Changelog', 'Migration guide', 'Canvas parts', 'Guide for coding agents (llms.txt)'])
+      await expect(more.getByRole('link', { name: link })).toBeInViewport();
+    // A browser shows Markdown as it is written.
+    await expect(page.locator('a[href$=".md"]:not([href^="https://github.com/"])')).toHaveCount(0);
   });
 }
+
+test('website: the page without a build step draws when copied', async ({ page }) => {
+  await page.goto('/docs/index.html');
+  const copied = await page.locator('#no-build ~ pre code').first().innerText();
+  // The library as it is now, in place of the CDN's.
+  await page.route('https://cdn.jsdelivr.net/npm/facetviz@*/+esm', (route) => route.fulfill({
+    contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: "export * from 'http://127.0.0.1:4173/src/index.ts';",
+  }));
+  await page.route('**/copied.html', (route) => route.fulfill({ contentType: 'text/html', body: copied }));
+  await page.goto('/copied.html');
+  await expect(page.locator('#chart svg.facet-root')).toContainText('Hello FacetViz');
+});
 
 test('website: the page links are in the menu, and charts follow the theme button', async ({ page }) => {
   await page.goto('/docs/index.html');

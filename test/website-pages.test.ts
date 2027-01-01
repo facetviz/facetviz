@@ -14,6 +14,10 @@ it('every page of the website has the icon', () => {
   for (const file of ['icon.png', 'icon.svg']) expect(existsSync(`docs/assets/${file}`)).toBe(true);
 });
 
+it('every page of the website has the footer', () => {
+  for (const page of pages) expect(read(page), page).toContain('<script src="./footer.js" defer></script>');
+});
+
 it('the sitemap lists every page that search engines may show', () => {
   const listed = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
   const open = pages.filter((page) => !/<meta name="robots" content="noindex"/.test(read(page)));

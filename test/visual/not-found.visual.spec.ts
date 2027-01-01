@@ -27,5 +27,7 @@ test('website: the page for a missing address leads back, also from a subfolder'
 
   const links = await page.getByRole('main').getByRole('link').evaluateAll((all) => all.map((a) => (a as HTMLAnchorElement).href));
   expect(links.slice(0, 3)).toEqual([site, `${site}examples.html`, `${site}api.html`]);
+  const canvas = page.getByRole('navigation', { name: 'More pages' }).getByRole('link', { name: 'Canvas parts' });
+  expect(await canvas.evaluate((a) => (a as HTMLAnchorElement).href)).toBe(`${site}canvas.html`);
   expect(failed).toEqual([]);
 });
