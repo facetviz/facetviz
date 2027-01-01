@@ -15,9 +15,11 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.6.0` to take only patches.
 
-## Unreleased
+## 0.6.1 — 2027-01-01
 
-### Behaviour
+### Fixed
+
+Both fixes change how these two charts look.
 
 - **A histogram's axis covers its outer bars** (#59). It ended at the middle
   of the last bar or a little after, so the bar could pass the end of the
