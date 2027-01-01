@@ -20,7 +20,9 @@ async function bundle(name, contents) {
     name,
     rawBytes: bytes.byteLength,
     gzipBytes: gzipSync(bytes, { level: 9 }).byteLength,
-    inputs: Object.keys(result.metafile.inputs),
+    // Those with code left in the bundle.
+    inputs: Object.entries(Object.values(result.metafile.outputs)[0].inputs)
+      .filter(([, input]) => input.bytesInOutput > 0).map(([name]) => name),
   };
 }
 
@@ -40,6 +42,23 @@ const full = await bundle('full', `
 
 const hasInput = (entry, suffix) =>
   entry.inputs.some((input) => input.endsWith(suffix));
+// What only some charts use stays out until it is imported.
+const optional = [
+  'src/core/validation.ts',
+  'src/core/canvas-headers.ts',
+  ...['polar', 'small-multiples', 'panes', 'nested', 'butterfly', 'radar', 'marimekko'].map((f) => `src/core/layouts/${f}.ts`),
+];
+for (const part of optional) {
+  if (hasInput(line, part)) throw new Error(`Line-only bundle unexpectedly contains ${part}.`);
+  if (!hasInput(full, part)) throw new Error(`Full bundle is missing ${part}.`);
+}
+// The core every chart carries: 47.6 KB when its layouts and validation
+// became optional, from 68.4. What is left is zoom, large data, annotations
+// and axes, which most charts count on. Raise it only with a reason in the
+// commit message.
+const CORE_BUDGET = 48_500;
+if (core.gzipBytes > CORE_BUDGET)
+  throw new Error(`The core is ${core.gzipBytes} bytes gzip; its budget is ${CORE_BUDGET}.`);
 const forbidden = [
   'src/series/column.ts',
   'src/series/pie.ts',

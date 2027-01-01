@@ -17,6 +17,18 @@ Pin `~0.4.0` to take only patches.
 
 ## Unreleased
 
+### Breaking
+
+Only for bundles made from `facetviz/core`; `facetviz` and
+`facetviz/series/all` still have everything.
+
+- **Layouts and validation load only when imported** (#26), which takes the
+  core from 68 to 48 KB gzip. Import what your charts use, or the chart
+  throws an error that names the import: `facetviz/layouts/polar`
+  (`chart.polar`), `/small-multiples` (`trellis`), `/panes` (`pane`),
+  `/nested` (`xAxis.dimensions`), or `/all`; and `facetviz/validation` (the
+  `validation` option). `validateChartOptions` needs no such import.
+
 ### Behaviour
 
 - **Charts don't animate for readers who ask for less motion** (#27), like

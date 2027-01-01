@@ -21,6 +21,9 @@ try {
 import * as core from 'facetviz/core';
 import * as extend from 'facetviz/extend';
 import 'facetviz/series/line';
+import 'facetviz/layouts/polar';
+import 'facetviz/layouts/all';
+import { validateChartOptions } from 'facetviz/validation';
 
 for (const name of ['FacetViz', 'FacetTable', 'FacetCard'])
   if (typeof full[name] !== 'function') throw new Error('facetviz does not export ' + name);
@@ -28,6 +31,7 @@ if (!full.isSeriesTypeRegistered('pie')) throw new Error('facetviz does not regi
 for (const name of ['BaseSeries', 'Renderer', 'LinearScale', 'registerSeriesType'])
   if (typeof extend[name] !== 'function') throw new Error('facetviz/extend does not export ' + name);
 if (extend.BaseSeries !== full.BaseSeries) throw new Error('facetviz/extend has its own copy of BaseSeries');
+if (validateChartOptions !== full.validateChartOptions) throw new Error('facetviz/validation has its own copy');
 if (typeof core.FacetViz !== 'function') throw new Error('facetviz/core does not export FacetViz');
 console.log('[package] the published entry points import');
 `,
