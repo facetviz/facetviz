@@ -111,13 +111,13 @@ screenshot test:
 
 ## Next: 1.0
 
-- [ ] Remove the names deprecated in 0.4. ([#31](https://github.com/facetviz/facetviz/issues/31))
+- [x] Remove the names deprecated in 0.4. ([#31](https://github.com/facetviz/facetviz/issues/31))
 - [x] Accessibility pass with a real screen reader: tooltips announced, and a
       data table alternative for charts drawn on canvas. ([#32](https://github.com/facetviz/facetviz/issues/32))
 - [x] Website: works on phones, dark mode everywhere, link previews. ([#33](https://github.com/facetviz/facetviz/issues/33))
 - [x] `CONTRIBUTING.md` and issue templates. ([#34](https://github.com/facetviz/facetviz/issues/34))
 - [ ] Accessibility pass with NVDA on Windows. ([#130](https://github.com/facetviz/facetviz/issues/130))
-- [ ] 1.0 release candidate once #31 is in, 1.0 four weeks after the last breaking
+- [ ] 1.0 release candidate, then 1.0 four weeks after the last breaking
       change. ([#35](https://github.com/facetviz/facetviz/issues/35))
 
 ## Not planned for 2027
