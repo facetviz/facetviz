@@ -13,11 +13,12 @@ FacetViz is on 0.x. Until 1.0:
 - A **patch** bump (0.2.0 → 0.2.1) only adds options or fixes bugs, and never
   changes how an unchanged chart looks on purpose.
 
-Pin `~0.3.0` to take only patches.
+Pin `~0.4.0` to take only patches.
 
-## Unreleased
+## 0.4.0 — 2027-01-01
 
-Upgrading from 0.2 or 0.3? The [migration guide](docs/MIGRATION.md) has every
+Upgrading from 0.2 or 0.3? The
+[migration guide](https://github.com/facetviz/facetviz/blob/main/docs/MIGRATION.md) has every
 old name with its replacement.
 
 ### Breaking
@@ -81,12 +82,10 @@ The old names work until 1.0. Each one still in use warns once on the console.
   `Renderer`, the scales and the types they need. It is experimental, and may
   change in any minor release. Importing these from `facetviz` still works until
   1.0, but is marked deprecated in your editor; there is no console warning.
-
 - **`locale`, for charts, tables and cards** (#17). `locale: 'de-DE'` writes
   month and day names and number separators the German way; `words` sets
   the library's own words, such as "Reset zoom", "Back" and "Rows per page",
   screen reader text included. Without it, everything reads as before.
-
 - **Docs that match the source** (#19). `docs/llms.txt` lists every chart type
   (`treemap`, `map`, `decomp` and `tick` were missing), and the defaults in
   the API reference come from the source, where editors show them too. Among
