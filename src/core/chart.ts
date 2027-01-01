@@ -44,7 +44,7 @@ import {
 import { EventEmitter } from "./events.js";
 import { LinearScale, LogScale, SymLogScale, CategoryScale, Scale, intervalTicks } from "./scale.js";
 import { LAYOUT, FONTS } from "./defaults.js";
-import { applyUpdate, merge, extent, niceDateTicks, niceTicks, formatDate, formatString, formatValue, decimateLine, sanitizeStyle, seededRandom, minOf, maxOf } from "./utils.js";
+import { applyUpdate, merge, extent, niceDateTicks, niceTicks, formatDate, formatString, formatValue, decimateLine, sanitizeStyle, prefersReducedMotion, seededRandom, minOf, maxOf } from "./utils.js";
 import {
   axisAt,
   firstAxis,
@@ -899,7 +899,7 @@ export class FacetViz {
   /** Enter animation: bars grow from the baseline, lines draw in, the rest fade. */
   private animateEnter(): void {
     const opt = this.options.chart?.animation;
-    if (opt === false) return;
+    if (opt === false || prefersReducedMotion()) return;
     const cfg = typeof opt === "object" ? opt : {};
     if (
       cfg.enabled === false ||
@@ -5840,7 +5840,8 @@ export class FacetViz {
     const brightness = hover?.brightness ?? 0.08;
     const border = hover?.borderWidth ?? 0;
     const style = el.style as CSSStyleDeclaration & { transformBox: string };
-    style.transition = "filter 0.12s ease";
+    const still = prefersReducedMotion();
+    if (!still) style.transition = "filter 0.12s ease";
     let outline: SVGElement[] = [];
     const transform = (st: CSSStyleDeclaration & { transformBox: string }) => {
       if (center) {
@@ -5871,7 +5872,7 @@ export class FacetViz {
         }
       }
       if (scale) {
-        style.transition = "transform 0.12s ease, filter 0.12s ease";
+        if (!still) style.transition = "transform 0.12s ease, filter 0.12s ease";
         transform(style);
       }
     };
