@@ -373,7 +373,7 @@
 
     <script type="module">
       import { FacetViz, FacetTable, FacetCard, pivotData, themed, onPageTheme } from "./site.js";
-      import { EXAMPLES } from "./examples-data.js";
+      import { EXAMPLES, TYPE_TO_EXAMPLE } from "./examples-data.js";
 
       const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
       const trellisMonths = ["Jan", "Feb", "Mar", "Apr"];
@@ -1780,10 +1780,19 @@
         },
       };
 
-      // Keep every data-only card example in the playground without
-      // duplicating its configuration here.
-      for (const example of EXAMPLES.filter((entry) => entry.kind === "card"))
-        PRESETS[example.title] = example.cfg;
+      const GROUPS = { Examples: Object.keys(PRESETS), "More chart types": [], "Metric cards": [] };
+      const add = (group, { title, cfg }) => {
+        if (!Object.hasOwn(PRESETS, title)) GROUPS[group].push(title);
+        PRESETS[title] = cfg;
+      };
+      // The chart types that none of the above draws, and the cards, come from
+      // the examples page.
+      const drawn = new Set(
+        Object.values(PRESETS).flatMap((cfg) => [cfg.chart?.type, ...(cfg.series ?? []).map((s) => s.type)]),
+      );
+      for (const type of Object.keys(TYPE_TO_EXAMPLE).filter((type) => !drawn.has(type)))
+        add("More chart types", EXAMPLES.find((example) => example.types.includes(type)));
+      for (const example of EXAMPLES.filter((entry) => entry.kind === "card")) add("Metric cards", example);
 
       // -- Wiring ----------------------------------------------------------------
       const editor = document.getElementById("editor");
@@ -1809,11 +1818,11 @@
         preview.style.height = "";
       });
 
-      for (const name of Object.keys(PRESETS)) {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        presetSel.appendChild(opt);
+      for (const [label, names] of Object.entries(GROUPS)) {
+        const group = document.createElement("optgroup");
+        group.label = label;
+        group.append(...names.map((name) => new Option(name, name)));
+        presetSel.append(group);
       }
 
       function setStatus(ok, msg) {

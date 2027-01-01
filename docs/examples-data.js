@@ -136,7 +136,7 @@ export const EXAMPLES = [
     cat: "Bars & columns",
     title: "Stacked column",
     desc: "stacking: 'normal'.",
-    types: ["bar"],
+    types: ["column"],
     cfg: {
       chart: { type: "column", height: 300 },
       xAxis: { categories: months },
@@ -266,7 +266,7 @@ export const EXAMPLES = [
     cat: "Lines & areas",
     title: "Stacked area",
     desc: "stacking: 'normal'.",
-    types: ["area", "areaspline"],
+    types: ["area"],
     cfg: {
       chart: { type: "area", height: 300 },
       xAxis: { categories: months },
@@ -278,9 +278,49 @@ export const EXAMPLES = [
   },
   {
     cat: "Lines & areas",
+    title: "Smooth area",
+    desc: "An area with a curved edge.",
+    types: ["areaspline"],
+    cfg: {
+      chart: { type: "areaspline", height: 300 },
+      title: { text: "Energy use" },
+      xAxis: { categories: months },
+      yAxis: { title: { text: "GWh" } },
+      legend: { enabled: false },
+      series: [{ name: "Energy", data: [42, 38, 33, 27, 24, 29] }],
+    },
+  },
+  {
+    cat: "Lines & areas",
+    title: "Smooth area range",
+    desc: "A band between low & high with curved edges.",
+    types: ["areasplinerange"],
+    cfg: {
+      chart: { type: "areasplinerange", height: 300 },
+      title: { text: "River level" },
+      xAxis: { categories: months },
+      yAxis: { title: { text: "Metres" } },
+      legend: { enabled: false },
+      series: [
+        {
+          name: "Level",
+          data: [
+            ["Jan", 2.1, 3.4],
+            ["Feb", 2.4, 4.1],
+            ["Mar", 2.2, 3.8],
+            ["Apr", 1.7, 2.9],
+            ["May", 1.2, 2.2],
+            ["Jun", 0.9, 1.8],
+          ],
+        },
+      ],
+    },
+  },
+  {
+    cat: "Lines & areas",
     title: "Area range",
     desc: "Filled band between low & high.",
-    types: ["arearange", "areasplinerange"],
+    types: ["arearange"],
     cfg: {
       chart: { type: "arearange", height: 300 },
       title: { text: "Temperature range" },
@@ -658,7 +698,7 @@ export const EXAMPLES = [
       series: [
         {
           name: "Economy",
-          dataLabels: { enabled: true, formatter: (p) => p.name },
+          dataLabels: { enabled: true, format: "{name}" },
           data: [
             { x: 4.0, y: 2.0, name: "2019" },
             { x: 8.0, y: 1.2, name: "2020" },
