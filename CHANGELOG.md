@@ -21,6 +21,14 @@ release.
 Before 1.0, a minor bump (0.5 → 0.6) could carry breaking changes too. Pin
 `~0.6.0` to stay on 0.6.
 
+## Unreleased
+
+### Fixed
+
+- **Validation says what to do in the console too** (#134), and in the error it
+  throws: `Use chart.autoCompact.` Only `validateChartOptions()` and `onIssue`
+  gave this before.
+
 ## 1.0.0-rc.1 — 2027-01-01
 
 The first release candidate of 1.0. Try it with `npm install facetviz@next`, and

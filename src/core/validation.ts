@@ -57,12 +57,16 @@ const pointValue = (point: unknown): number | undefined => {
       : undefined;
 };
 
+/** An issue in words, with what to do about it where that is known. */
+const describeIssue = ({ path, message, suggestion }: ChartValidationIssue): string =>
+  `${path}: ${message}${suggestion ? ` ${suggestion}` : ""}`;
+
 export class ChartValidationError extends Error {
   readonly issues: ChartValidationIssue[];
 
   constructor(issues: ChartValidationIssue[]) {
     super(
-      `FacetViz configuration is invalid: ${issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ")}`,
+      `FacetViz configuration is invalid: ${issues.map(describeIssue).join("; ")}`,
     );
     this.name = "ChartValidationError";
     this.issues = issues;
@@ -879,6 +883,6 @@ export function enforceConfiguredValidation(options: ChartOptions): void {
     throw new ChartValidationError(validation.errors);
   if (mode === "warn") {
     for (const issue of validation.issues)
-      console.warn(`[FacetViz:${issue.code}] ${issue.path}: ${issue.message}`);
+      console.warn(`[FacetViz:${issue.code}] ${describeIssue(issue)}`);
   }
 }
