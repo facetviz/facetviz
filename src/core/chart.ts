@@ -11,28 +11,9 @@
  * Heavy layout lives here so individual series stay small and declarative.
  */
 
-import type {
-  ChartOptions,
-  ChartOptionsUpdate,
-  SeriesOptions,
-  AxisOptions,
-  ChartType,
-  TitleOptions,
-  TooltipContext,
-  TrellisOptions,
-  LayoutOptions,
-  LayoutBandOptions,
-  LayoutDividerOptions,
-  PartEvent,
-  PartKind,
-  AppendDataOptions,
-  ChartEventMap,
-  MarkerOptions,
-  DataLabelOptions,
-  LabelContext,
-} from "./options.js";
-import { Renderer } from "./renderer.js";
-import { Axis, Rect, minorGridPositions, SUBTITLE_LINE, subLabelHeight, widestText } from "./axis.js";
+import type { ChartOptions, ChartOptionsUpdate, SeriesOptions, AxisOptions, ChartType, TitleOptions, TooltipContext, PartEvent, PartKind, AppendDataOptions, ChartEventMap, MarkerOptions, DataLabelOptions, LabelContext } from "./options.js";
+import { Renderer, svgId } from "./renderer.js";
+import { Axis, Rect, SUBTITLE_LINE, subLabelHeight, widestText } from "./axis.js";
 import { richLines } from "./rich-text.js";
 import { Tooltip } from "./tooltip.js";
 import {
@@ -42,7 +23,7 @@ import {
   legendMargin,
 } from "./legend.js";
 import { EventEmitter } from "./events.js";
-import { LinearScale, LogScale, SymLogScale, CategoryScale, Scale, intervalTicks } from "./scale.js";
+import { LinearScale, LogScale, CategoryScale, Scale } from "./scale.js";
 import { LAYOUT, FONTS } from "./defaults.js";
 import { applyUpdate, merge, extent, niceDateTicks, niceTicks, formatDate, formatString, formatValue, decimateLine, sanitizeStyle, prefersReducedMotion, seededRandom, minOf, maxOf } from "./utils.js";
 import {
@@ -55,14 +36,22 @@ import { localNumber, withLocale, word } from "./locale.js";
 import { currentNames } from "./option-names.js";
 import { downloadBlob, rasterizePNG, serializeSVG } from "./chart-export.js";
 import { computeStacks } from "./stacking.js";
+import { positiveLog, reachesZero, fixedTicks, logScale, alignedPair, gridScale, syncedScale } from "./chart-scales.js";
+import { renderPolarPanel, renderCartesianPolarPanel } from "./layouts/polar.js";
+import { renderRadarPanel } from "./layouts/radar.js";
+import { renderSmallMultiples } from "./layouts/small-multiples.js";
+import { renderPanes } from "./layouts/panes.js";
+import { renderNestedPanel } from "./layouts/nested.js";
+import { renderButterflyPanel } from "./layouts/butterfly.js";
+import { renderMarimekkoPanel } from "./layouts/marimekko.js";
 import { buildCanvasGrid } from "./canvas-grid.js";
 import { layoutCanvas, type CanvasLayout, type CanvasPlacedCell, type CanvasFit } from "./canvas-layout.js";
-import { HeaderTiers, categoryRotationExtent, tierWidths, SPLIT_TIER_GAP, SPLIT_TIER_PITCH, TIER_HEIGHT } from "./canvas-headers.js";
+
 import { errorBarHosts } from "../series/errorbar-hosts.js";
 import type { ColumnSeries } from "../series/column.js";
 import { captureSeriesState, restoreSeriesState } from "./series-state.js";
 import { enforceConfiguredValidation } from "./validation.js";
-import { paletteColor, alpha, shade } from "./colors.js";
+import { paletteColor, alpha } from "./colors.js";
 import {
   Theme,
   resolveTheme,
@@ -74,30 +63,17 @@ import {
 } from "./theme.js";
 import { BaseSeries, SeriesRenderContext } from "../series/base.js";
 import { createSeries, isBuiltIn } from "../series/registry.js";
-import {
-  dataLabelFontSize,
-  dataLabelTextAttrs,
-  drawDataLabel,
-  labelEnds,
-  labelsWanted,
-  labelString,
-  pointLabelOptions,
-  beginLabelLayout,
-  endLabelLayout,
-} from "../series/data-label.js";
+import { dataLabelFontSize, dataLabelTextAttrs, labelEnds, labelsWanted, labelString, pointLabelOptions, beginLabelLayout, endLabelLayout } from "../series/data-label.js";
 
 /** Series whose data labels can sit beside their points. */
 const SIDE_LABEL_TYPES = new Set(["line", "spline", "step", "area", "areaspline", "scatter", "bubble"]);
-import { drawMarker } from "../series/marker.js";
+
 import { renderAnnotations } from "./annotations.js";
 import { renderChartTexts, resolveChartTextStyle } from "./chart-text.js";
 import type { Point } from "./point.js";
-import { pointField } from "./point.js";
+import { axisLabelOffset } from "./layouts/shared.js";
 
-// SVG fragment IDs share the surrounding document's namespace. Keep resource
-// IDs unique across chart instances so browsers do not resolve a series or
-// text path against an element belonging to a different chart.
-let svgResourceId = 0;
+
 /** Numbers each chart's root (data-fv-chart) so its own <style> rules
  * reach it alone. */
 let chartInstanceId = 0;
@@ -164,14 +140,6 @@ const CHROME_SPACING_REFERENCE_WIDTH = 960;
 const CHROME_SPACING_REFERENCE_HEIGHT = 600;
 const MIN_CHROME_SPACING_SCALE = 0.35;
 
-/** Reserved outward distance for a visible Cartesian/nested axis label. */
-const axisLabelOffset = (options: AxisOptions): number => {
-  if (options.labels?.enabled === false) return 0;
-  const value = options.labels?.offset;
-  return typeof value === "number" && Number.isFinite(value)
-    ? Math.max(0, value)
-    : 0;
-};
 
 /**
  * Multiplicative padding equivalent to `px` pixels on a logarithmic axis
@@ -198,16 +166,20 @@ export class FacetViz {
   }
   /** Caller-owned configuration, kept separate from resolved series defaults. */
   private userOptions: ChartOptions;
-  private renderer!: Renderer;
+  /** @internal */
+  renderer!: Renderer;
   private tooltip?: Tooltip;
   private readonly events = new EventEmitter();
-  private series: BaseSeries[] = [];
-  private colors: string[];
+  /** @internal */
+  series: BaseSeries[] = [];
+  /** @internal */
+  colors: string[];
   /** Set per panel by `gateDataLabels`; read by `seriesContext`. */
   private labelsSuppressed = false;
   /** Series options whose data labels `gateDataLabels` turned off. */
   private suppressedLabels = new Map<SeriesOptions, SeriesOptions["dataLabels"]>();
-  private theme: Theme;
+  /** @internal */
+  theme: Theme;
   /** What the last render passed to applyTheme (see useTheme). */
   private themeArgs?: [Theme, number, boolean];
   private width: number;
@@ -236,7 +208,8 @@ export class FacetViz {
   /** Plot + scales of the last cartesian panel (for crosshair). */
   /** The plot area a canvas layout (panes, small multiples) drew in, for
    * titles lined up with the plot (`title.alignTo: 'plot'`). */
-  private canvasPlot?: Rect;
+  /** @internal */
+  canvasPlot?: Rect;
   private plotCtx?: {
     plot: Rect;
     xScale: Scale;
@@ -524,7 +497,8 @@ export class FacetViz {
    * its own segment, so a small plot keeps the labels its big segments
    * have room for.
    */
-  private gateDataLabels(
+  /** @internal */
+  gateDataLabels(
     plot: Rect,
     series: BaseSeries[],
     cartesian = false,
@@ -755,22 +729,22 @@ export class FacetViz {
     const chartType = this.options.chart?.type;
     const vis = () => this.series.filter((s) => s.visible && s.points.length);
     if (chartType === "butterfly") {
-      this.renderButterflyPanel(outer, vis());
+      renderButterflyPanel(this, outer, vis());
     } else if (chartType === "radar") {
-      this.renderRadarPanel(outer, vis());
+      renderRadarPanel(this, outer, vis());
     } else if (chartType === "marimekko") {
-      this.renderMarimekkoPanel(outer, vis());
+      renderMarimekkoPanel(this, outer, vis());
     } else if (nestedDims && nestedDims.length >= 1) {
-      this.renderNestedPanel(
+      renderNestedPanel(this, 
         outer,
         this.series.filter((s) => s.visible && s.points.length),
         nestedDims,
       );
     } else if (t && (t.columns || t.rows)) {
-      this.renderSmallMultiples(outer, t);
+      renderSmallMultiples(this, outer, t);
     } else if (this.paneIds().length > 1) {
       const panes = this.paneIds();
-      this.renderPanes(outer, vis().filter((s) => s.capabilities().cartesian), panes);
+      renderPanes(this, outer, vis().filter((s) => s.capabilities().cartesian), panes);
     } else {
       this.renderPanel({ rect: outer, series: this.series });
     }
@@ -1334,7 +1308,8 @@ export class FacetViz {
    * An invisible rect over `plot`, first in `layer` so grid lines, series and
    * labels stay on top: what a click on the empty plot lands on.
    */
-  private drawPlotArea(layer: SVGGElement, plot: Rect, instance?: string): void {
+  /** @internal */
+  drawPlotArea(layer: SVGGElement, plot: Rect, instance?: string): void {
     const rect = this.renderer.create("rect", {
       x: plot.x,
       y: plot.y,
@@ -1408,7 +1383,8 @@ export class FacetViz {
    * A multi-pane canvas's resizable bands: each side's axis band (across
    * the whole plot area) and each header level (across all its cells).
    */
-  private noteCanvasBands(
+  /** @internal */
+  noteCanvasBands(
     layout: CanvasLayout,
     axes: Partial<Record<ResizeBand["side"], AxisOptions>>,
     ids: Record<ResizeBand["side"], string>,
@@ -1523,7 +1499,8 @@ export class FacetViz {
   }
 
   /** `layout.fit` and `layout.cell` for {@link layoutCanvas}. */
-  private fitBands(): { fit?: CanvasFit; cell?: { width?: number; height?: number } } {
+  /** @internal */
+  fitBands(): { fit?: CanvasFit; cell?: { width?: number; height?: number } } {
     const c = this.options.layout;
     return c?.fit && c.fit !== "entire" ? { fit: c.fit, cell: c.cell } : {};
   }
@@ -1532,7 +1509,8 @@ export class FacetViz {
    * Remembers how much bigger (or smaller) than `area` a laid-out canvas
    * needs to be, for a fixed `layout.fit` to size the chart after it.
    */
-  private noteCanvas(layout: CanvasLayout, area: Rect): void {
+  /** @internal */
+  noteCanvas(layout: CanvasLayout, area: Rect): void {
     const dw = layout.natural.width - area.width;
     const dh = layout.natural.height - area.height;
     const d = this.naturalDelta;
@@ -1638,7 +1616,8 @@ export class FacetViz {
   }
 
   /** Estimated px width of the widest category-axis label. */
-  private catLabelWidth(
+  /** @internal */
+  catLabelWidth(
     visible: BaseSeries[],
     opts: AxisOptions = axisAt(this.options.xAxis, 0),
     axisIndex = 0,
@@ -1674,12 +1653,14 @@ export class FacetViz {
   }
 
   /** Estimated px width of the widest value-axis label. */
-  private valueLabelWidth(visible: BaseSeries[], valOpts: AxisOptions): number {
+  /** @internal */
+  valueLabelWidth(visible: BaseSeries[], valOpts: AxisOptions): number {
     return this.numberLabelWidth(this.valueDomain(visible, valOpts), valOpts);
   }
 
   /** How wide an axis's number labels over `domain` are. */
-  private numberLabelWidth([dmin, dmax]: [number, number], valOpts: AxisOptions): number {
+  /** @internal */
+  numberLabelWidth([dmin, dmax]: [number, number], valOpts: AxisOptions): number {
     const fmt = (v: number) => {
       if (valOpts.labels?.formatter) return String(valOpts.labels.formatter(v));
       const r = Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 100) / 100;
@@ -1718,7 +1699,8 @@ export class FacetViz {
   }
 
   /** Responsive multiplier for default gaps perpendicular to a chart side. */
-  private chromeSpacingScale(
+  /** @internal */
+  chromeSpacingScale(
     side: "top" | "bottom" | "left" | "right",
   ): number {
     if (this.options.chart?.autoCompact === false) return 1;
@@ -1736,7 +1718,8 @@ export class FacetViz {
     return p[["top", "right", "bottom", "left"].indexOf(side)];
   }
 
-  private axisReserve(
+  /** @internal */
+  axisReserve(
     opts: AxisOptions,
     side: "top" | "bottom" | "left" | "right",
     labelW: number,
@@ -1822,7 +1805,8 @@ export class FacetViz {
     );
   }
 
-  private renderPanel(panel: PanelSpec): void {
+  /** @internal */
+  renderPanel(panel: PanelSpec): void {
     const visible = panel.series.filter((s) => s.visible && (s.points.length || s.drawsWithoutPoints()));
     if (!visible.length) return;
 
@@ -1832,12 +1816,12 @@ export class FacetViz {
     const plot = panel.rect;
 
     if (cartesian && this.options.chart?.polar) {
-      this.renderCartesianPolarPanel(plot, visible);
+      renderCartesianPolarPanel(this, plot, visible);
       return;
     }
 
     if (!cartesian) {
-      this.renderPolarPanel(plot, visible);
+      renderPolarPanel(this, plot, visible);
       return;
     }
 
@@ -2104,7 +2088,8 @@ export class FacetViz {
 
   /** How wide the names at the left of pane rows need to be: the widest
    * (bold) name, up to `PANE_NAME_MAX`. */
-  private paneNameWidth(names: string[]): number {
+  /** @internal */
+  paneNameWidth(names: string[]): number {
     const font = { ...FONTS.axisLabel, "font-weight": "600" };
     return Math.min(PANE_NAME_MAX, maxOf(names.map((n) => this.renderer.measureText(n, font).width)) + 12);
   }
@@ -2115,7 +2100,8 @@ export class FacetViz {
    * row (the left edge of its left band), cut short to fit. Each reads as
    * its pane's value axis title for clicks.
    */
-  private drawPaneNames(
+  /** @internal */
+  drawPaneNames(
     layout: CanvasLayout,
     names: string[],
     side: "top" | "left",
@@ -2150,7 +2136,8 @@ export class FacetViz {
    * pane of a chart with series in panes and every small-multiple panel
    * draw through here.
    */
-  private drawSeries(
+  /** @internal */
+  drawSeries(
     list: BaseSeries[],
     plot: Rect,
     scalesOf: (s: BaseSeries) => [Scale, Scale],
@@ -2194,13 +2181,15 @@ export class FacetViz {
   }
 
   /** Draw a series in SVG: one of the library's own keeps its elements. */
-  private renderSeries(s: BaseSeries, ctx: SeriesRenderContext): void {
+  /** @internal */
+  renderSeries(s: BaseSeries, ctx: SeriesRenderContext): void {
     if (isBuiltIn(s)) this.renderer.keep(`${s.type}-${s.index}`, () => s.render(ctx));
     else s.render(ctx);
   }
 
   /** Clip the series groups added since `existing` was captured to the plot rect. */
-  private clipToPlot(plot: Rect, existing: Set<Element>): void {
+  /** @internal */
+  clipToPlot(plot: Rect, existing: Set<Element>): void {
     const NS = "http://www.w3.org/2000/svg";
     const root = this.renderer.root;
     const drawn = this.renderer.drawn();
@@ -2265,7 +2254,8 @@ export class FacetViz {
     return true;
   }
 
-  private boostEnabled(visible: BaseSeries[], inverted = false): boolean {
+  /** @internal */
+  boostEnabled(visible: BaseSeries[], inverted = false): boolean {
     const b = this.options.chart?.boost;
     if (b === false) return false;
     const enabled = typeof b === "object" ? b.enabled : b;
@@ -2281,7 +2271,8 @@ export class FacetViz {
   }
 
   /** A canvas overlay sized to the plot, drawing in the SVG coordinate system. */
-  private createBoostCanvas(plot: Rect): CanvasRenderingContext2D | null {
+  /** @internal */
+  createBoostCanvas(plot: Rect): CanvasRenderingContext2D | null {
     const fo = document.createElementNS(
       "http://www.w3.org/2000/svg",
       "foreignObject",
@@ -2500,7 +2491,8 @@ export class FacetViz {
   }
 
   /** Nearest-point hover for boosted series (no per-point DOM nodes). */
-  private installBoostHover(plot: Rect, hits: BoostHit[]): void {
+  /** @internal */
+  installBoostHover(plot: Rect, hits: BoostHit[]): void {
     if (!this.tooltip || !hits.length) return;
     let marker: SVGElement | undefined;
     let active: BoostHit | null = null;
@@ -2627,2257 +2619,16 @@ export class FacetViz {
     });
   }
 
-  /**
-   * Small multiples on the canvas: the `trellis` rows and columns fields are
-   * header levels (`trellis` is this shelf's old spelling) and every row ×
-   * column value pair is a pane holding its own copy of the chart, laid out
-   * by {@link layoutCanvas}. Value axes run down the left of each pane row
-   * (along the bottom of each pane column for horizontal bars), category
-   * axes along the bottom row; with `table: false` every pane has both.
-   * `sharedY: false` is the value axis's `range.mode: 'independent'`.
-   */
-  private renderSmallMultiples(outer: Rect, t: TrellisOptions): void {
-    const colDim = t.columns;
-    const rowDim = t.rows;
-    const allVisible = this.series.filter((s) => s.visible && s.points.length);
-    if (!allVisible.length) return;
-    const categories = this.currentCategories(allVisible);
-    const xOpts = firstAxis(this.options.xAxis) ?? {};
-    const yOpts0 = axisAt(this.options.yAxis, 0);
-    const canvas = this.options.layout ?? {};
-    // Horizontal bars: categories down the left of each pane, values along
-    // the bottom, the same swap `renderPanel` applies.
-    const inverted = this.isInverted(allVisible);
-
-    // Dual axis: series on `yAxis: 1` read on their own scale down the right
-    // (not for horizontal bars).
-    const onSecondary = (s: BaseSeries) => (s.options.yAxis ?? 0) === 1;
-    const secondaryVisible = allVisible.filter(onSecondary);
-    const hasSecondary = !inverted && secondaryVisible.length > 0;
-    const primaryVisible = hasSecondary ? allVisible.filter((s) => !onSecondary(s)) : allVisible;
-    const yOpts1 = hasSecondary ? axisAt(this.options.yAxis, 1) : undefined;
-    const synced = hasSecondary && yOpts1?.sync === true;
-    const repeat = t.table === false;
-    const independent = yOpts0.range?.mode === "independent" || t.sharedY === false;
-
-    // Series in panes (`series.pane`): each pane a measure leaf, innermost
-    // on Rows or Columns (`layout.paneLayout`; down for vertical charts,
-    // across for bars), its own value scale shared across the panels.
-    const paneIds = [...new Set(allVisible.map((s) => s.options.pane ?? 0))].sort((a, b) => a - b);
-    const measured = paneIds.length > 1;
-    const measuresAcross = measured && (canvas.paneLayout ? canvas.paneLayout === "columns" : inverted);
-    // Measures across the value axis's direction: each measure pane labels
-    // its own value axis, in a wider gap before it.
-    const cross = measured && measuresAcross !== inverted;
-    const measureItem = { kind: "axis" as const, measures: paneIds.map(String) };
-    const paneOf = (p: { rowMeasure?: string; columnMeasure?: string }) => Number(p.rowMeasure ?? p.columnMeasure ?? 0);
-
-    // Points without a value of a split field belong to no pane.
-    const records = allVisible
-      .flatMap((s) => s.points.map((p) => p.options as Record<string, unknown>))
-      .filter((r) => (!rowDim || r[rowDim] != null) && (!colDim || r[colDim] != null));
-    const grid = buildCanvasGrid({
-      rows: [...(rowDim ? [{ kind: "dim" as const, field: rowDim, ...(t.rowOrder ? { sort: t.rowOrder } : {}) }] : []), ...(measured && !measuresAcross ? [measureItem] : [])],
-      columns: [...(colDim ? [{ kind: "dim" as const, field: colDim, ...(t.columnOrder ? { sort: t.columnOrder } : {}) }] : []), ...(measuresAcross ? [measureItem] : [])],
-      records,
-    });
-    const paneSeries = new Map(
-      grid.panes.map((p) => {
-        const filter: Record<string, unknown> = {};
-        if (rowDim) filter[rowDim] = grid.rows.leaves[p.row].values[0];
-        if (colDim) filter[colDim] = grid.columns.leaves[p.column].values[0];
-        const id = paneOf(p);
-        return [
-          p.key,
-          this.series
-            .filter((s) => !measured || (s.options.pane ?? 0) === id)
-            .map((s) => s.filterByDimensions(filter))
-            .filter((s) => s.visible && s.points.length),
-        ];
-      }),
-    );
-    // Stack every pane before reading value ranges, so a stack's summed
-    // height is what the axis sees (panes never share points).
-    for (const list of paneSeries.values()) computeStacks(list);
-
-    // Value ranges: one for all panes, or one per pane row (column, for bars).
-    const zeroTypes = ["column", "bar", "area", "areaspline", "lollipop"];
-    const rangeOf = (list: BaseSeries[], opts: AxisOptions): [number, number] => {
-      let [lo, hi] = this.valueDomain(list, opts);
-      if (!positiveLog(opts) && reachesZero(opts, list.some((s) => zeroTypes.includes(s.type)))) {
-        lo = Math.min(lo, 0);
-        hi = Math.max(hi, 0);
-      }
-      return [lo, hi];
-    };
-    const primaryDomainSeries = primaryVisible.length && !synced ? primaryVisible : allVisible;
-    const preserveZeroMin = this.hasNonNegativeZeroBasedSeries(
-      primaryDomainSeries,
-      this.valueDomain(primaryDomainSeries, yOpts0)[0],
-    );
-    const shared = rangeOf(primaryDomainSeries, yOpts0);
-    // Independent: per pane when every pane has its own axes, else per row.
-    const trackRange = new Map<string, [number, number]>();
-    const valueRange = (row: number, column: number): [number, number] => {
-      if (!independent) return shared;
-      const inTrack = (p: { row: number; column: number }) =>
-        repeat ? p.row === row && p.column === column : inverted ? p.column === column : p.row === row;
-      const track = repeat ? `${row}:${column}` : String(inverted ? column : row);
-      let r = trackRange.get(track);
-      if (!r) {
-        const list = grid.panes
-          .filter(inTrack)
-          .flatMap((p) => paneSeries.get(p.key) ?? [])
-          .filter((s) => synced || !onSecondary(s));
-        r = list.length ? rangeOf(list, yOpts0) : shared;
-        trackRange.set(track, r);
-      }
-      return r;
-    };
-    // A measure pane's value axis: the chart's with the pane's own laid
-    // over it, untitled (a header names the measure); one range for the
-    // measure across every panel.
-    const paneOpts = this.options.panes ?? [];
-    const measureAxis = (id: number): AxisOptions => ({ ...yOpts0, ...(paneOpts[id]?.yAxis ?? {}), title: undefined });
-    const measureName = (id: number) =>
-      paneOpts[id]?.yAxis?.title?.text || [...new Set(allVisible.filter((s) => (s.options.pane ?? 0) === id).map((s) => s.name))].join(", ");
-    const measureOfPane = new Map(grid.panes.map((p) => [p.key, paneOf(p)]));
-    const measureRanges = new Map<number, [number, number]>();
-    const measureRange = (id: number): [number, number] => {
-      let r = measureRanges.get(id);
-      if (!r) {
-        const list = grid.panes.filter((p) => paneOf(p) === id).flatMap((p) => paneSeries.get(p.key) ?? []);
-        r = list.length ? rangeOf(list, measureAxis(id)) : shared;
-        measureRanges.set(id, r);
-      }
-      return r;
-    };
-    const secondaryRange = hasSecondary && yOpts1 ? rangeOf(secondaryVisible, yOpts1) : undefined;
-    const secondaryPreservesZeroMin = !!secondaryRange && this.hasNonNegativeZeroBasedSeries(
-      secondaryVisible,
-      this.valueDomain(secondaryVisible, yOpts1!)[0],
-    );
-
-    // Bands. The left axis (values, or categories for bars) keeps its title
-    // in every pane row; the bottom axis's title is drawn once, below.
-    const leftOpts = inverted ? xOpts : yOpts0;
-    const bottomOpts = inverted ? yOpts0 : xOpts;
-    const titleRoom = (o: AxisOptions | undefined) =>
-      o?.title?.text && o.title.enabled !== false
-        ? 18 + Math.max(0, (o.title.margin ?? 8) - 8) + Math.max(0, o.title.offset ?? 0)
-        : 0;
-    // Measures in rows are named at the left of each row, before its labels.
-    const leaves = measuresAcross ? grid.columns.leaves : grid.rows.leaves;
-    const measureNames = measured ? leaves.map((l) => measureName(Number(l.measure ?? 0))) : [];
-    const nameLeft = measured && !measuresAcross ? this.paneNameWidth(measureNames) : 0;
-    // Measure names at the left of value-axis rows stand for the value
-    // axis's title: it isn't drawn as well, nor room kept for it.
-    const leftNamed = nameLeft > 0 && !inverted;
-    const nameTop = measuresAcross ? PANE_NAME_HEIGHT : 0;
-    const leftBand = (leftOpts.size ?? LAYOUT.tickLength + 8 + axisLabelOffset(leftOpts) +
-      (!inverted
-        ? this.valueLabelWidth(primaryVisible, yOpts0)
-        : categories
-          ? this.catLabelWidth(allVisible)
-          // Bars placed at numbers: those numbers up the side.
-          : this.numberLabelWidth(this.xNumericDomain(allVisible), xOpts)) + (leftNamed ? 0 : titleRoom(leftOpts))) + nameLeft;
-    const rightBand = hasSecondary && yOpts1
-      ? yOpts1.size ?? LAYOUT.tickLength + 8 + axisLabelOffset(yOpts1) + this.valueLabelWidth(secondaryVisible, yOpts1) + titleRoom(yOpts1)
-      : 0;
-    // Room for a second line of labels when some won't fit their slot on
-    // one (labels.wrap): the slot as the panes would roughly share the width.
-    const wrapRoom = (() => {
-      if (inverted || !xOpts.labels?.wrap || !categories?.length) return 0;
-      const columnsCount = Math.max(1, grid.columns.leaves.length);
-      const slot = (outer.width - leftBand - rightBand) / (columnsCount * categories.length) - 6;
-      const font = { ...FONTS.axisLabel, ...sanitizeStyle(xOpts.labels?.style) };
-      const tooWide = categories.some((c) => String(c).includes(" ") && this.renderer.measureText(String(c), font).width > slot);
-      return tooWide ? Math.round((parseFloat(font["font-size"] ?? "11") || 11) * 1.15) : 0;
-    })();
-    // And for a line under each label (labels.subLabel).
-    const subRoom = !inverted && xOpts.labels?.subLabel && categories?.length
-      ? subLabelHeight(xOpts, parseFloat({ ...FONTS.axisLabel, ...sanitizeStyle(xOpts.labels?.style) }["font-size"] ?? "11") || 11, categories)
-      : 0;
-    const bottomBand = bottomOpts.size ?? LAYOUT.defaultBottomAxisHeight + axisLabelOffset(bottomOpts) + wrapRoom + subRoom;
-    const bottomTitle = bottomOpts.title?.text && bottomOpts.title.enabled !== false ? bottomOpts.title : undefined;
-    const bottomTitleH = bottomTitle ? 18 + Math.max(0, bottomTitle.offset ?? 0) : 0;
-
-    // Header levels, and a row above them for the split fields' names.
-    const headerOn = (f: string | undefined) => !!f && canvas.headers?.[f]?.enabled !== false;
-    const namesOn = (colDim && canvas.fieldLabels?.columns?.enabled !== false) ||
-      (rowDim && canvas.fieldLabels?.rows?.enabled !== false);
-    const nameRowH = namesOn ? 16 : 0;
-    // Row headers as wide as their widest (bold) value or the field's name.
-    const headerFont = { ...FONTS.axisLabel, ...sanitizeStyle(canvas.headers?.[rowDim ?? ""]?.label?.style) };
-    const rowHeaderW = !headerOn(rowDim) ? 0 : canvas.headers?.[rowDim!]?.size ?? Math.max(
-      32,
-      this.renderer.measureText(rowDim!, FONTS.axisLabel).width + 8,
-      ...grid.rows.leaves.map((l) => this.renderer.measureText(String(l.values[0] ?? ""), headerFont).width + 12),
-    );
-    const colHeaderH = !headerOn(colDim) ? 0 : canvas.headers?.[colDim!]?.size ?? 20;
-    const gap = t.gap ?? (repeat ? 16 : 0);
-    const area = { x: outer.x, y: outer.y + nameRowH, width: outer.width, height: outer.height - nameRowH - bottomTitleH };
-    const layout = layoutCanvas(grid, area, {
-      ...this.fitBands(),
-      rowHeaders: rowDim ? [rowHeaderW] : [],
-      columnHeaders: colDim ? [colHeaderH] : [],
-      axes: { left: leftBand, right: rightBand, top: (colDim ? 0 : 6) + nameTop, bottom: bottomBand },
-      // Repeated axes sit in the gaps between panes.
-      gap: {
-        columns: gap + (repeat || (cross && !inverted) ? leftBand + rightBand : 0),
-        rows: gap + (repeat || (cross && inverted) ? bottomBand : 0),
-      },
-    });
-    this.canvasPlot = layout.plotArea;
-    this.noteCanvas(layout, area);
-    this.noteCanvasBands(layout, {
-      left: leftOpts,
-      right: hasSecondary ? yOpts1 : undefined,
-      bottom: bottomOpts,
-    }, { left: inverted ? "xAxis[0]" : "yAxis[0]", right: "yAxis[1]", top: "", bottom: inverted ? "yAxis[0]" : "xAxis[0]" });
-    const first = layout.panes[0]?.rect;
-    if (first) this.gateDataLabels(first, this.series);
-
-    this.drawSmallMultipleHeaders(layout, { colDim, rowDim, outer, area, nameRowH, canvas });
-    if (measured) this.drawPaneNames(layout, measureNames, measuresAcross ? "top" : "left", () => yOpts0.id ?? "yAxis[0]", []);
-
-    // With no gap, each pane's top value tick would sit on the divider above.
-    const dropLastTick = (sc: Scale, range: [number, number]): Scale => {
-      if (repeat || gap > 0 || !(sc instanceof LinearScale)) return sc;
-      const ticks = sc.ticks();
-      return ticks.length > 1 ? new LinearScale({ domain: sc.domain, range, ticks: ticks.slice(0, -1) }) : sc;
-    };
-    const lastRow = grid.rows.leaves.length - 1;
-    const lastColumn = grid.columns.leaves.length - 1;
-    // With several pane rows the left axis's title is drawn by the chart in
-    // every row, cut to the row's height: the axis's own would run over
-    // into the next row.
-    const leftOnce = lastRow > 0;
-
-    // On the canvas past the boost threshold, counting every panel's points
-    // together; one hover for all of them.
-    const boost = this.boostEnabled([...paneSeries.values()].flat(), inverted);
-    const hits: BoostHit[] = [];
-    for (const pane of layout.panes) {
-      const cell = pane.rect;
-      const { row, column } = pane;
-      const cellSeries = paneSeries.get(pane.key) ?? [];
-      const catRange: [number, number] = inverted ? [cell.y, cell.y + cell.height] : [cell.x, cell.x + cell.width];
-      const catScale = categories
-        ? new CategoryScale({ categories, range: catRange })
-        : this.continuousX(xOpts, this.xNumericDomain(t.sharedX === false && cellSeries.length ? cellSeries : allVisible), catRange, !inverted && lastColumn > 0, inverted, this.xMinGap(allVisible));
-      const valRange: [number, number] = inverted ? [cell.x, cell.x + cell.width] : [cell.y + cell.height, cell.y];
-      const measureId = measureOfPane.get(pane.key) ?? 0;
-      // Plot lines and bands of one panel (`panel`) are left out of the others.
-      const here: Record<string, string> = {};
-      if (rowDim) here[rowDim] = String(grid.rows.leaves[row]?.values[0] ?? "");
-      if (colDim) here[colDim] = String(grid.columns.leaves[column]?.values[0] ?? "");
-      const inPanel = (o: { panel?: Record<string, string> }) => !o.panel || Object.entries(o.panel).every(([f, v]) => here[f] === String(v));
-      const panelOnly = (o: AxisOptions): AxisOptions =>
-        !o.plotLines?.some((l) => l.panel) && !o.plotBands?.some((b) => b.panel)
-          ? o
-          : { ...o, plotLines: o.plotLines?.filter(inPanel), plotBands: o.plotBands?.filter(inPanel) };
-      // Short panes still get a few ticks to read values by: about one per
-      // 28px of the pane (one more where the top tick is dropped below), or
-      // across a bar chart's, one per 70px.
-      const paneSpan = inverted ? cell.width : cell.height;
-      const ticksFor = (o: AxisOptions): AxisOptions =>
-        o.tickCount != null || o.tickInterval != null
-          ? o
-          : inverted
-            // Across a narrow pane, labels need more room than up a short one.
-            ? { ...o, tickCount: Math.max(2, Math.min(6, Math.round(paneSpan / 70))) }
-            : { ...o, tickCount: Math.max(3, Math.min(6, Math.round(paneSpan / 28))) + (repeat || gap > 0 ? 0 : 1) };
-      const valOpts = panelOnly(ticksFor(measured ? measureAxis(measureId) : yOpts0));
-      const valScale = dropLastTick(
-        this.valueScale(valOpts, measured ? measureRange(measureId) : valueRange(row, column), valRange, true, preserveZeroMin),
-        valRange,
-      );
-      const rightRange: [number, number] = [cell.y + cell.height, cell.y];
-      const valScale2 = !hasSecondary || !yOpts1
-        ? undefined
-        : synced
-          ? syncedScale(valScale, rightRange)
-          : dropLastTick(this.valueScale(yOpts1, secondaryRange!, rightRange, true, secondaryPreservesZeroMin), rightRange);
-      const xScale = inverted ? valScale : catScale;
-      const yScale = inverted ? catScale : valScale;
-
-      const axisLayer = this.renderer.group({ class: "facet-axes" }, this.renderer.root);
-      this.drawPlotArea(axisLayer, cell, pane.key);
-      const leftLabelled = repeat || column === 0;
-      const bottomLabelled = repeat || row === lastRow;
-      const catLabelled = inverted ? leftLabelled : bottomLabelled;
-      const valLabelled = cross || (inverted ? bottomLabelled : leftLabelled);
-      // An axis drawn for its grid alone: no labels, line or tick marks
-      // (they would sit on the dividers between panes).
-      const bare = { labels: { enabled: false }, lineWidth: 0, ticks: false };
-      // A bare axis keeps what it draws across the plot: its grid lines
-      // (major and minor, between categories too) and plot lines and bands.
-      const bareOf = (o: AxisOptions | undefined): AxisOptions => ({
-        ...bare,
-        gridLineWidth: o?.gridLineWidth,
-        gridLineColor: o?.gridLineColor,
-        gridLineDashStyle: o?.gridLineDashStyle,
-        gridLinePlacement: o?.gridLinePlacement,
-        minorTickInterval: o?.minorTickInterval,
-        minorGridLineWidth: o?.minorGridLineWidth,
-        minorGridLineColor: o?.minorGridLineColor,
-        minorGridLineDashStyle: o?.minorGridLineDashStyle,
-        plotLines: o?.plotLines,
-        plotBands: o?.plotBands,
-        zeroLine: o?.zeroLine,
-        alternateGridColor: o?.alternateGridColor,
-      });
-
-      // Category axis: labelled along the bottom row (down the left column
-      // for bars); its grid lines only when asked for.
-      const catAxis = new Axis({
-        renderer: this.renderer,
-        scale: catScale,
-        position: inverted ? "left" : "bottom",
-        spacingScale: this.chromeSpacingScale(inverted ? "left" : "bottom"),
-        plot: cell,
-        grid: !!xOpts.gridLineWidth,
-        options: catLabelled
-          ? { ...panelOnly(xOpts), ticks: false, ...(inverted && !leftOnce ? {} : { title: undefined }) }
-          : bareOf(panelOnly(xOpts)),
-        id: xOpts.id ?? "xAxis[0]",
-        instance: pane.key,
-      });
-      catAxis.render(axisLayer);
-      const valAxis = new Axis({
-        renderer: this.renderer,
-        scale: valScale,
-        position: inverted ? "bottom" : "left",
-        spacingScale: this.chromeSpacingScale(inverted ? "bottom" : "left"),
-        plot: cell,
-        grid: true,
-        cross: catScale,
-        options: valLabelled ? (inverted || leftOnce ? { ...valOpts, title: undefined } : valOpts) : bareOf(valOpts),
-        id: yOpts0.id ?? "yAxis[0]",
-        instance: pane.key,
-      });
-      valAxis.render(axisLayer);
-      let rightAxis: Axis | undefined;
-      if (valScale2 && yOpts1) {
-        rightAxis = new Axis({
-          renderer: this.renderer,
-          scale: valScale2,
-          position: "right",
-          spacingScale: this.chromeSpacingScale("right"),
-          plot: cell,
-          grid: false,
-          cross: catScale,
-          options: repeat || column === lastColumn ? panelOnly(yOpts1) : { ...bareOf(panelOnly(yOpts1)), gridLineWidth: 0, minorTickInterval: undefined },
-          id: yOpts1.id ?? "yAxis[1]",
-          instance: pane.key,
-        });
-        rightAxis.render(axisLayer);
-      }
-
-      if (cellSeries.length) {
-        const group = this.groupInfo(cellSeries);
-        // Each panel paints on its own canvas, over its own rectangle.
-        const cctx = boost ? this.createBoostCanvas(cell) : null;
-        this.drawSeries(cellSeries, cell, (s) => [xScale, valScale2 && onSecondary(s) ? valScale2 : yScale], group, inverted, cctx, hits);
-      }
-
-      // Plot lines flagged `zIndex: 'above'` paint on top of this pane's series.
-      const aboveLayer = this.renderer.group({ class: "facet-axes-above" }, this.renderer.root);
-      catAxis.renderAbove(aboveLayer);
-      valAxis.renderAbove(aboveLayer);
-      rightAxis?.renderAbove(aboveLayer);
-    }
-
-    if (hits.length) this.installBoostHover(rectAround(layout.panes.map((p) => p.rect)), hits);
-
-    // The left axis's title in every pane row, centred on it and cut short
-    // (the full title on hover) where the row is shorter than the title.
-    // A category title (bars) goes after the measure names, not under them.
-    const leftTitle = !leftNamed && leftOpts.title?.text && leftOpts.title.enabled !== false ? leftOpts.title : undefined;
-    if (leftOnce && leftTitle?.text) {
-      const font = { ...FONTS.axisTitle, ...sanitizeStyle(leftTitle.style) };
-      const x = layout.plotArea.x - leftBand + nameLeft + 12 - Math.max(0, leftTitle.offset ?? 0);
-      for (const row of layout.rows) {
-        const y = row.y + row.height / 2;
-        let text: string = leftTitle.text;
-        while (text.length > 1 && this.renderer.measureText(text, font).width > row.height - 8) text = text.slice(0, -2) + "…";
-        const el = this.renderer.text(text, x, y, { "text-anchor": "middle", transform: `rotate(-90 ${x} ${y})`, ...font }, this.renderer.root);
-        if (text !== leftTitle.text) el.appendChild(Object.assign(document.createElementNS("http://www.w3.org/2000/svg", "title"), { textContent: leftTitle.text }));
-        el.setAttribute("data-fv-kind", "axisTitle");
-        el.setAttribute("data-fv-id", (inverted ? xOpts.id : yOpts0.id) ?? (inverted ? "xAxis[0]" : "yAxis[0]"));
-      }
-    }
-
-    // The bottom axis's title, once, centred under the panes.
-    if (bottomTitle?.text) {
-      const p = layout.plotArea;
-      const el = this.renderer.text(
-        bottomTitle.text,
-        p.x + p.width / 2,
-        p.y + p.height + bottomBand + 14 + Math.max(0, bottomTitle.offset ?? 0),
-        { "text-anchor": "middle", ...FONTS.axisTitle, ...sanitizeStyle(bottomTitle.style) },
-        this.renderer.root,
-      );
-      el.setAttribute("data-fv-kind", "axisTitle");
-      el.setAttribute("data-fv-id", (inverted ? yOpts0.id : xOpts.id) ?? (inverted ? "yAxis[0]" : "xAxis[0]"));
-    }
-  }
-
-  /**
-   * The small multiples' header levels (a cell per value, `data-fv-kind`
-   * header), the split fields' names above them, banding, and the dividers
-   * between pane rows and columns through the headers and the panes.
-   */
-  private drawSmallMultipleHeaders(
-    layout: CanvasLayout,
-    o: { colDim?: string; rowDim?: string; outer: Rect; area: Rect; nameRowH: number; canvas: LayoutOptions },
-  ): void {
-    const { colDim, rowDim, outer, area, nameRowH, canvas } = o;
-    const g = this.renderer.group({ class: "facet-trellis-headers" }, this.renderer.root);
-    const plot = layout.plotArea;
-    const label = { ...FONTS.axisLabel, fill: THEME.axis.labelColor };
-    const mark = (el: SVGElement, kind: string, id: string, path?: string) => {
-      el.setAttribute("data-fv-kind", kind);
-      el.setAttribute("data-fv-id", id);
-      if (path !== undefined) el.setAttribute("data-fv-path", path);
-    };
-    const headerStyle = (f: string) => sanitizeStyle(canvas.headers?.[f]?.label?.style);
-    const headerText = (f: string, v: string | null) => {
-      const fmt = canvas.headers?.[f]?.label?.format;
-      return fmt ? formatString(fmt, { value: v ?? "" }) : String(v ?? "");
-    };
-
-    // Banding: every other pane row / column, in the panes and its header.
-    const bands = this.renderer.group({ class: "facet-canvas-bands" }, g);
-    const band = (opts: LayoutBandOptions | undefined, cells: CanvasPlacedCell[], across: boolean) => {
-      if (!opts || (!opts.color && !opts.headerColor)) return;
-      const size = Math.max(1, Math.floor(opts.size ?? 1));
-      cells.forEach((c, i) => {
-        if (i % (2 * size) < size) return;
-        const r = c.rect;
-        if (opts.color)
-          this.renderer.create("rect", across
-            ? { x: r.x, y: plot.y, width: r.width, height: Math.max(0, plot.height), fill: opts.color, class: "facet-canvas-band" }
-            : { x: plot.x, y: r.y, width: Math.max(0, plot.width), height: r.height, fill: opts.color, class: "facet-canvas-band" }, bands);
-        if (opts.headerColor) this.renderer.create("rect", { ...r, fill: opts.headerColor, class: "facet-canvas-band facet-canvas-header-band" }, bands);
-      });
-    };
-    band(canvas.banding?.columns, layout.headers.columns[0] ?? [], true);
-    band(canvas.banding?.rows, layout.headers.rows[0] ?? [], false);
-
-    for (const placed of layout.headers.columns[0] ?? []) {
-      if (!colDim || placed.rect.height <= 0) break;
-      const r = placed.rect;
-      const bg = canvas.headers?.[colDim]?.background;
-      if (bg) this.renderer.create("rect", { ...r, fill: bg, class: "facet-header-background" }, g);
-      const el = this.renderer.text(headerText(colDim, placed.cell.value), r.x + r.width / 2, r.y + r.height / 2 + 4, {
-        ...label, "text-anchor": "middle", ...headerStyle(colDim),
-      }, g);
-      mark(el, "header", colDim, String(placed.cell.value ?? ""));
-    }
-    for (const placed of layout.headers.rows[0] ?? []) {
-      if (!rowDim || placed.rect.width <= 0) break;
-      const r = placed.rect;
-      const bg = canvas.headers?.[rowDim]?.background;
-      if (bg) this.renderer.create("rect", { ...r, fill: bg, class: "facet-header-background" }, g);
-      const el = this.renderer.text(headerText(rowDim, placed.cell.value), r.x + 4, r.y + r.height / 2 + 4, {
-        ...label, "text-anchor": "start", ...headerStyle(rowDim),
-      }, g);
-      mark(el, "header", rowDim, String(placed.cell.value ?? ""));
-    }
-    // The fields' names, bold, above their values (which are regular):
-    // the field heads its values, as in a table.
-    if (nameRowH) {
-      const y = outer.y + 12;
-      const name = { ...label, "font-weight": "600", fill: THEME.axis.titleColor };
-      if (colDim && canvas.fieldLabels?.columns?.enabled !== false)
-        mark(this.renderer.text(canvas.fieldLabels?.columns?.text ?? colDim, plot.x + plot.width / 2, y, { ...name, "text-anchor": "middle", ...sanitizeStyle(canvas.fieldLabels?.columns?.style) }, g), "fieldLabel", colDim);
-      if (rowDim && canvas.fieldLabels?.rows?.enabled !== false)
-        mark(this.renderer.text(canvas.fieldLabels?.rows?.text ?? rowDim, area.x + 4, y, { ...name, "text-anchor": "start", ...sanitizeStyle(canvas.fieldLabels?.rows?.style) }, g), "fieldLabel", rowDim);
-    }
-
-    // Dividers: the outline of the panes and headers, and a line between
-    // neighbouring pane columns / rows (in the middle of any gap).
-    const line = (opts: LayoutDividerOptions | undefined, x1: number, y1: number, x2: number, y2: number) => {
-      if (opts?.level === "none") return;
-      this.renderer.create("line", {
-        x1, y1, x2, y2,
-        stroke: opts?.color ?? THEME.axis.lineColor,
-        "stroke-width": opts?.width ?? 1,
-        "stroke-dasharray": opts?.dashStyle,
-        class: "facet-trellis-divider",
-      }, g);
-    };
-    const cols = layout.columns;
-    const rows = layout.rows;
-    const top = colDim ? (layout.headers.columns[0]?.[0]?.rect.y ?? plot.y) : plot.y;
-    const left = rowDim ? (layout.headers.rows[0]?.[0]?.rect.x ?? plot.x) : plot.x;
-    const right = plot.x + plot.width;
-    const bottom = plot.y + plot.height;
-    // Lines between columns run on down through the bottom axis's labels,
-    // so each column's labels sit in their own column; a line closes the
-    // right edge.
-    const labelsBottom = Math.max(bottom, ...layout.axisBands.bottom.map((b) => b.y + b.height));
-    const colDiv = canvas.dividers?.columns;
-    const rowDiv = canvas.dividers?.rows;
-    for (let i = 1; i < cols.length; i++) {
-      const x = (cols[i - 1].x + cols[i - 1].width + cols[i].x) / 2;
-      line(colDiv, x, top, x, labelsBottom);
-    }
-    for (let i = 1; i < rows.length; i++) {
-      const y = (rows[i - 1].y + rows[i - 1].height + rows[i].y) / 2;
-      line(rowDiv, left, y, right, y);
-    }
-    if (colDim) line(colDiv, left, plot.y, right, plot.y);
-    if (rowDim) line(rowDiv, plot.x, top, plot.x, labelsBottom);
-    if (colDim) line(colDiv, right, top, right, labelsBottom);
-  }
-
-  /**
-   * Series in several panes (`series.pane`): the panes stacked down (side
-   * by side for horizontal bars), each with its own value axis and scale,
-   * sharing the category axis, which is labelled along the bottom pane
-   * (down the left of the first, for bars). Laid out by {@link layoutCanvas}
-   * with each pane a leaf, as measures on a shelf are.
-   */
-  private renderPanes(outer: Rect, visible: BaseSeries[], paneIds: number[]): void {
-    const inverted = this.isInverted(visible);
-    const xOpts = firstAxis(this.options.xAxis) ?? {};
-    const yOpts0 = axisAt(this.options.yAxis, 0);
-    const paneOpts = this.options.panes ?? [];
-    const seriesOf = (id: number) => visible.filter((s) => (s.options.pane ?? 0) === id);
-    // Each pane's value axis: the chart's, its own laid over it, titled by
-    // its series unless a title is set.
-    // A pane's name: its own title (panes[i].yAxis.title), else its series'.
-    const nameOf = (id: number) => paneOpts[id]?.yAxis?.title?.text || seriesOf(id).map((s) => s.name).join(", ");
-    // Panes across the value axis's direction are named by a header (above
-    // each column, or at the left of each row) rather than an axis title,
-    // leaving the panes more room.
-    const layoutOpt = this.options.layout?.paneLayout;
-    const across = layoutOpt ? layoutOpt === "columns" : inverted;
-    const cross = across !== inverted;
-    const axisOf = (id: number): AxisOptions => {
-      const own = paneOpts[id]?.yAxis ?? {};
-      const merged: AxisOptions = { ...yOpts0, ...own };
-      // Titled by its series only when no title is given at all: an empty
-      // one keeps the title hidden.
-      if (cross) merged.title = undefined; // a header names the pane
-      else if (own.title?.text === undefined && yOpts0.title?.text === undefined) merged.title = { ...yOpts0.title, ...own.title, text: nameOf(id) };
-      return merged;
-    };
-    const categories = this.currentCategories(visible);
-    const keys = paneIds.map(String);
-
-    // Panes across (columns) or down (rows): by default along the value
-    // axis, sharing the category axis. The other way (`cross`) every pane
-    // has its own value axis, in the gap before it, and category labels.
-    const grid = buildCanvasGrid({
-      [across ? "columns" : "rows"]: [{ kind: "axis" as const, measures: keys }],
-      records: [],
-    });
-    // The value band is as wide (tall, for bars) as the widest pane needs.
-    const valueSide = inverted ? "bottom" : "left";
-    const catSide = inverted ? "left" : "bottom";
-    const valueBand = Math.max(...paneIds.map((id) => this.axisReserve(axisOf(id), valueSide, this.valueLabelWidth(seriesOf(id), axisOf(id)))));
-    const catBand = this.axisReserve(xOpts, catSide, this.catLabelWidth(visible));
-    const paneGap = this.options.layout?.paneGap ?? 16;
-    const gap = cross ? paneGap + valueBand : paneGap;
-    const weights = paneIds.map((id) => paneOpts[id]?.weight ?? 1);
-    const names = paneIds.map(nameOf);
-    const nameTop = cross && across ? PANE_NAME_HEIGHT : 0;
-    const nameLeft = cross && !across ? this.paneNameWidth(names) : 0;
-    const layout = layoutCanvas(grid, outer, {
-      ...this.fitBands(),
-      axes: inverted
-        ? { left: catBand + nameLeft, bottom: valueBand, right: 8, top: 6 + nameTop }
-        : { left: valueBand + nameLeft, bottom: catBand, right: 8, top: 6 + nameTop },
-      gap: across ? { columns: gap } : { rows: gap + nameTop },
-      weights: across ? { columns: weights } : { rows: weights },
-    });
-    this.canvasPlot = layout.plotArea;
-    if (cross) this.drawPaneNames(layout, names, across ? "top" : "left", (i) => axisOf(paneIds[i]).id ?? "yAxis[0]", paneIds.map((id) => `pane:${id}`));
-    this.noteCanvas(layout, outer);
-    this.noteCanvasBands(
-      layout,
-      inverted ? { left: xOpts, bottom: yOpts0 } : { left: yOpts0, bottom: xOpts },
-      { left: inverted ? "xAxis[0]" : "yAxis[0]", right: "", top: "", bottom: inverted ? "yAxis[0]" : "xAxis[0]" },
-    );
-    if (layout.panes[0]) this.gateDataLabels(layout.panes[0].rect, visible, true);
-
-    const zeroTypes = ["column", "bar", "area", "areaspline", "errorbar", "lollipop"];
-    // Every pane's points count together toward the canvas; one hover.
-    const boost = this.boostEnabled(visible, inverted);
-    const hits: BoostHit[] = [];
-    layout.panes.forEach((pane, i) => {
-      const id = paneIds[i];
-      const list = seriesOf(id);
-      const opts = axisOf(id);
-      const r = pane.rect;
-      computeStacks(list);
-      const catRange: [number, number] = inverted ? [r.y, r.y + r.height] : [r.x, r.x + r.width];
-      const catScale: Scale = categories
-        ? new CategoryScale({ categories, range: catRange, reversed: xOpts.reversed })
-        : this.continuousX(xOpts, this.xNumericDomain(visible), catRange, false, inverted, this.xMinGap(visible));
-      let [lo, hi] = this.valueDomain(list, opts);
-      const preserveZeroMin = this.hasNonNegativeZeroBasedSeries(list, lo);
-      if (!positiveLog(opts) && reachesZero(opts, list.some((s) => zeroTypes.includes(s.type)))) {
-        lo = Math.min(lo, 0);
-        hi = Math.max(hi, 0);
-      }
-      const valRange: [number, number] = inverted ? [r.x, r.x + r.width] : [r.y + r.height, r.y];
-      const valScale = this.valueScale(opts, [lo, hi], valRange, true, preserveZeroMin);
-
-      const axisLayer = this.renderer.group({ class: "facet-axes" }, this.renderer.root);
-      const instance = `pane:${id}`;
-      this.drawPlotArea(axisLayer, r, instance);
-      // The category axis is labelled once (along the last pane, down the
-      // first for bars), or on every pane when they split it.
-      const catLabelled = cross || (inverted ? i === 0 : i === layout.panes.length - 1);
-      const catAxis = new Axis({
-        renderer: this.renderer,
-        scale: catScale,
-        position: catSide,
-        spacingScale: this.chromeSpacingScale(catSide),
-        plot: r,
-        grid: !!xOpts.gridLineWidth,
-        options: catLabelled ? xOpts : { labels: { enabled: false }, ticks: false, title: undefined, lineColor: xOpts.lineColor, lineWidth: xOpts.lineWidth },
-        id: xOpts.id ?? "xAxis[0]",
-        instance,
-      });
-      catAxis.render(axisLayer);
-      const valAxis = new Axis({
-        renderer: this.renderer,
-        scale: valScale,
-        position: valueSide,
-        spacingScale: this.chromeSpacingScale(valueSide),
-        plot: r,
-        grid: true,
-        cross: catScale,
-        options: opts,
-        id: opts.id ?? "yAxis[0]",
-        instance,
-      });
-      valAxis.render(axisLayer);
-
-      // Every series in the pane reads on its scale (no second axis here),
-      // on the pane's own canvas past the boost threshold.
-      const existing = new Set(this.renderer.drawn());
-      const group = this.groupInfo(list);
-      const cctx = boost ? this.createBoostCanvas(r) : null;
-      this.drawSeries(list, r, () => (inverted ? [valScale, catScale] : [catScale, valScale]), group, inverted, cctx, hits);
-      this.clipToPlot(r, existing);
-      const aboveLayer = this.renderer.group({ class: "facet-axes-above" }, this.renderer.root);
-      catAxis.renderAbove(aboveLayer);
-      valAxis.renderAbove(aboveLayer);
-    });
-    if (hits.length) this.installBoostHover(rectAround(layout.panes.map((p) => p.rect)), hits);
-  }
-
-  private renderPolarPanel(plot: Rect, visible: BaseSeries[]): void {
-    // Pie/radial: no shared scales; dummy scales satisfy the interface.
-    const dummy = new LinearScale({ domain: [0, 1], range: [0, 1] });
-    const inverted = this.isInverted(visible);
-    this.gateDataLabels(plot, visible);
-    computeStacks(visible);
-
-    const stackedRadialBars = visible.filter(
-      (item) => item.type === "radialbar" && !!item.options.stacking,
-    );
-    const radialCategories: Array<number | string> = [];
-    const seenRadialCategories = new Set<string>();
-    for (const item of stackedRadialBars) {
-      for (const point of item.points) {
-        const key = `${typeof point.x}:${String(point.x)}`;
-        if (seenRadialCategories.has(key)) continue;
-        seenRadialCategories.add(key);
-        radialCategories.push(point.x);
-      }
-    }
-    const radialValueMax =
-      Math.max(
-        0,
-        ...stackedRadialBars.flatMap((item) =>
-          item.points.map((point) => point.stackHigh ?? point.y ?? 0),
-        ),
-      ) || 1;
-    const radialSeriesIndex = new Map(
-      stackedRadialBars.map((item, index) => [item.index, index]),
-    );
-
-    for (const s of visible) {
-      const ctx = this.seriesContext(
-        s,
-        plot,
-        dummy,
-        dummy,
-        { count: 1, index: new Map() },
-        inverted,
-        true,
-      );
-      if (s.type === "radialbar" && s.options.stacking) {
-        ctx.radialCategories = radialCategories;
-        ctx.radialValueMax = radialValueMax;
-        ctx.radialSeriesIndex = radialSeriesIndex.get(s.index) ?? 0;
-      }
-      this.renderSeries(s, ctx);
-    }
-  }
-
-  /**
-   * Project ordinary category/value series into a shared polar coordinate
-   * system. Supported renderers opt into polar geometry through their normal
-   * SeriesRenderContext, so tooltip, events, labels, stacking, and legends keep
-   * the same behavior as their Cartesian equivalents.
-   */
-  private renderCartesianPolarPanel(plot: Rect, visible: BaseSeries[]): void {
-    const supported = new Set<ChartType>([
-      "line",
-      "spline",
-      "step",
-      "area",
-      "areaspline",
-      "scatter",
-      "jitter",
-      "column",
-      "dumbbell",
-    ]);
-    const series = visible.filter((item) => supported.has(item.type));
-    if (!series.length) return;
-    const inverted = this.options.chart?.inverted === true;
-    this.gateDataLabels(plot, series);
-    computeStacks(series);
-
-    const xOptions = axisAt(this.options.xAxis, 0);
-    const yOptions = axisAt(this.options.yAxis, 0);
-    const labelStyle = {
-      ...FONTS.axisLabel,
-      ...sanitizeStyle(xOptions.labels?.style),
-    };
-    // Each axis's own label color, else the theme's.
-    const categoryLabelFill = labelStyle.fill ?? THEME.axis.labelColor;
-    const valueLabelFill =
-      sanitizeStyle(yOptions.labels?.style).fill ?? THEME.axis.labelColor;
-    const spokeMaxWidth = xOptions.labels?.maxWidth;
-    // Room for the category names round the circle: their full width at the
-    // sides, a line at the top and bottom, measured on the names as written
-    // (app BUG-588); it was half the widest raw value on every side.
-    const nameOf = xOptions.categories;
-    const widest = xOptions.labels?.enabled === false
-      ? 0
-      : Math.max(
-          0,
-          ...series.flatMap((item) =>
-            item.points.map((point) =>
-              Math.min(
-                this.renderer.measureText(String(typeof point.x === "number" && nameOf?.[point.x] != null ? nameOf[point.x] : point.x), labelStyle).width,
-                spokeMaxWidth ?? Infinity,
-              ),
-            ),
-          ),
-        );
-    const sidePadding = xOptions.labels?.enabled === false ? 12 : Math.min(Math.max(24, widest + 10), plot.width * 0.3);
-    const endPadding = xOptions.labels?.enabled === false ? 12 : 24;
-    const circularTitlePadding =
-      inverted &&
-      yOptions.title?.text &&
-      yOptions.title.enabled !== false
-        ? 16
-        : 0;
-    const radius = Math.max(
-      1,
-      Math.min(plot.width / 2 - sidePadding, plot.height / 2 - endPadding) - circularTitlePadding,
-    );
-    const innerRadius = this.resolvePolarInnerRadius(radius);
-    const polarPlot: Rect = {
-      x: plot.x + plot.width / 2 - radius,
-      y: plot.y + plot.height / 2 - radius,
-      width: radius * 2,
-      height: radius * 2,
-    };
-    const center = {
-      x: polarPlot.x + polarPlot.width / 2,
-      y: polarPlot.y + polarPlot.height / 2,
-    };
-
-    const categories = this.currentCategories(series);
-    const categoryOffset = categories?.length ? Math.PI / categories.length : 0;
-    const xScale: Scale = categories
-      ? new CategoryScale({
-          categories,
-          range: inverted
-            ? [innerRadius, radius]
-            : [
-                -Math.PI / 2 - categoryOffset,
-                Math.PI * 1.5 - categoryOffset,
-              ],
-          padding: 0.12,
-          reversed: xOptions.reversed,
-        })
-      : this.valueScale(
-          xOptions,
-          this.xNumericDomain(series),
-          inverted
-            ? [innerRadius, radius]
-            : [-Math.PI / 2, Math.PI * 1.5],
-          false,
-        );
-
-    const onSecondary = (item: BaseSeries) => (item.options.yAxis ?? 0) === 1;
-    const primary = series.filter((item) => !onSecondary(item));
-    const secondary = series.filter(onSecondary);
-    const polarValueScale = (items: BaseSeries[], options: AxisOptions) => {
-      const domainSeries = items.length ? items : series;
-      let domain = this.valueDomain(domainSeries, options);
-      const preserveZeroMin = this.hasNonNegativeZeroBasedSeries(
-        domainSeries,
-        domain[0],
-      );
-      if (
-        reachesZero(options, domainSeries.some((item) =>
-          ["column", "area", "areaspline"].includes(item.type),
-        )) &&
-        !positiveLog(options)
-      )
-        domain = [Math.min(0, domain[0]), Math.max(0, domain[1])];
-      return this.valueScale(
-        options,
-        domain,
-        inverted
-          ? [-Math.PI / 2, Math.PI * 1.5]
-          : [innerRadius, radius],
-        true,
-        preserveZeroMin,
-      );
-    };
-    // Square-root radius: the linear scale's share of the way out, rooted,
-    // so a wedge's area grows with its value.
-    const byArea = (s: Scale): Scale => {
-      if (this.options.chart?.polarRadius !== "sqrt" || inverted) return s;
-      const [r0, r1] = s.range();
-      const span = r1 - r0 || 1;
-      return {
-        ...s,
-        ticks: () => s.ticks(),
-        tickLabel: (v) => s.tickLabel(v),
-        bandwidth: () => s.bandwidth(),
-        range: () => s.range(),
-        // A ring sector's area goes with r² − r0²: from a hole's edge too,
-        // the area grows with the value (app BUG-577).
-        scale: (v) => Math.sqrt(r0 * r0 + (r1 * r1 - r0 * r0) * Math.max(0, (s.scale(v) - r0) / span)),
-        invert: s.invert ? (px) => s.invert!(r0 + span * ((px * px - r0 * r0) / (r1 * r1 - r0 * r0 || 1))) : undefined,
-      };
-    };
-    const yScale = byArea(polarValueScale(primary, yOptions));
-    const yScale2 = secondary.length
-      ? byArea(polarValueScale(secondary, axisAt(this.options.yAxis, 1)))
-      : undefined;
-
-    const project = (angle: number, radial: number) => ({
-      x: center.x + Math.cos(angle) * radial,
-      y: center.y + Math.sin(angle) * radial,
-    });
-    const xTicks = xScale.ticks();
-    const yTicks = yScale.ticks();
-    // An axis's own label formatter or format, as on a flat chart.
-    const tickText = (scale: Scale, options: AxisOptions, tick: number | string) => {
-      if (options.labels?.formatter) return String(options.labels.formatter(tick));
-      const base = scale.tickLabel(tick);
-      return options.labels?.format
-        ? formatString(options.labels.format, { value: typeof tick === "number" ? tick : base })
-        : base;
-    };
-    // A category label no wider than `max` px, cut with "…".
-    const cutTo = (text: string, max: number): string => {
-      const width = (t: string) => this.renderer.measureText(t, labelStyle).width;
-      if (width(text) <= max) return text;
-      let cut = text;
-      while (cut.length > 1 && width(`${cut}…`) > max) cut = cut.slice(0, -1);
-      return `${cut.trimEnd()}…`;
-    };
-    // A category label no wider than labels.maxWidth.
-    const spokeText = (tick: number | string): string => {
-      const text = tickText(xScale, xOptions, tick);
-      return spokeMaxWidth ? cutTo(text, spokeMaxWidth) : text;
-    };
-    // A radar's web: each value ring straight from spoke to spoke.
-    const webAngles =
-      !inverted &&
-      this.options.chart?.polarGridShape === "polygon" &&
-      (categories?.length ?? 0) >= 3
-        ? xTicks.map((tick) => xScale.scale(tick))
-        : null;
-    const ringShape = (radial: number) =>
-      webAngles
-        ? {
-            points: webAngles
-              .map((angle) => {
-                const corner = project(angle, radial);
-                return `${corner.x},${corner.y}`;
-              })
-              .join(" "),
-          }
-        : { cx: center.x, cy: center.y, r: radial };
-    const annotationProject = inverted
-      ? (radial: number, angle: number) => project(angle, radial)
-      : project;
-    const holeColor =
-      this.options.chart?.polarInnerBackgroundColor ??
-      this.options.chart?.backgroundColor ??
-      this.theme.backgroundColor;
-    const drawInvertedRadialLabels = (parent: SVGElement) => {
-      if (
-        !inverted ||
-        xOptions.enabled === false ||
-        xOptions.labels?.enabled === false
-      )
-        return;
-      for (const tick of xTicks) {
-        const radial = xScale.scale(tick);
-        if (radial < 0 || radial > radius + 0.5) continue;
-        const label = project(-Math.PI / 2, radial);
-        this.renderer.text(
-          spokeText(tick),
-          label.x + (xOptions.labels?.offset ?? 6),
-          label.y + 4,
-          {
-            ...labelStyle,
-            fill: categoryLabelFill,
-            stroke: holeColor,
-            "stroke-width": 3,
-            "stroke-linejoin": "round",
-            "paint-order": "stroke",
-            "text-anchor": "start",
-            class:
-              "facet-polar-category-label facet-polar-radial-x-label",
-          },
-          parent,
-        );
-      }
-    };
-    const drawCategoryLabels = (parent: SVGElement) => {
-      if (
-        xOptions.enabled === false ||
-        xOptions.labels?.enabled === false
-      )
-        return;
-      const curved =
-        xOptions.labels?.position === "inner" &&
-        innerRadius > 0 &&
-        !!categories?.length;
-      if (curved) {
-        const definitions = this.renderer.create("defs", {}, parent);
-        const textRadius = Math.max(
-          10,
-          innerRadius - (xOptions.labels?.offset ?? 7),
-        );
-        const arcSpan = Math.min(
-          Math.PI * 0.9,
-          ((Math.PI * 2) / categories!.length) * 0.94,
-        );
-        for (const tick of xTicks) {
-          // Each name fits its stretch of the hole's edge, else is cut short;
-          // one with no room for a letter is left out.
-          const fitted = cutTo(spokeText(tick), arcSpan * textRadius);
-          if (fitted.length < 2 && fitted.endsWith("…")) continue;
-          const angle = xScale.scale(tick);
-          const flipped = Math.sin(angle) > 0.05;
-          const start = flipped ? angle + arcSpan / 2 : angle - arcSpan / 2;
-          const end = flipped ? angle - arcSpan / 2 : angle + arcSpan / 2;
-          const from = project(start, textRadius);
-          const to = project(end, textRadius);
-          const pathId = `facet-polar-label-path-${++svgResourceId}`;
-          this.renderer.create(
-            "path",
-            {
-              id: pathId,
-              d: `M ${from.x} ${from.y} A ${textRadius} ${textRadius} 0 0 ${flipped ? 0 : 1} ${to.x} ${to.y}`,
-              fill: "none",
-              stroke: "none",
-            },
-            definitions,
-          );
-          const text = this.renderer.create(
-            "text",
-            {
-              ...labelStyle,
-              fill: categoryLabelFill,
-              class:
-                "facet-polar-category-label facet-polar-curved-label",
-            },
-            parent,
-          );
-          const textPath = this.renderer.create(
-            "textPath",
-            {
-              href: `#${pathId}`,
-              startOffset: "50%",
-              "text-anchor": "middle",
-            },
-            text,
-          );
-          textPath.textContent = fitted;
-        }
-        return;
-      }
-      const labelRadius = radius + (xOptions.labels?.offset ?? 10);
-      // Names that would overprint the one before are left out, the first
-      // always kept (app BUG-592); each is the x axis's part, its category
-      // its path, so it takes clicks and menus (app BUG-589).
-      const kept: { x: number; y: number; w: number }[] = [];
-      for (const tick of xTicks) {
-        const angle = xScale.scale(tick);
-        const label = project(angle, labelRadius);
-        const cosine = Math.cos(angle);
-        const text = spokeText(tick);
-        const w = this.renderer.measureText(text, labelStyle).width;
-        const cx = cosine < -0.15 ? label.x - w / 2 : cosine > 0.15 ? label.x + w / 2 : label.x;
-        if (kept.some((k) => Math.abs(k.y - label.y) < 13 && Math.abs(k.x - cx) < (k.w + w) / 2 + 4)) continue;
-        kept.push({ x: cx, y: label.y, w });
-        const el = this.renderer.text(
-          text,
-          label.x,
-          label.y,
-          {
-            ...labelStyle,
-            fill: categoryLabelFill,
-            "text-anchor":
-              cosine < -0.15 ? "end" : cosine > 0.15 ? "start" : "middle",
-            "dominant-baseline": "middle",
-            class: "facet-polar-category-label facet-axis-label",
-          },
-          parent,
-        );
-        const category = typeof tick === "number" ? (categories?.[tick] ?? tick) : tick;
-        el.setAttribute("data-fv-kind", "axis");
-        el.setAttribute("data-fv-id", "xAxis[0]");
-        if (category != null) el.setAttribute("data-fv-path", String(category));
-      }
-    };
-    // The rings' values, moved above the marks once they're drawn.
-    let valueLabels: SVGElement | null = null;
-    const axes = this.renderer.group(
-      { class: "facet-polar-axes" },
-      this.renderer.root,
-    );
-    if (innerRadius > 0) {
-      this.renderer.create(
-        "circle",
-        {
-          cx: center.x,
-          cy: center.y,
-          r: innerRadius,
-          fill: holeColor,
-          stroke: "none",
-          class: "facet-polar-hole",
-        },
-        axes,
-      );
-    }
-    const gridColor = yOptions.gridLineColor ?? THEME.axis.gridLineColor;
-    const drawMinorRings = (
-      scale: Scale,
-      options: AxisOptions,
-      className: string,
-    ) => {
-      if (
-        options.minorTickInterval === undefined ||
-        (options.minorGridLineWidth ?? 1) <= 0
-      )
-        return;
-      for (const radial of minorGridPositions(scale, options.minorTickInterval)) {
-        if (radial < 0 || radial > radius + 0.5) continue;
-        // Value rings follow the web; an inverted chart's x rings are round.
-        const web = scale === yScale && !!webAngles;
-        this.renderer.create(
-          web ? "polygon" : "circle",
-          {
-            ...(web ? ringShape(radial) : { cx: center.x, cy: center.y, r: radial }),
-            fill: "none",
-            stroke:
-              options.minorGridLineColor ??
-              options.gridLineColor ??
-              THEME.axis.gridLineColor,
-            "stroke-width": options.minorGridLineWidth ?? 1,
-            "stroke-dasharray": options.minorGridLineDashStyle ?? "2 2",
-            class: `facet-minor-gridline ${className}`,
-          },
-          axes,
-        );
-      }
-    };
-    const drawMinorSpokes = (
-      scale: Scale,
-      options: AxisOptions,
-      className: string,
-    ) => {
-      if (
-        options.minorTickInterval === undefined ||
-        (options.minorGridLineWidth ?? 1) <= 0
-      )
-        return;
-      for (const angle of minorGridPositions(scale, options.minorTickInterval)) {
-        const innerEdge = project(angle, innerRadius);
-        const edge = project(angle, radius);
-        this.renderer.create(
-          "line",
-          {
-            x1: innerEdge.x,
-            y1: innerEdge.y,
-            x2: edge.x,
-            y2: edge.y,
-            stroke:
-              options.minorGridLineColor ??
-              options.gridLineColor ??
-              THEME.axis.gridLineColor,
-            "stroke-width": options.minorGridLineWidth ?? 1,
-            "stroke-dasharray": options.minorGridLineDashStyle ?? "2 2",
-            class: `facet-minor-gridline ${className}`,
-          },
-          axes,
-        );
-      }
-    };
-    if (inverted) {
-      if (xOptions.enabled !== false) {
-        const axisStart = project(-Math.PI / 2, innerRadius);
-        const axisEnd = project(-Math.PI / 2, radius);
-        this.renderer.create(
-          "line",
-          {
-            x1: axisStart.x,
-            y1: axisStart.y,
-            x2: axisEnd.x,
-            y2: axisEnd.y,
-            stroke: xOptions.lineColor ?? THEME.axis.lineColor,
-            "stroke-width": xOptions.lineWidth ?? 1,
-            class: "facet-polar-radial-x-axis",
-          },
-          axes,
-        );
-        drawMinorRings(xScale, xOptions, "facet-polar-minor-x-ring");
-        for (const tick of xTicks) {
-          const radial = xScale.scale(tick);
-          if (radial < 0 || radial > radius + 0.5) continue;
-          this.renderer.create(
-            "circle",
-            {
-              cx: center.x,
-              cy: center.y,
-              r: radial,
-              fill: "none",
-              stroke:
-                xOptions.gridLineColor ?? THEME.axis.gridLineColor,
-              "stroke-width": xOptions.gridLineWidth ?? 1,
-              "stroke-dasharray": xOptions.gridLineDashStyle,
-              class: "facet-gridline facet-polar-ring facet-polar-x-ring",
-            },
-            axes,
-          );
-        }
-      }
-      if (yOptions.enabled !== false) {
-        this.renderer.create(
-          "circle",
-          {
-            cx: center.x,
-            cy: center.y,
-            r: radius,
-            fill: "none",
-            stroke: yOptions.lineColor ?? THEME.axis.lineColor,
-            "stroke-width": yOptions.lineWidth ?? 1,
-            class: "facet-polar-y-axis-circle",
-          },
-          axes,
-        );
-        drawMinorSpokes(
-          yScale,
-          yOptions,
-          "facet-polar-minor-angular-y-spoke",
-        );
-        const seenAngles = new Set<number>();
-        for (const tick of yTicks) {
-          const angle = yScale.scale(tick);
-          const normalized =
-            Math.round(
-              ((((angle + Math.PI / 2) % (Math.PI * 2)) +
-                Math.PI * 2) %
-                (Math.PI * 2)) *
-                1e6,
-            ) / 1e6;
-          if (seenAngles.has(normalized)) continue;
-          seenAngles.add(normalized);
-          const innerEdge = project(angle, innerRadius);
-          const edge = project(angle, radius);
-          this.renderer.create(
-            "line",
-            {
-              x1: innerEdge.x,
-              y1: innerEdge.y,
-              x2: edge.x,
-              y2: edge.y,
-              stroke: gridColor,
-              "stroke-width": yOptions.gridLineWidth ?? 1,
-              "stroke-dasharray": yOptions.gridLineDashStyle,
-              class:
-                "facet-gridline facet-polar-spoke facet-polar-angular-y-spoke",
-            },
-            axes,
-          );
-          if (yOptions.labels?.enabled !== false) {
-            const label = project(
-              angle,
-              radius + (yOptions.labels?.offset ?? 10),
-            );
-            const cosine = Math.cos(angle);
-            this.renderer.text(
-              tickText(yScale, yOptions, tick),
-              label.x,
-              label.y,
-              {
-                ...FONTS.axisLabel,
-                ...sanitizeStyle(yOptions.labels?.style),
-                fill: valueLabelFill,
-                "text-anchor":
-                  cosine < -0.15
-                    ? "end"
-                    : cosine > 0.15
-                      ? "start"
-                      : "middle",
-                "dominant-baseline": "middle",
-                class: "facet-polar-value-label facet-polar-angular-y-label",
-              },
-              axes,
-            );
-          }
-        }
-      }
-    } else {
-      if (yOptions.enabled !== false) {
-        drawMinorRings(yScale, yOptions, "facet-polar-minor-ring");
-        // Rings with no width aren't drawn; their values still are.
-        const rings = (yOptions.gridLineWidth ?? 1) > 0;
-        valueLabels = this.renderer.group(
-          { class: "facet-polar-value-labels" },
-          axes,
-        );
-        // Ring values a line apart at least: under a square-root radius the
-        // outer rings bunch up; the innermost (0 at the centre, or the
-        // hole's edge) isn't written over the marks (app BUG-586).
-        // Chosen outermost first, so the largest value is always written;
-        // drawn innermost first, as before.
-        const innerEdge = Math.min(...yScale.range());
-        const written = new Set<number | string>();
-        let lastLabel = Infinity;
-        for (const tick of [...yTicks].reverse()) {
-          const radial = yScale.scale(tick);
-          if (radial < 0 || radial > radius + 0.5 || radial - innerEdge <= 2 || lastLabel - radial < 13) continue;
-          written.add(tick);
-          lastLabel = radial;
-        }
-        for (const tick of yTicks) {
-          const radial = yScale.scale(tick);
-          if (radial < 0 || radial > radius + 0.5) continue;
-          const writeIt = written.has(tick);
-          if (rings) this.renderer.create(
-            webAngles ? "polygon" : "circle",
-            {
-              ...ringShape(radial),
-              fill: "none",
-              stroke: gridColor,
-              "stroke-width": yOptions.gridLineWidth ?? 1,
-              "stroke-dasharray": yOptions.gridLineDashStyle,
-              class: "facet-gridline facet-polar-ring",
-              "data-fv-kind": "grid",
-              "data-fv-id": "yAxis[0]",
-            },
-            axes,
-          );
-          if (yOptions.labels?.enabled !== false && writeIt) {
-            // Just inside its ring, so the outer value never meets the
-            // category label above the top spoke; a halo keeps it clear of
-            // the grid lines.
-            this.renderer.text(
-              tickText(yScale, yOptions, tick),
-              center.x + 4,
-              center.y - radial + 3,
-              {
-                ...FONTS.axisLabel,
-                ...sanitizeStyle(yOptions.labels?.style),
-                fill: valueLabelFill,
-                stroke: holeColor,
-                "stroke-width": 3,
-                "stroke-linejoin": "round",
-                "paint-order": "stroke",
-                "dominant-baseline": "hanging",
-                class: "facet-polar-value-label",
-                "data-fv-kind": "axis",
-                "data-fv-id": "yAxis[0]",
-              },
-              valueLabels,
-            );
-          }
-        }
-      }
-      if (xOptions.enabled !== false) {
-        const sectorMode =
-          this.options.chart?.polarGridLineMode === "sector" &&
-          !!categories?.length;
-        const gridAngles = sectorMode
-          ? categories!.map(
-              (_, index) =>
-                -Math.PI / 2 -
-                categoryOffset +
-                (index * Math.PI * 2) / categories!.length,
-            )
-          : xTicks.map((tick) => xScale.scale(tick));
-        if (!categories?.length)
-          drawMinorSpokes(xScale, xOptions, "facet-polar-minor-spoke");
-        // Spokes with no width aren't drawn; their names still are.
-        for (const angle of (xOptions.gridLineWidth ?? 1) > 0 ? gridAngles : []) {
-          const innerEdge = project(angle, innerRadius);
-          const edge = project(angle, radius);
-          this.renderer.create(
-            "line",
-            {
-              x1: innerEdge.x,
-              y1: innerEdge.y,
-              x2: edge.x,
-              y2: edge.y,
-              stroke:
-                xOptions.gridLineColor ?? THEME.axis.gridLineColor,
-              "stroke-width": xOptions.gridLineWidth ?? 1,
-              "stroke-dasharray": xOptions.gridLineDashStyle,
-              class: sectorMode
-                ? "facet-gridline facet-polar-sector-line"
-                : "facet-gridline facet-polar-spoke",
-            },
-            axes,
-          );
-        }
-        drawCategoryLabels(axes);
-      }
-    }
-    if (xOptions.title?.text && xOptions.title.enabled !== false) {
-      const centered = !inverted && xOptions.title.position === "center";
-      const align = xOptions.title.align ?? "center";
-      const along = align === "start" ? 0.2 : align === "end" ? 0.8 : 0.5;
-      const titleX = inverted
-        ? plot.x +
-          (xOptions.title.margin ?? 8) +
-          (xOptions.title.offset ?? 0) +
-          6
-        : center.x;
-      const titleY = inverted
-        ? plot.y + plot.height * along
-        : centered
-          ? center.y
-          : plot.y + plot.height - (xOptions.title.offset ?? 0);
-      this.renderer.text(
-        xOptions.title.text,
-        titleX,
-        titleY,
-        {
-          ...FONTS.axisTitle,
-          ...sanitizeStyle(xOptions.title.style),
-          "text-anchor":
-            inverted && align !== "center"
-              ? align === "start"
-                ? "start"
-                : "end"
-              : "middle",
-          "dominant-baseline": centered ? "middle" : undefined,
-          transform: inverted
-            ? `rotate(-90 ${titleX} ${titleY})`
-            : undefined,
-          class: "facet-polar-axis-title facet-polar-x-title",
-        },
-        axes,
-      );
-    }
-    if (yOptions.title?.text && yOptions.title.enabled !== false)
-      {
-        const align = yOptions.title.align ?? "center";
-        const along = align === "start" ? 0.2 : align === "end" ? 0.8 : 0.5;
-        const x = inverted
-          ? plot.x + plot.width * along
-          : plot.x +
-            (yOptions.title.margin ?? 8) +
-            (yOptions.title.offset ?? 0) +
-            6;
-        const y = inverted
-          ? center.y + radius + 12 - (yOptions.title.offset ?? 0)
-          : plot.y + plot.height * along;
-        this.renderer.text(
-          yOptions.title.text,
-          x,
-          y,
-          {
-            ...FONTS.axisTitle,
-            ...sanitizeStyle(yOptions.title.style),
-            "text-anchor":
-              align === "start" ? "start" : align === "end" ? "end" : "middle",
-            transform: inverted ? undefined : `rotate(-90 ${x} ${y})`,
-            class: "facet-polar-axis-title facet-polar-y-title",
-          },
-          axes,
-        );
-      }
-
-    renderAnnotations({
-      renderer: this.renderer,
-      plot: polarPlot,
-      annotations: this.options.annotations ?? [],
-      xScale,
-      yScale,
-      yScale2,
-      layer: "below",
-      project: annotationProject,
-    });
-    const group = this.groupInfo(series);
-    for (const item of series) {
-      item.render(
-        this.seriesContext(
-          item,
-          polarPlot,
-          xScale,
-          yScale2 && onSecondary(item) ? yScale2 : yScale,
-          group,
-          inverted,
-          true,
-        ),
-      );
-    }
-    if (valueLabels) this.renderer.add(valueLabels);
-    if (inverted) {
-      const labelOverlay = this.renderer.group(
-        { class: "facet-polar-axis-label-overlay" },
-        this.renderer.root,
-      );
-      drawInvertedRadialLabels(labelOverlay);
-    }
-    renderAnnotations({
-      renderer: this.renderer,
-      plot: polarPlot,
-      annotations: this.options.annotations ?? [],
-      xScale,
-      yScale,
-      yScale2,
-      layer: "above",
-      project: annotationProject,
-    });
-  }
-
-  private resolvePolarInnerRadius(outerRadius: number): number {
-    const value = this.options.chart?.polarInnerSize;
-    if (value === undefined) return 0;
-    const pixels =
-      typeof value === "string"
-        ? outerRadius * (parseFloat(value) / 100)
-        : value;
-    return Math.max(0, Math.min(outerRadius * 0.95, pixels));
-  }
-
   // -- Nested (hierarchical x-axis) ------------------------------
-
-  /**
-   * The nested x axis as a canvas: the outer `dimensions` are header levels
-   * and the innermost is a category axis inside each pane, one pane per
-   * outer group (`xAxis.dimensions` is this shelf's old spelling). Header
-   * levels sit below the panes, or above them with `opposite` (categories
-   * stay below); down the left (and right) for horizontal bars.
-   */
-  private renderNestedPanel(
-    outer: Rect,
-    visible: BaseSeries[],
-    dims: string[],
-  ): void {
-    if (!visible.length) return;
-    const agg = firstAxis(this.options.xAxis)?.aggregate ?? "sum";
-    const { leaves, keys, seriesPoints } = this.buildNested(visible, dims, agg);
-    if (!keys.length) return;
-
-    // Series carrying only their aggregated leaf points.
-    const aggSeries = visible.map((s) =>
-      s.withPoints(seriesPoints.get(s.index) ?? []),
-    );
-    // Stacks are of the leaf points, built after the series' own were.
-    computeStacks(aggSeries);
-
-    // Horizontal bars: categories and header levels run down the left (the
-    // value axis along the bottom, a secondary one across the top).
-    const inverted = this.isInverted(visible);
-
-    const yOpts0 = axisAt(this.options.yAxis, 0);
-    const yOpts1 = axisAt(this.options.yAxis, 1);
-    const onAxis = (s: BaseSeries, i: number) => (s.options.yAxis ?? 0) === i;
-    const secondary = aggSeries.filter((s) => onAxis(s, 1));
-    const hasSecondary = secondary.length > 0;
-
-    const xOpts = firstAxis(this.options.xAxis) ?? {};
-    const canvas = this.options.layout ?? {};
-    const split = !!xOpts.opposite;
-    // Hidden, the axis draws nothing and keeps only a 6px sliver, as a
-    // plain hidden axis does.
-    const catVisible = xOpts.enabled !== false;
-    const levels = dims.length;
-    const catLabelOffset = catVisible ? axisLabelOffset(xOpts) : 0;
-    const titleOn = !!(xOpts.title?.text && xOpts.title.enabled !== false);
-    const header = (l: number) => canvas.headers?.[dims[l]];
-    const shown = (l: number) => catVisible && header(l)?.enabled !== false;
-
-    const grid = buildCanvasGrid({
-      [inverted ? "rows" : "columns"]: [
-        ...dims.slice(0, -1).map((field) => ({ kind: "dim" as const, field })),
-        { kind: "category" as const, field: dims[levels - 1] },
-      ],
-      records: leaves.map((l) => Object.fromEntries(dims.map((d, i) => [d, l[i]]))),
-    });
-
-    let layout: CanvasLayout;
-    if (!inverted) {
-      const leftSpacingScale = this.chromeSpacingScale("left");
-      const rightSpacingScale = this.chromeSpacingScale("right");
-      const valueBand = (opts: AxisOptions, list: BaseSeries[], scale: number) =>
-        typeof opts.size === "number" ? opts.size : LAYOUT.tickLength + 8 + axisLabelOffset(opts) + this.valueLabelWidth(list, opts) +
-        (opts.title?.text && opts.title.enabled !== false
-          ? 18 + ((opts.title.margin ?? 8 * scale) - 8) + Math.max(0, opts.title.offset ?? 0)
-          : 0);
-      const rotExtra = categoryRotationExtent(leaves, xOpts.labels?.rotation ?? 0);
-      const sepExtra = split ? Math.max(0, levels - 2) * SPLIT_TIER_GAP : 0;
-      const titleBand = catVisible
-        ? 12 + sepExtra + (titleOn
-          ? 30 + ((xOpts.title!.margin ?? LAYOUT.axisTitleGap * this.chromeSpacingScale("bottom")) - LAYOUT.axisTitleGap) +
-            Math.max(0, xOpts.title!.offset ?? 0)
-          : 0)
-        : 0;
-      const topExtra = catVisible && split ? 8 : 0;
-      const area = { x: outer.x, y: outer.y + topExtra, width: outer.width, height: outer.height - topExtra - titleBand };
-      layout = layoutCanvas(grid, area, {
-        ...this.fitBands(),
-        axes: {
-          left: valueBand(yOpts0, aggSeries.filter((s) => onAxis(s, 0)), leftSpacingScale),
-          right: hasSecondary ? valueBand(yOpts1, secondary, rightSpacingScale) : 8,
-          top: catVisible && split ? LAYOUT.tickLength + catLabelOffset : 6,
-          bottom: catVisible ? LAYOUT.tickLength + catLabelOffset + TIER_HEIGHT + rotExtra : 6,
-        },
-        columnHeaders: dims.slice(0, -1).map((_, l) =>
-          shown(l) ? header(l)?.size ?? (split ? SPLIT_TIER_PITCH : TIER_HEIGHT) : 0,
-        ),
-        columnHeaderSide: split ? "top" : "bottom",
-      });
-      this.noteCanvas(layout, area);
-    } else {
-      const bottomSpacingScale = this.chromeSpacingScale("bottom");
-      const valueBand = (opts: AxisOptions, scale: number) =>
-        typeof opts.size === "number" ? opts.size : LAYOUT.defaultBottomAxisHeight + axisLabelOffset(opts) +
-        (opts.title?.text && opts.title.enabled !== false
-          ? 32 + ((opts.title.margin ?? LAYOUT.axisTitleGap * scale) - 14) + Math.max(0, opts.title.offset ?? 0)
-          : 0);
-      const widths = tierWidths(leaves);
-      const titleW = titleOn
-        ? 22 + ((xOpts.title!.margin ?? 16 * this.chromeSpacingScale("left")) - 14) + Math.max(0, xOpts.title!.offset ?? 0)
-        : 0;
-      const leftExtra = catVisible ? 8 + titleW : 0;
-      const rightExtra = catVisible && split ? 8 : 0;
-      const area = { x: outer.x + leftExtra, y: outer.y, width: outer.width - leftExtra - rightExtra, height: outer.height };
-      layout = layoutCanvas(grid, area, {
-        ...this.fitBands(),
-        axes: {
-          left: catVisible ? LAYOUT.tickLength + catLabelOffset + widths[levels - 1] : 6,
-          right: catVisible && split ? LAYOUT.tickLength + catLabelOffset : 8,
-          top: hasSecondary ? valueBand(yOpts1, this.chromeSpacingScale("top")) : 6,
-          bottom: valueBand(yOpts0, bottomSpacingScale),
-        },
-        rowHeaders: dims.slice(0, -1).map((_, l) => (shown(l) ? header(l)?.size ?? widths[l] : 0)),
-        rowHeaderSide: split ? "right" : "left",
-      });
-      this.noteCanvas(layout, area);
-    }
-    const plot = layout.plotArea;
-    this.gateDataLabels(plot, visible);
-    this.noteCanvasBands(layout, {
-      left: inverted ? (catVisible ? xOpts : undefined) : yOpts0,
-      right: !inverted && hasSecondary ? yOpts1 : undefined,
-      top: inverted && hasSecondary ? yOpts1 : undefined,
-      bottom: inverted ? yOpts0 : catVisible ? xOpts : undefined,
-    }, { left: inverted ? "xAxis[0]" : "yAxis[0]", right: "yAxis[1]", top: "yAxis[1]", bottom: inverted ? "yAxis[0]" : "xAxis[0]" });
-
-    // One category scale across every pane: the value axes' plot lines find
-    // their groups on it, and the header levels their category positions.
-    // Panes take shares by their number of categories, so each pane's own
-    // scale has this same step.
-    const catScale = new CategoryScale({
-      categories: keys,
-      range: inverted ? [plot.y, plot.y + plot.height] : [plot.x, plot.x + plot.width],
-    });
-    const valueRange: [number, number] = inverted ? [plot.x, plot.x + plot.width] : [plot.y + plot.height, plot.y];
-    const scaleFor = (list: BaseSeries[], opts: AxisOptions) => {
-      const domainSeries = list.length ? list : aggSeries;
-      let [lo, hi] = this.valueDomain(domainSeries, opts);
-      const preserveZeroMin = this.hasNonNegativeZeroBasedSeries(domainSeries, lo);
-      if (!positiveLog(opts) && reachesZero(opts, true)) {
-        lo = Math.min(lo, 0);
-        hi = Math.max(hi, 0);
-      }
-      return this.valueScale(opts, [lo, hi], valueRange, true, preserveZeroMin);
-    };
-    const synced = hasSecondary && yOpts1.sync === true;
-    const valScale0 = scaleFor(synced ? aggSeries : aggSeries.filter((s) => onAxis(s, 0)), yOpts0);
-    const valScale1 = !hasSecondary ? valScale0 : synced ? syncedScale(valScale0, valueRange) : scaleFor(secondary, yOpts1);
-
-    const axisLayer = this.renderer.group({ class: "facet-axes" }, this.renderer.root);
-    const valAxis0 = new Axis({
-      renderer: this.renderer,
-      scale: valScale0,
-      position: inverted ? "bottom" : "left",
-      spacingScale: this.chromeSpacingScale(inverted ? "bottom" : "left"),
-      plot,
-      cross: catScale,
-      options: yOpts0,
-      grid: true,
-      id: "yAxis[0]",
-    });
-    valAxis0.render(axisLayer);
-    // Each goes in first, so draw the last pane first to keep pane order.
-    for (const pane of [...layout.panes].reverse())
-      this.drawPlotArea(axisLayer, pane.rect, layout.panes.length > 1 ? pane.key : undefined);
-    let valAxis1: Axis | undefined;
-    if (hasSecondary) {
-      valAxis1 = new Axis({
-        renderer: this.renderer,
-        scale: valScale1,
-        position: inverted ? "top" : "right",
-        spacingScale: this.chromeSpacingScale(inverted ? "top" : "right"),
-        plot,
-        cross: catScale,
-        options: yOpts1,
-        grid: false,
-        id: "yAxis[1]",
-      });
-      valAxis1.render(axisLayer);
-    }
-    if (catVisible) {
-      new HeaderTiers({
-        renderer: this.renderer,
-        id: xOpts.id ?? "xAxis[0]",
-        layout,
-        cells: inverted ? layout.headers.rows : layout.headers.columns,
-        fields: dims,
-        leaves,
-        leafCenter: (i) => catScale.scale(keys[i]),
-        step: catScale.fullStep(),
-        plot,
-        vertical: inverted,
-        split,
-        axis: xOpts,
-        canvas,
-        spacingScale: this.chromeSpacingScale(inverted ? "left" : "bottom"),
-      }).render(axisLayer);
-    }
-
-    // Each pane draws its own categories' points on its own category scale,
-    // so a line stops at its group's edge. Series by series, so marks keep
-    // their series order.
-    const group = this.groupInfo(aggSeries);
-    const track = inverted ? grid.rows : grid.columns;
-    const panes = layout.panes.map((pane) => {
-      const leaf = track.leaves[inverted ? pane.row : pane.column];
-      const keys = (leaf.categories ?? []).map((c) => [...leaf.values, c].map((v) => v ?? "").join("\u0000"));
-      const r = pane.rect;
-      return {
-        rect: r,
-        keys: new Set(keys),
-        scale: new CategoryScale({ categories: keys, range: inverted ? [r.y, r.y + r.height] : [r.x, r.x + r.width] }),
-      };
-    });
-    const existing = new Set(this.renderer.drawn());
-    for (const s of aggSeries) {
-      const valScale = onAxis(s, 1) ? valScale1 : valScale0;
-      for (const pane of panes) {
-        const points = s.points.filter((p) => pane.keys.has(String(p.x)));
-        if (!points.length) continue;
-        const ctx = this.seriesContext(
-          s,
-          pane.rect,
-          inverted ? valScale : pane.scale,
-          inverted ? pane.scale : valScale,
-          group,
-          inverted,
-          false,
-        );
-        this.renderSeries(s.withPoints(points), ctx);
-      }
-    }
-    // Clip series content to the plot — a zero-anchored column's baseline is
-    // always drawn at true zero, which can land well outside the plot when
-    // `yAxis.min` clips the visible domain above it; without this the bar
-    // spills straight through the axis labels to the bottom of the chart.
-    this.clipToPlot(plot, existing);
-
-    // Plot lines flagged `zIndex: 'above'` paint on top of the series.
-    const aboveLayer = this.renderer.group(
-      { class: "facet-axes-above" },
-      this.renderer.root,
-    );
-    valAxis0.renderAbove(aboveLayer);
-    valAxis1?.renderAbove(aboveLayer);
-  }
 
   // -- Butterfly (tornado) ----------------------------------------------
 
-  /**
-   * Two series drawn back-to-back around a central category axis: the first
-   * grows leftward, the second rightward, sharing one value scale so the halves
-   * are directly comparable (population pyramids, before/after tornadoes).
-   */
-  private renderButterflyPanel(outer: Rect, visible: BaseSeries[]): void {
-    const pair = visible.slice(0, 2);
-    if (pair.length < 2) {
-      // fall back to a single centred column chart
-      this.renderPanel({ rect: outer, series: this.series });
-      return;
-    }
-    const [leftS, rightS] = pair;
-    const categories = this.currentCategories(pair) ?? [];
-    const yOpts = firstAxis(this.options.yAxis) ?? {};
-
-    // Shared value maximum across both series → symmetric halves.
-    let maxVal = 0;
-    for (const s of pair)
-      for (const p of s.points) maxVal = Math.max(maxVal, p.y ?? 0);
-    maxVal = yOpts.max ?? (maxVal || 1);
-
-    // Reserve: bottom for the two value axes with the side's name below its
-    // tick labels, a central gutter for category names.
-    const namePx = parseFloat(FONTS.axisTitle["font-size"] ?? "12") || 12;
-    const labelPx = parseFloat({ ...FONTS.axisLabel, ...sanitizeStyle(yOpts.labels?.style) }["font-size"] ?? "11") || 11;
-    const bottomReserve =
-      Math.max(LAYOUT.defaultBottomAxisHeight, LAYOUT.tickLength + labelPx + namePx + 14) +
-      axisLabelOffset(yOpts);
-    const gutter = 84;
-    const plot: Rect = {
-      x: outer.x,
-      y: outer.y + 6,
-      width: outer.width,
-      height: outer.height - bottomReserve - 6,
-    };
-    const halfW = (plot.width - gutter) / 2;
-    // Each series gets one half of the plot.
-    this.gateDataLabels({ ...plot, width: halfW }, pair);
-    const leftZeroX = plot.x + halfW; // value 0 for the left series (inner edge)
-    const rightZeroX = plot.x + halfW + gutter; // value 0 for the right series
-    const centerX = (leftZeroX + rightZeroX) / 2;
-
-    const catScale = new CategoryScale({
-      categories,
-      range: [plot.y, plot.y + plot.height],
-    });
-    // Value scales: 0 at the inner edge, maxVal at the outer edge of each half.
-    const leftVal = new LinearScale({
-      domain: [0, maxVal],
-      range: [leftZeroX, plot.x],
-    });
-    const rightVal = new LinearScale({
-      domain: [0, maxVal],
-      range: [rightZeroX, plot.x + plot.width],
-    });
-
-    const axisLayer = this.renderer.group(
-      { class: "facet-axes" },
-      this.renderer.root,
-    );
-    // Two mirrored value axes along the bottom.
-    const leftAxis = new Axis({
-      renderer: this.renderer,
-      scale: leftVal,
-      position: "bottom",
-      spacingScale: this.chromeSpacingScale("bottom"),
-      grid: false,
-      plot: { x: plot.x, y: plot.y, width: halfW, height: plot.height },
-      options: { ...yOpts, title: undefined },
-      id: "yAxis[0]",
-      instance: "left",
-    });
-    leftAxis.render(axisLayer);
-    const rightAxis = new Axis({
-      renderer: this.renderer,
-      scale: rightVal,
-      position: "bottom",
-      spacingScale: this.chromeSpacingScale("bottom"),
-      grid: false,
-      plot: { x: rightZeroX, y: plot.y, width: halfW, height: plot.height },
-      options: { ...yOpts, title: undefined },
-      id: "yAxis[0]",
-      instance: "right",
-    });
-    rightAxis.render(axisLayer);
-    this.drawPlotArea(axisLayer, plot);
-
-    // Category names down the central gutter.
-    const band = catScale.bandwidth();
-    for (const cat of categories) {
-      const cy = catScale.scale(cat) + 4;
-      this.renderer.text(
-        cat,
-        centerX,
-        cy,
-        { "text-anchor": "middle", ...FONTS.axisLabel },
-        axisLayer,
-      );
-    }
-
-    // Series titles above each half.
-    this.renderer.text(
-      leftS.name,
-      plot.x + halfW / 2,
-      outer.y + outer.height - 4,
-      { "text-anchor": "middle", ...FONTS.axisTitle },
-      axisLayer,
-    );
-    this.renderer.text(
-      rightS.name,
-      rightZeroX + halfW / 2,
-      outer.y + outer.height - 4,
-      { "text-anchor": "middle", ...FONTS.axisTitle },
-      axisLayer,
-    );
-
-    this.drawButterflySide(leftS, catScale, leftVal, leftZeroX, band, "left");
-    this.drawButterflySide(
-      rightS,
-      catScale,
-      rightVal,
-      rightZeroX,
-      band,
-      "right",
-    );
-
-    // Plot lines flagged `zIndex: 'above'` paint on top of the series.
-    const aboveLayer = this.renderer.group(
-      { class: "facet-axes-above" },
-      this.renderer.root,
-    );
-    leftAxis.renderAbove(aboveLayer);
-    rightAxis.renderAbove(aboveLayer);
-  }
-
-  private drawButterflySide(
-    s: BaseSeries,
-    catScale: CategoryScale,
-    valScale: Scale,
-    zeroX: number,
-    band: number,
-    side: "left" | "right",
-  ): void {
-    const g = this.renderer.group(
-      { class: `facet-series facet-butterfly ${s.name}` },
-      this.renderer.root,
-    );
-    const barH = band * 0.8;
-    for (const p of s.points) {
-      if (p.y === undefined) continue;
-      const vx = valScale.scale(p.y);
-      const rect = {
-        x: Math.min(zeroX, vx),
-        y: catScale.scale(p.x) - barH / 2,
-        width: Math.max(1, Math.abs(vx - zeroX)),
-        height: barH,
-      };
-      const el = this.renderer.create(
-        "rect",
-        { ...rect, fill: p.color ?? s.color, class: "facet-point" },
-        g,
-      );
-      this.bindPoint(el, s, p, { events: true });
-
-      const dl = s.options.dataLabels;
-      if (dl?.enabled) {
-        const text = labelString(dl, {
-          x: p.x,
-          y: p.y,
-          point: p.options,
-          series: s.name,
-        });
-        const outside = (dl.position ?? "outside") !== "inside";
-        const lx =
-          side === "left"
-            ? outside
-              ? rect.x - 4
-              : rect.x + 4
-            : outside
-              ? rect.x + rect.width + 4
-              : rect.x + rect.width - 4;
-        drawDataLabel(
-          this.renderer,
-          g,
-          text,
-          {
-            x: lx,
-            y: rect.y + barH / 2 + 4,
-            anchor:
-              side === "left"
-                ? outside
-                  ? "end"
-                  : "start"
-                : outside
-                  ? "start"
-                  : "end",
-          },
-          dl,
-        );
-      }
-    }
-  }
-
   // -- Radar (spider) ----------------------------------------------------
-
-  private renderRadarPanel(outer: Rect, visible: BaseSeries[]): void {
-    if (!visible.length) return;
-    const cats = this.currentCategories(visible) ?? [];
-    const n = cats.length;
-    if (n < 3) return;
-    const cx = outer.x + outer.width / 2;
-    const cy = outer.y + outer.height / 2 + 4;
-    const R = Math.min(outer.width, outer.height) / 2 - 34;
-    this.gateDataLabels(
-      { x: cx - R, y: cy - R, width: 2 * R, height: 2 * R },
-      visible,
-    );
-    // Not valueDomain(), which reads cartesian series only: radar ones aren't.
-    const vMax = Math.max(0, maxOf(visible.map((s) => s.valueExtent()?.[1] ?? 0))) || 1;
-    const angle = (i: number) => -Math.PI / 2 + (i / n) * Math.PI * 2;
-    const pt = (i: number, v: number) => ({
-      x: cx + (v / vMax) * R * Math.cos(angle(i)),
-      y: cy + (v / vMax) * R * Math.sin(angle(i)),
-    });
-    const grid = this.renderer.group(
-      { class: "facet-axes" },
-      this.renderer.root,
-    );
-
-    // Concentric grid rings + spokes.
-    for (let r = 1; r <= 4; r++) {
-      const ring = cats
-        .map((_, i) => {
-          const p = pt(i, (vMax * r) / 4);
-          return `${p.x},${p.y}`;
-        })
-        .join(" ");
-      this.renderer.create(
-        "polygon",
-        {
-          points: ring,
-          fill: "none",
-          stroke: THEME.axis.gridLineColor,
-          "stroke-width": 1,
-        },
-        grid,
-      );
-    }
-    cats.forEach((cat, i) => {
-      const edge = pt(i, vMax);
-      this.renderer.create(
-        "line",
-        {
-          x1: cx,
-          y1: cy,
-          x2: edge.x,
-          y2: edge.y,
-          stroke: THEME.axis.gridLineColor,
-        },
-        grid,
-      );
-      const lp = pt(i, vMax * 1.12);
-      this.renderer.text(
-        String(cat),
-        lp.x,
-        lp.y,
-        {
-          "text-anchor":
-            Math.abs(lp.x - cx) < 4 ? "middle" : lp.x > cx ? "start" : "end",
-          "dominant-baseline": "middle",
-          ...FONTS.axisLabel,
-        },
-        grid,
-      );
-    });
-
-    // One polygon per series.
-    for (const s of visible) {
-      const g = this.renderer.group(
-        { class: `facet-series facet-radar ${s.name}` },
-        this.renderer.root,
-      );
-      const pts = cats.map((cat, i) => {
-        const p =
-          s.points.find((pp) => String(pp.x) === String(cat)) ?? s.points[i];
-        return pt(i, p?.y ?? 0);
-      });
-      const poly = pts.map((p) => `${p.x},${p.y}`).join(" ");
-      const fillOp = s.options.fillOpacity ?? (s.type === "area" ? 0.3 : 0.12);
-      this.renderer.create(
-        "polygon",
-        {
-          points: poly,
-          fill: alpha(s.color, fillOp),
-          stroke: s.color,
-          "stroke-width": s.options.lineWidth ?? s.options.size ?? 2,
-        },
-        g,
-      );
-      const marker = s.options.marker ?? {};
-      const labelData: Array<{ pt: { x: number; y: number }; p: Point }> = [];
-      pts.forEach((p, i) => {
-        const point =
-          s.points.find((pp) => String(pp.x) === String(cats[i])) ??
-          s.points[i];
-        if (!point) return;
-        const radius = point.options.radius ?? marker.radius ?? 3.5;
-        const el = marker.enabled === false
-          ? this.renderer.create(
-              "circle",
-              {
-                cx: p.x,
-                cy: p.y,
-                r: Math.max(8, radius),
-                fill: "transparent",
-                "pointer-events": "all",
-                class: "facet-point-hit",
-              },
-              g,
-            )
-          : drawMarker(this.renderer, g, p.x, p.y, {
-              symbol: marker.symbol ?? "circle",
-              radius,
-              fill: point.color ?? marker.fillColor ?? s.color,
-              stroke: marker.lineColor ?? "#fff",
-              strokeWidth: marker.lineWidth ?? 1,
-              width: marker.width,
-              height: marker.height,
-            });
-        this.bindPoint(el, s, point, { events: true });
-        labelData.push({ pt: p, p: point });
-      });
-      const dl = s.options.dataLabels;
-      if (dl?.enabled) {
-        const total = s.points.reduce((sum, point) => sum + (point.y ?? 0), 0);
-        for (const { pt: labelPoint, p: point } of labelData) {
-          const text = labelString(dl, {
-            x: point.x,
-            y: point.y,
-            point: point.options,
-            series: s.name,
-            name: point.name ?? point.x,
-            index: point.index,
-            color: point.color ?? s.color,
-            total,
-            percentage: total ? ((point.y ?? 0) / total) * 100 : undefined,
-          });
-          drawDataLabel(
-            this.renderer,
-            g,
-            text,
-            { x: labelPoint.x, y: labelPoint.y - 8 - (dl.distance ?? 0), anchor: "middle" },
-            dl,
-          );
-        }
-      }
-    }
-  }
 
   // -- Marimekko (mosaic) ------------------------------------------------
 
-  private renderMarimekkoPanel(outer: Rect, visible: BaseSeries[]): void {
-    if (!visible.length) return;
-    const cats = this.currentCategories(visible) ?? [];
-    if (!cats.length) return;
-    const bottomReserve = 22,
-      plot: Rect = {
-        x: outer.x + 8,
-        y: outer.y + 6,
-        width: outer.width - 16,
-        height: outer.height - bottomReserve - 6,
-      };
-    this.gateDataLabels(plot, visible);
-
-    // Column total across series drives column width; grand total normalises x.
-    const colTotal = cats.map((c) =>
-      visible.reduce(
-        (s, ser) =>
-          s + (ser.points.find((p) => String(p.x) === String(c))?.y ?? 0),
-        0,
-      ),
-    );
-    const grand = colTotal.reduce((a, b) => a + b, 0) || 1;
-    const gap = 2;
-    let x = plot.x;
-    cats.forEach((cat, ci) => {
-      const w = (colTotal[ci] / grand) * (plot.width - gap * (cats.length - 1));
-      let y = plot.y;
-      visible.forEach((s, si) => {
-        const p = s.points.find((pp) => String(pp.x) === String(cat));
-        const val = p?.y ?? 0;
-        const h = colTotal[ci] > 0 ? (val / colTotal[ci]) * plot.height : 0;
-        const el = this.renderer.create(
-          "rect",
-          {
-            x,
-            y,
-            width: Math.max(1, w),
-            height: Math.max(0, h),
-            fill: p?.color ?? s.color ?? paletteColor(this.colors, si),
-            stroke: "#fff",
-            "stroke-width": 1,
-            class: "facet-point",
-          },
-          this.renderer.group(
-            { class: `facet-series facet-marimekko ${s.name}` },
-            this.renderer.root,
-          ),
-        );
-        if (p) {
-          this.bindPoint(el, s, p, { events: true });
-        }
-        // Percentage label in roomy segments. Supplying dataLabels turns this
-        // into the standard configurable label path; enabled:false hides it.
-        const dl = s.options.dataLabels;
-        if (h > 16 && w > 26 && val > 0 && dl?.enabled !== false) {
-          const percentage = (val / colTotal[ci]) * 100;
-          if (dl?.enabled) {
-            drawDataLabel(
-              this.renderer,
-              this.renderer.root,
-              labelString(dl, {
-                x: cat,
-                y: val,
-                point: p?.options ?? {},
-                series: s.name,
-                name: p?.name ?? cat,
-                index: p?.index,
-                color: p?.color ?? s.color,
-                total: colTotal[ci],
-                percentage,
-              }),
-              { x: x + w / 2, y: y + h / 2 + 4, anchor: "middle" },
-              { ...dl, color: dl.color ?? "#fff", fontWeight: dl.fontWeight ?? "600" },
-            );
-          } else {
-            this.renderer.text(
-              `${Math.round(percentage)}%`,
-              x + w / 2,
-              y + h / 2,
-              {
-                "text-anchor": "middle",
-                "dominant-baseline": "middle",
-                ...FONTS.dataLabel,
-                fill: "#fff",
-                "font-weight": "600",
-              },
-              this.renderer.root,
-            );
-          }
-        }
-        y += h;
-      });
-      // Category label + width readout.
-      this.renderer.text(
-        String(cat),
-        x + w / 2,
-        plot.y + plot.height + 14,
-        { "text-anchor": "middle", ...FONTS.axisLabel },
-        this.renderer.root,
-      );
-      x += w + gap;
-    });
-  }
-
-  /**
-   * Collapse each series' points into one aggregated value per unique
-   * combination of `dims`. Leaves are ordered so that outer dimensions form
-   * contiguous groups, and both the outer groups and each group's inner
-   * values are ordered by first appearance in the data (not sorted
-   * alphabetically) — see the ordering note below.
-   */
-  private buildNested(
-    visible: BaseSeries[],
-    dims: string[],
-    agg: "sum" | "avg" | "count" | "min" | "max",
-  ): {
-    leaves: string[][];
-    keys: string[];
-    seriesPoints: Map<number, Point[]>;
-  } {
-    // First-seen order for each dimension value, keyed by the values of the
-    // levels above it (its "parent group"). Level 0 has a single implicit
-    // parent (the whole dataset), so it's still one global order — but
-    // levels below it can order their values differently per parent group,
-    // matching the order that group's own data appeared in.
-    const orderByPrefix: Array<Map<string, Map<string, number>>> = dims.map(
-      () => new Map(),
-    );
-    const tuples = new Map<string, string[]>();
-    for (const s of visible) {
-      for (const p of s.points) {
-        const tuple = dims.map((d) => String(pointField(p.options, d) ?? ""));
-        let prefix = "";
-        tuple.forEach((v, lvl) => {
-          let scoped = orderByPrefix[lvl].get(prefix);
-          if (!scoped) {
-            scoped = new Map();
-            orderByPrefix[lvl].set(prefix, scoped);
-          }
-          if (!scoped.has(v)) scoped.set(v, scoped.size);
-          prefix = prefix + "\u0000" + v;
-        });
-        tuples.set(tuple.join("\u0000"), tuple);
-      }
-    }
-    const leaves = [...tuples.values()].sort((a, b) => {
-      let prefix = "";
-      for (let lvl = 0; lvl < dims.length; lvl++) {
-        const scoped = orderByPrefix[lvl].get(prefix)!;
-        const d = scoped.get(a[lvl])! - scoped.get(b[lvl])!;
-        if (d !== 0) return d;
-        prefix = prefix + "\u0000" + a[lvl];
-      }
-      return 0;
-    });
-    const keys = leaves.map((l) => l.join("\u0000"));
-    const keyIndex = new Map(keys.map((k, i) => [k, i]));
-
-    const seriesPoints = new Map<number, Point[]>();
-    for (const s of visible) {
-      // A point with no value draws no mark, though its leaf keeps its
-      // place on the axis.
-      const buckets = new Map<string, Point[]>();
-      for (const p of s.points) {
-        if (p.y == null) continue;
-        const key = dims.map((d) => String(pointField(p.options, d) ?? "")).join("\u0000");
-        (buckets.get(key) ?? buckets.set(key, []).get(key)!).push(p);
-      }
-      const pts: Point[] = [];
-      for (const [key, group] of buckets) {
-        const i = keyIndex.get(key)!;
-        const y = this.aggregate(group.map((p) => p.y ?? 0), agg);
-        // A leaf of one point keeps that point's own options, so tooltips
-        // and events still see them.
-        const own = group.length === 1 ? group[0].options : {};
-        pts.push({
-          x: key,
-          index: i,
-          y,
-          name: leaves[i].join(" / "),
-          options: { ...own, y },
-        });
-      }
-      pts.sort((a, b) => a.index - b.index);
-      seriesPoints.set(s.index, pts);
-    }
-    return { leaves, keys, seriesPoints };
-  }
-
-  private aggregate(
+  /** @internal */
+  aggregate(
     vals: number[],
     mode: "sum" | "avg" | "count" | "min" | "max",
   ): number {
@@ -4896,7 +2647,8 @@ export class FacetViz {
     }
   }
 
-  private isInverted(visible: BaseSeries[]): boolean {
+  /** @internal */
+  isInverted(visible: BaseSeries[]): boolean {
     if (this.options.chart?.inverted) return true;
     return visible.some((s) => s.type === "bar");
   }
@@ -5315,7 +3067,8 @@ export class FacetViz {
     return scale;
   }
 
-  private valueScale(
+  /** @internal */
+  valueScale(
     opts: AxisOptions,
     domain: [number, number],
     range: [number, number],
@@ -5377,7 +3130,8 @@ export class FacetViz {
     });
   }
 
-  private valueDomain(
+  /** @internal */
+  valueDomain(
     visible: BaseSeries[],
     axis?: AxisOptions,
   ): [number, number] {
@@ -5399,7 +3153,8 @@ export class FacetViz {
     return [minOf(mins), maxOf(maxs)];
   }
 
-  private hasNonNegativeZeroBasedSeries(
+  /** @internal */
+  hasNonNegativeZeroBasedSeries(
     series: BaseSeries[],
     domainMin: number,
   ): boolean {
@@ -5415,7 +3170,8 @@ export class FacetViz {
    * scaled as a value axis is (its min and max, nice ticks by its width,
    * room at the ends); otherwise its points' extent. Beside other panels,
    * a tick at its right edge is left out. */
-  private continuousX(xOpts: AxisOptions, domain: [number, number], range: [number, number], besideOthers = false, inverted = false, gap = 0): Scale {
+  /** @internal */
+  continuousX(xOpts: AxisOptions, domain: [number, number], range: [number, number], besideOthers = false, inverted = false, gap = 0): Scale {
     // About one tick per 70px, so narrow panels' labels don't run together.
     const ticks = Math.max(2, Math.min(8, Math.round(Math.abs(range[1] - range[0]) / 70)));
     if (xOpts.type === "datetime") {
@@ -5473,7 +3229,8 @@ export class FacetViz {
 
   /** The smallest step between neighbouring x values of the series: a
    * timeline's period, about. */
-  private xMinGap(visible: BaseSeries[]): number {
+  /** @internal */
+  xMinGap(visible: BaseSeries[]): number {
     const xs = [...new Set(visible.flatMap((s) => s.points.map((p) => p.x)).filter((x): x is number => typeof x === "number"))].sort((a, b) => a - b);
     let gap = 0;
     for (let i = 1; i < xs.length; i++) {
@@ -5483,7 +3240,8 @@ export class FacetViz {
     return gap;
   }
 
-  private xNumericDomain(visible: BaseSeries[]): [number, number] {
+  /** @internal */
+  xNumericDomain(visible: BaseSeries[]): [number, number] {
     const xs: number[] = [];
     for (const s of visible)
       for (const p of s.points) if (typeof p.x === "number") xs.push(p.x);
@@ -5509,7 +3267,8 @@ export class FacetViz {
     "tick",
   ]);
 
-  private currentCategories(
+  /** @internal */
+  currentCategories(
     visible: BaseSeries[],
     axisIndex = 0,
   ): string[] | undefined {
@@ -5543,7 +3302,8 @@ export class FacetViz {
 
   // -- Stacking & grouping ----------------------------------------------
 
-  private groupInfo(visible: BaseSeries[]): GroupInfo {
+  /** @internal */
+  groupInfo(visible: BaseSeries[]): GroupInfo {
     const columnKeys: string[] = [];
     const index = new Map<number, number>();
     // An error bar takes its column's place, not one of its own. Paired with
@@ -5583,7 +3343,8 @@ export class FacetViz {
 
   // -- Series render context --------------------------------------------
 
-  private seriesContext(
+  /** @internal */
+  seriesContext(
     s: BaseSeries,
     plot: Rect,
     xScale: Scale,
@@ -5622,7 +3383,8 @@ export class FacetViz {
   }
 
   /** Make an element stand for a point: see `listenToPoints`. */
-  private bindPoint(el: SVGElement, series: BaseSeries, point: Point, opts: Partial<PointBinding> = {}): void {
+  /** @internal */
+  bindPoint(el: SVGElement, series: BaseSeries, point: Point, opts: Partial<PointBinding> = {}): void {
     const binding: PointBinding = { ...opts, el, series, point };
     this.bindings.set(el, binding);
     if (this.options.chart?.hoverTogether && !opts.center && point.x != null && series.capabilities().cartesian) {
@@ -5972,7 +3734,7 @@ export class FacetViz {
     grow?: string,
   ): SVGElement[] {
     const NS = "http://www.w3.org/2000/svg";
-    const id = `facet-hover-clip-${++svgResourceId}`;
+    const id = svgId("facet-hover-clip");
     const clip = document.createElementNS(NS, "clipPath");
     clip.setAttribute("id", id);
     clip.setAttribute("clipPathUnits", "userSpaceOnUse");
@@ -6519,7 +4281,7 @@ export class FacetViz {
 }
 
 /** A band a resize handle can drag: its edge facing the panes moves. */
-interface ResizeBand {
+export interface ResizeBand {
   kind: "axis" | "header";
   id: string;
   side: "left" | "right" | "top" | "bottom";
@@ -6530,14 +4292,14 @@ interface ResizeBand {
 /** The grid of a chart with nothing on its Rows or Columns: one pane. */
 const SINGLE_PANE = buildCanvasGrid({ records: [] });
 
-interface PanelSpec {
+export interface PanelSpec {
   rect: Rect;
   series: BaseSeries[];
   /** Which pane this is, when the chart has several. */
   instance?: string;
 }
 
-interface GroupInfo {
+export interface GroupInfo {
   count: number;
   index: Map<number, number>;
   /** The column each error bar stands on. */
@@ -6568,22 +4330,11 @@ interface BatchCheckpoint {
   animate: boolean;
 }
 
-/** Height of the band naming pane columns. */
-const PANE_NAME_HEIGHT = 20;
 /** The widest the names at the left of pane rows get, cut short past it. */
 const PANE_NAME_MAX = 140;
 
-/** The smallest rectangle holding all of `rects`. */
-function rectAround(rects: Rect[]): Rect {
-  const x = Math.min(...rects.map((r) => r.x));
-  const y = Math.min(...rects.map((r) => r.y));
-  const right = Math.max(...rects.map((r) => r.x + r.width));
-  const bottom = Math.max(...rects.map((r) => r.y + r.height));
-  return { x, y, width: right - x, height: bottom - y };
-}
-
 /** A boosted point's pixel position, for nearest-point hover lookup. */
-interface BoostHit {
+export interface BoostHit {
   x: number;
   y: number;
   point: Point;
@@ -6601,131 +4352,4 @@ function hidden(el: SVGElement): boolean {
     el.getAttribute("opacity") === "0" ||
     el.getAttribute("fill-opacity") === "0"
   );
-}
-
-/** A log axis that skips values at or below zero (not a symmetric one). */
-function positiveLog(opts: AxisOptions): boolean {
-  return opts.type === "log" && opts.log?.mode !== "symmetric";
-}
-
-/**
- * Whether a value axis reaches zero: always with `startOnZero: true`, never
- * with `false`, else when its marks grow from zero (`byDefault`).
- */
-function reachesZero(opts: AxisOptions, byDefault: boolean): boolean {
-  return opts.startOnZero ?? byDefault;
-}
-
-/** The axis's fixed ticks over [lo, hi]: every `tickInterval` from `tickOrigin`, none for `'none'`, else undefined (automatic). */
-function fixedTicks(opts: AxisOptions, lo: number, hi: number): number[] | undefined {
-  if (opts.tickInterval === "none") return [];
-  if (typeof opts.tickInterval === "number") {
-    // An interval so small it would give hundreds of ticks (they'd pile up
-    // unreadably) falls back to automatic ticks.
-    if (!(opts.tickInterval > 0) || (hi - lo) / opts.tickInterval > 200) return undefined;
-    // Counted from an origin, a tick may fall just past zero; values all on
-    // one side of it keep the axis there.
-    return intervalTicks(lo, hi, opts.tickInterval, opts.tickOrigin ?? 0).filter(
-      (t) => !(lo >= 0 && t < 0) && !(hi <= 0 && t > 0),
-    );
-  }
-  return undefined;
-}
-
-/** A logarithmic scale for `opts`: symmetric (through zero) or positive, on its base. */
-function logScale(opts: AxisOptions, domain: [number, number], range: [number, number], reversed?: boolean): Scale {
-  const ticks = opts.tickInterval === "none" ? [] : undefined;
-  if (opts.log?.mode === "symmetric")
-    return new SymLogScale({ domain, range, reversed, base: opts.log.base, ...(ticks ? { ticks } : {}) });
-  return new LogScale({
-    domain,
-    range,
-    reversed,
-    base: opts.log?.base,
-    tickCount: opts.tickCount,
-    niceMin: opts.min === undefined,
-    niceMax: opts.max === undefined,
-    ...(ticks ? { ticks } : {}),
-  });
-}
-
-/** The smallest of 1, 2, 2.5, 5 × 10^k at least `x`. */
-function niceCeil(x: number): number {
-  if (!(x > 0)) return 1;
-  const p = Math.pow(10, Math.floor(Math.log10(x)));
-  return ([1, 2, 2.5, 5, 10].map((m) => m * p).find((v) => v >= x * (1 - 1e-9)) ?? 10 * p);
-}
-
-/**
- * A second value axis whose ticks fall on `primary`'s (as many, evenly
- * spaced) and whose zero is level with the primary's, covering [lo, hi];
- * undefined when the primary isn't evenly ticked or zero can't line up.
- */
-function alignedScale(primary: Scale, range: [number, number], lo: number, hi: number, reversed?: boolean, keepZero = true): Scale | undefined {
-  if (!(primary instanceof LinearScale)) return undefined;
-  const ticks = primary.ticks() as number[];
-  const domain = primary.domain;
-  const n = ticks.length - 1;
-  if (n < 1 || !domain) return undefined;
-  const step = ticks[1] - ticks[0];
-  if (!(step > 0) || ticks.some((t, i) => Math.abs(t - (ticks[0] + i * step)) > step * 1e-6)) return undefined;
-  if (Math.abs(domain[0] - ticks[0]) > step * 1e-6 || Math.abs(domain[1] - ticks[n]) > step * 1e-6) return undefined;
-  const z = -ticks[0] / step; // index of the primary's zero
-  let s: number;
-  let start: number;
-  if (keepZero && z >= -1e-9 && z <= n + 1e-9) {
-    const need: number[] = [];
-    if (hi > 0) { if (n - z < 1e-9) return undefined; need.push(hi / (n - z)); }
-    if (lo < 0) { if (z < 1e-9) return undefined; need.push(-lo / z); }
-    s = niceCeil(Math.max(...need, 0) || 1);
-    start = -z * s;
-  } else {
-    s = niceCeil((hi - lo) / n || 1);
-    start = Math.floor(lo / s) * s;
-    for (let k = 0; start + n * s < hi && k < 20; k++) {
-      s = niceCeil(s * 1.0001);
-      start = Math.floor(lo / s) * s;
-    }
-  }
-  const values = Array.from({ length: n + 1 }, (_, i) => Number((start + i * s).toPrecision(12)));
-  return new LinearScale({ domain: [values[0], values[n]], range, reversed, ticks: values, nice: false });
-}
-
-/**
- * `alignedScale`, and when the first axis stops at zero on the side the
- * second axis's values cross to (e.g. 0 – 800K beside −4% – 30%), the
- * first axis grown one step past zero so both zeros line up. Which axis is
- * on the left then doesn't change either axis's range.
- */
-function alignedPair(primary: Scale, range: [number, number], lo: number, hi: number, reversed?: boolean): { primary: Scale; secondary: Scale } | undefined {
-  const direct = alignedScale(primary, range, lo, hi, reversed);
-  if (direct) return { primary, secondary: direct };
-  if (!(primary instanceof LinearScale)) return undefined;
-  const ticks = primary.ticks() as number[];
-  const n = ticks.length - 1;
-  if (n < 1) return undefined;
-  const step = ticks[1] - ticks[0];
-  if (!(step > 0)) return undefined;
-  const z = -ticks[0] / step;
-  if (!(z >= -1e-9 && z <= n + 1e-9)) return undefined;
-  const below = lo < 0 && z < 1e-9 ? 1 : 0;
-  const above = hi > 0 && n - z < 1e-9 ? 1 : 0;
-  if (!below && !above) return undefined;
-  const grown = Array.from({ length: n + 1 + below + above }, (_, i) => Number((ticks[0] + (i - below) * step).toPrecision(12)));
-  const wider = primary.withTicks(grown);
-  const secondary = alignedScale(wider, range, lo, hi, reversed);
-  return secondary ? { primary: wider, secondary } : undefined;
-}
-
-/** A second value axis on `primary`'s grid lines over [lo, hi], its zero wherever its own values put it. */
-function gridScale(primary: Scale, range: [number, number], lo: number, hi: number, reversed?: boolean): { primary: Scale; secondary: Scale } | undefined {
-  const secondary = alignedScale(primary, range, lo, hi, reversed, false);
-  return secondary ? { primary, secondary } : undefined;
-}
-
-/** A second value axis's scale on `primary`'s range and ticks, over `range`. */
-function syncedScale(primary: Scale, range: [number, number]): Scale {
-  const domain = (primary as LinearScale).domain;
-  if (primary instanceof LogScale || primary instanceof SymLogScale || !domain) return primary;
-  return new LinearScale({ domain, range, ticks: primary.ticks() as number[], nice: false });
 }
