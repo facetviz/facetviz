@@ -169,6 +169,7 @@ abstract class BaseSeries {
         number,
         number
     ];
+    xEdges?(): number[];
     positiveValueExtent(): [
         number,
         number
@@ -2331,6 +2332,7 @@ class HistogramSeries extends BaseSeries {
         number,
         number
     ];
+    xEdges(): number[];
     positiveValueExtent(): [
         number,
         number
