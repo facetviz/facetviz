@@ -27,15 +27,18 @@ describe('the website', () => {
       examples: EXAMPLES.map((example: { title: string }) => slug(example.title)),
       index: ids('index'),
       features: ids('features'),
+      choose: ids('choose'),
     };
     const broken: string[] = [];
     const check = (from: string, page: string, id: string) => {
       if (!places[page].includes(id)) broken.push(`${from} → ${page}#${id}`);
     };
     for (const [, id] of markdown.matchAll(/\]\(#([^)]+)\)/g)) check('API.md', 'api', id);
-    for (const from of ['index', 'features', 'examples', 'api']) {
+    for (const from of ['index', 'features', 'examples', 'api', 'choose']) {
       for (const [, page, id] of read(`docs/${from}.html`).matchAll(/href="(?:\.\/(?:(\w+)\.html)?)?#([\w-]+)"/g)) check(from, page ?? from, id);
     }
+    // The home page and the guide to choosing a chart make their links from this list.
+    for (const [type, id] of Object.entries(TYPE_TO_EXAMPLE)) check(type, 'examples', id as string);
     expect(broken).toEqual([]);
   });
 });
