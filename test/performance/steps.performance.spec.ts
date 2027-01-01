@@ -40,6 +40,9 @@ async function metrics(client: CDPSession): Promise<Record<string, number>> {
 const record = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.FACETVIZ_RECORD;
 const file = 'test/performance/baseline.json';
 
+// With the entry animation, as most readers see it.
+test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
 for (const type of TYPES) {
   test(`steps on a ${type} chart stay within their limits`, async ({ page }, testInfo) => {
     await page.goto(`/test/performance/steps.html?type=${type}`);
