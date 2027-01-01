@@ -7,7 +7,7 @@ const chartTypes: ChartType[] = [
   'dumbbell', 'lollipop', 'slope', 'butterfly', 'columnrange', 'tick', 'radialbar',
   'heatmap', 'bullet', 'candlestick', 'gauge', 'waterfall', 'histogram',
   'timeline', 'funnel', 'treegraph', 'bubble', 'radar', 'sunburst', 'treemap', 'map', 'decomp', 'sankey',
-  'calendar', 'gantt', 'marimekko', 'errorbar', 'sparkline', 'path', 'polygon',
+  'calendar', 'gantt', 'marimekko', 'errorbar', 'sparkline', 'path', 'polygon', 'bump',
 ];
 
 async function waitForFixture(page: import('@playwright/test').Page): Promise<void> {

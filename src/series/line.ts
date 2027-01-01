@@ -14,6 +14,11 @@ export class LineSeries extends BaseSeries {
     return { grouped: false, cartesian: true, stackable: true };
   }
 
+  /** The value a point is drawn at. */
+  protected plotted(p: Point): number | undefined {
+    return p.stackHigh ?? p.y;
+  }
+
   /** Preserve null values as path breaks instead of joining across them. */
   protected pixelSegments(ctx: SeriesRenderContext): Array<Array<{ pt: Pt; p: Point }>> {
     const segments: Array<Array<{ pt: Pt; p: Point }>> = [];
@@ -26,7 +31,7 @@ export class LineSeries extends BaseSeries {
     const catScale = ctx.inverted ? ctx.yScale : ctx.xScale;
     const valScale = ctx.inverted ? ctx.xScale : ctx.yScale;
     for (const p of this.points) {
-      const y = p.stackHigh !== undefined ? p.stackHigh : p.y;
+      const y = this.plotted(p);
       if (y === undefined) {
         if (current.length) segments.push(current);
         current = [];

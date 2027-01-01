@@ -231,6 +231,10 @@ export abstract class BaseSeries {
     return [p.y];
   }
 
+  /** Called before the axes are scaled, with every series drawn beside this
+   * one, for what depends on them (a bump chart's ranks). */
+  prepare?(visible: BaseSeries[]): void;
+
   abstract render(ctx: SeriesRenderContext): void;
 
   /**

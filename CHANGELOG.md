@@ -51,6 +51,9 @@ Only for bundles made from `facetviz/core`; `facetviz` and
 
 - A `null` among points with a number for their x no longer stretches the
   x axis to where it stands in the data.
+- **Bump charts** (#29): `bump` ranks the visible series at each x and draws
+  each one's place over time. `locale.words` has a new word, `rank`, and value
+  axes a new option, `roundEnds: false`, to end at the data.
 
 ### Faster
 

@@ -813,6 +813,7 @@ Applies to both `xAxis` and `yAxis`. A **category axis** is used when
 | `plotBands`              | [`PlotBandOptions[]`](#plotbandoptions)         | –            | Shaded value bands.                                                                                                                                |
 | `reversed`               | `boolean`                                       | `false`      | Reverse the axis direction.                                                                                                                        |
 | `startOnZero`            | `boolean`                                       | –            | Force a value axis to include zero.                                                                                                                |
+| `roundEnds`              | `boolean`                                       | true (false for bump charts)     | Run a value axis out to the next round tick at each end; `false` ends it at the data. |
 | `dimension`              | `string`                                        | –            | Bind this axis to a data field for [trellis](#trellisoptions) splitting.                                                                           |
 | `dimensions`             | `string[]`                                      | –            | Two or more fields → [nested hierarchical x-axis](#nested-hierarchical-x-axis).                                                                    |
 | `aggregate`              | `'sum' \| 'avg' \| 'count' \| 'min' \| 'max'`   | `'sum'`      | Aggregation used to collapse points into nested-axis leaves.                                                                                       |
@@ -1939,6 +1940,7 @@ raw array for boxplots.
 | `dumbbell`                      | Two connected points per category; horizontal & groupable.                                     |
 | `lollipop`                      | A thin stem from zero with a marker on top: a lighter column.                                  |
 | `slope`                         | One line per series between a few categories, for before/after comparisons.                    |
+| `bump`                          | Ranks over time: each series at its place among the others at each x.                          |
 | `columnrange`                   | Rounded-capsule range bar (vertical; horizontal via `chart.inverted`); groupable.              |
 | `tick`                          | Column-width line at each value; groupable, not zero-anchored (reads like a dot plot).          |
 | `butterfly`                     | Two series mirrored back-to-back around a central axis.                                        |
@@ -1970,6 +1972,12 @@ raw array for boxplots.
 starts the next; a polygon's piece inside another is a hole in it. A path shows
 a marker at each point, and a polygon only with `marker.enabled`. `lineWidth`,
 `dashStyle`, `color`, `fillColor` and `fillOpacity` (default `0.35`) style them.
+
+`bump` takes values, as `line` does, and ranks the visible series at each x:
+1, at the top, is the largest, or the smallest with the series option
+`rankOrder: 'asc'`, which also suits data that are ranks already. Equal values
+rank in the order of the series. Tooltips show the value and the rank, and a
+`formatter` gets it as `rank`.
 
 **Data fields for the new types** — set on each point: heatmap `{ x, y, value }`;
 candlestick `{ x, open, high, low, close }`; bullet `{ name, y, target, ranges }`;

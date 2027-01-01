@@ -753,6 +753,24 @@ export const EXAMPLES = [
     },
   },
   {
+    cat: "Lines & areas",
+    title: "Bump",
+    desc: "Ranks over time, worked out from the values.",
+    types: ["bump"],
+    cfg: {
+      chart: { type: "bump", height: 340 },
+      xAxis: { categories: ["2021", "2022", "2023", "2024", "2025"] },
+      yAxis: { title: { text: "Rank by sales" } },
+      series: [
+        { name: "Aurora", data: [90, 82, 64, 71, 88] },
+        { name: "Borealis", data: [78, 85, 79, 66, 60] },
+        { name: "Cirrus", data: [55, 61, 83, 90, 92] },
+        { name: "Dune", data: [40, 52, 58, 74, 70] },
+        { name: "Ember", data: [62, 48, 45, 50, 57] },
+      ],
+    },
+  },
+  {
     cat: "Advanced",
     title: "Slope",
     desc: "One line per series across two (or more) x-categories — before/after comparison.",

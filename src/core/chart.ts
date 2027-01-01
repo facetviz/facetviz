@@ -2728,7 +2728,8 @@ export class FacetViz {
             s.type === "scatter" ||
             s.type === "jitter" ||
             s.type === "dumbbell" ||
-            s.type === "slope",
+            s.type === "slope" ||
+            s.type === "bump",
         )
         .map((s) => (s.options.marker?.radius ?? 5) + 2),
       ...primaryVisible.map((s) => GEOM_PAD[s.type] ?? 0),
@@ -2741,7 +2742,7 @@ export class FacetViz {
         const k = logPadFactor(markerR, valuePx, vMin, vMax);
         if (valueAxisOpts.min === undefined) vMin /= k;
         if (valueAxisOpts.max === undefined) vMax *= k;
-      } else {
+      } else if (valueAxisOpts.roundEnds !== false) {
         const padY = (markerR / Math.max(1, valuePx)) * (vMax - vMin || 1);
         if (valueAxisOpts.min === undefined) vMin -= padY;
         if (valueAxisOpts.max === undefined) vMax += padY;
@@ -3094,7 +3095,8 @@ export class FacetViz {
     // A symmetric log axis snaps its own ends out to powers.
     if (opts.type === "log") return logScale(opts, [min, max], range, opts.reversed);
 
-    if (padDomain) {
+    const round = opts.roundEnds !== false;
+    if (padDomain && round) {
       const domainSpan = max - min || Math.abs(max) || Math.abs(min) || 1;
       const padding = domainSpan * VALUE_DOMAIN_PADDING;
       const lo = min;
@@ -3118,8 +3120,9 @@ export class FacetViz {
       range,
       tickCount: opts.tickCount ?? 4,
       reversed: opts.reversed,
-      niceMin: opts.min === undefined,
-      niceMax: opts.max === undefined,
+      niceMin: round && opts.min === undefined,
+      niceMax: round && opts.max === undefined,
+      endTicks: round,
       ...(ticks ? { ticks } : {}),
     });
   }
@@ -3481,6 +3484,7 @@ export class FacetViz {
       index: p.index,
       total,
       percentage: total ? ((p.y ?? 0) / total) * 100 : undefined,
+      rank: p.rank,
       low: p.low,
       high: p.high,
       box: p.box,
@@ -3595,7 +3599,7 @@ export class FacetViz {
     if (o.start !== undefined || o.end !== undefined)
       return `${prefix}: ${word("spanDescription", { start: or(o.start), end: or(o.end) })}`;
     if (o.value !== undefined) return `${prefix}: ${localNumber(o.value)}`;
-    if (p.y !== undefined) return `${prefix}: ${localNumber(p.y)}`;
+    if (p.y !== undefined) return `${prefix}: ${localNumber(p.y)}${p.rank ? `, ${word("rank", { rank: p.rank })}` : ""}`;
     return prefix;
   }
 

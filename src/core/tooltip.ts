@@ -174,6 +174,7 @@ export class Tooltip {
       return `${head}<br/>${bullet} ${series}: <b>${escapeHTML(fmt(ctx.low))}</b> – <b>${escapeHTML(fmt(ctx.high))}</b>`;
     }
 
-    return `${head}<br/>${bullet} ${series}: <b>${escapeHTML(valueStr)}</b>`;
+    const rank = ctx.rank === undefined ? '' : `<br/>${escapeHTML(word('rank', { rank: ctx.rank }))}`;
+    return `${head}<br/>${bullet} ${series}: <b>${escapeHTML(valueStr)}</b>${rank}`;
   }
 }

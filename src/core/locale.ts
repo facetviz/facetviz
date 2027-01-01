@@ -25,6 +25,7 @@ const WORDS = {
   oneOutlier: "{count} outlier",
   manyOutliers: "{count} outliers",
   rangeDescription: "low {low}, high {high}",
+  rank: "Rank {rank}",
   flowDescription: "{from} to {to}, weight {weight}",
   candleDescription: "open {open}, high {high}, low {low}, close {close}",
   spanDescription: "start {start}, end {end}",
