@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FacetViz — Screen reader test</title>
+  <meta name="description" content="Try FacetViz charts with a screen reader, and compare what you hear with what you should." />
+  <meta name="robots" content="noindex" />
+  <meta property="og:image" content="https://facetviz.github.io/facetviz/assets/preview.png" />
+  <script src="./docs-theme.js"></script>
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    main { max-width: 860px; margin: 0 auto; padding: 26px 18px 80px; }
+    .sr-chart { height: 280px; margin: 14px 0; overflow: auto; }
+    .sr-chart.auto { height: auto; }
+    fieldset { border: 1px solid var(--border); border-radius: 10px; margin: 12px 0; padding: 10px 14px; min-width: 0; }
+    legend { font-weight: 600; padding: 0 6px; }
+    fieldset p { margin: 4px 0 8px; }
+    fieldset label { margin-right: 16px; }
+    input[type="text"], textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 7px 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--panel); color: var(--text); }
+    .note-field { display: block; margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="mark">F</span> FacetViz</a>
+    <div class="spacer"></div>
+  </header>
+  <main>
+    <h1>Screen reader test</h1>
+    <p>This takes about 15 minutes. For each step, press the keys, and compare what you hear with what you should.
+      Screen readers differ: the order of the words, a pause, or an extra word such as “group” is fine.
+      It counts as wrong if something is missing, is said twice, or makes no sense.</p>
+    <h2>Before you start</h2>
+    <ul>
+      <li><strong>VoiceOver on a Mac:</strong> use Safari. <kbd>Cmd</kbd>+<kbd>F5</kbd> turns it on and off. “VO” below is <kbd>Ctrl</kbd>+<kbd>Option</kbd>.
+        If <kbd>Tab</kbd> skips buttons, turn on “Press Tab to highlight each item” in Safari's Advanced settings.</li>
+      <li><strong>NVDA on Windows:</strong> use Firefox or Chrome. <kbd>Insert</kbd>+<kbd>Q</kbd> turns it off.
+        If the arrow keys leave the chart, press <kbd>Insert</kbd>+<kbd>Space</kbd> for focus mode.</li>
+    </ul>
+    <p><label for="setup">Your screen reader, browser and system, with versions</label>
+      <input type="text" id="setup" placeholder="VoiceOver, Safari 19, macOS 26" /></p>
+    <div id="parts"></div>
+    <h2>Your result</h2>
+    <p>Copy it, and paste it as a comment on <a href="https://github.com/facetviz/facetviz/issues/32">issue 32</a>, which is public.</p>
+    <p><button type="button" class="btn primary" id="copy">Copy the result</button> <span role="status" id="copied"></span></p>
+    <label for="result">The result as text</label>
+    <textarea id="result" rows="10" readonly></textarea>
+  </main>
+
+  <script type="module">
+    import { FacetViz, FacetTable, FacetCard, renderChart } from './site.js';
+
+    const months = ['Jan', 'Feb', 'Mar'];
+    const sales = [{ name: 'North', data: [5, 3, 4] }, { name: 'South', data: [2, 4, 6] }];
+    // `hear` is what the library gives the screen reader; a test checks it.
+    const PARTS = [
+      {
+        id: 'points', title: 'A chart and its points',
+        cfg: { chart: { type: 'column' }, title: { text: 'Visitors' }, xAxis: { categories: months }, legend: { enabled: false }, series: [{ name: 'Visits', data: [12, 18, 15] }] },
+        steps: [
+          { do: 'Press Tab until you are on the first column.', hear: ['Visitors', 'chart', 'Visits, Jan: 12', 'data point'] },
+          { do: 'Press the right arrow key.', hear: ['Visits, Feb: 18'] },
+          { do: 'Press End, then Home.', hear: ['Visits, Mar: 15', 'Visits, Jan: 12'] },
+          { do: 'Leave the chart, then read through it with your screen reader\'s own keys: VO + right arrow, or the down arrow in NVDA\'s browse mode.', hear: ['Visits, Jan: 12', 'Visits, Feb: 18', 'Visits, Mar: 15'], also: 'No point is read twice, and nothing is read after the chart that you can\'t see.' },
+        ],
+      },
+      {
+        id: 'unit', title: 'A tooltip with a unit',
+        cfg: { chart: { type: 'line' }, title: { text: 'Price' }, xAxis: { categories: months }, legend: { enabled: false }, tooltip: { valuePrefix: '$', valueDecimals: 2 }, series: [{ name: 'Price', data: [5, 3, 4] }] },
+        steps: [{ do: 'Press Tab until you are on the first point, and wait a moment.', hear: ['Price, Jan: 5', 'Jan, Price: $5.00'], also: 'The second part can come after a short pause.' }],
+      },
+      {
+        id: 'shared', title: 'A tooltip for several series, and the legend',
+        cfg: { chart: { type: 'column' }, title: { text: 'Sales' }, xAxis: { categories: months }, tooltip: { shared: true }, series: sales },
+        steps: [
+          { do: 'Press Tab until you are on the first column, and wait a moment.', hear: ['North, Jan: 5', 'Jan, North: 5, South: 2'] },
+          { do: 'Press Tab once more, to the legend.', hear: ['North', 'button'], also: 'It says that the button is on, pressed or selected.' },
+          { do: 'Press Space.', hear: ['North'], also: 'It says that the button is now off or not pressed, and you are still on it. Press Space again to bring the series back.' },
+        ],
+      },
+      {
+        id: 'canvas', title: 'A large chart, and its data as a table',
+        cfg: { chart: { type: 'line' }, title: { text: 'Temperature' }, xAxis: { title: { text: 'Minute' } }, legend: { enabled: false }, tooltip: { valueSuffix: ' °C' }, series: [{ name: 'North', data: Array.from({ length: 2000 }, (_, i) => Math.round(20 + 8 * Math.sin(i / 150))) }] },
+        steps: [
+          { do: 'Press Tab until you are on the button of this chart.', hear: ['Show data as a table', 'button'] },
+          { do: 'Press Enter.', hear: ['Data of Temperature', 'region'] },
+          { do: 'Go into the table, and move down and across its cells: VO + arrow keys, or Ctrl + Alt + arrow keys in NVDA.', hear: ['Minute', 'North', '20 °C'], also: 'The name of the row or column is read when you change to another.' },
+          { do: 'Go back to the button Next, and press Enter.', hear: ['Page 2 of 20'], also: 'You are still on Next.' },
+          { do: 'Press Escape.', hear: ['Show data as a table'] },
+        ],
+      },
+      {
+        id: 'table', title: 'A table that sorts and filters', kind: 'table',
+        cfg: { caption: 'Products', columns: [{ key: 'product', header: 'Product', sortable: true }, { key: 'region', header: 'Region', filterable: true }, { key: 'units', header: 'Units', role: 'value', sortable: true }], rows: [{ product: 'Comet', region: 'Asia', units: 54 }, { product: 'Atlas', region: 'Europe', units: 128 }, { product: 'Beacon', region: 'Europe', units: 87 }] },
+        steps: [
+          { do: 'Press Tab to the first button in the table.', hear: ['Product', 'button'] },
+          { do: 'Press Enter, then read the header of that column again.', hear: ['Product'], also: 'You are still on the button, and it says that the column is sorted, ascending.' },
+          { do: 'Press Tab to the filter of Region, and press Enter.', hear: ['Filter Region', 'button'], also: 'It says that it is expanded or open. Press Escape to close it.' },
+        ],
+      },
+      {
+        id: 'card', title: 'A card with a figure', kind: 'card',
+        cfg: { title: 'Open orders', value: 1284, format: ',.0f', label: 'Updated today' },
+        steps: [{ do: 'Read through the card with your screen reader\'s own keys.', hear: ['Open orders', '1,284', 'Updated today'] }],
+      },
+    ];
+
+    const parts = document.getElementById('parts');
+    const answers = [];
+    PARTS.forEach((part, n) => {
+      const section = document.createElement('section');
+      section.id = part.id;
+      section.innerHTML = `<h2>${n + 1}. ${part.title}</h2><div class="panel sr-chart${part.kind ? ' auto' : ''}"></div>`;
+      parts.append(section);
+      const Constructor = part.kind === 'table' ? FacetTable : part.kind === 'card' ? FacetCard : FacetViz;
+      renderChart(Constructor, section.querySelector('.sr-chart'), part.cfg);
+      part.steps.forEach((step, k) => {
+        const name = `${n + 1}.${k + 1}`;
+        const field = document.createElement('fieldset');
+        field.innerHTML = `<legend>Step ${name}</legend><p>${step.do}</p>
+          <p>You should hear: ${step.hear.map((h) => `“<strong>${h}</strong>”`).join(', then ')}. ${step.also ?? ''}</p>
+          <label><input type="radio" name="${name}" value="works" /> As it should</label>
+          <label><input type="radio" name="${name}" value="differs" /> Different</label>
+          <label class="note-field">What you heard, if it was different <input type="text" /></label>`;
+        section.append(field);
+        answers.push({ name, step, field });
+      });
+    });
+
+    const result = document.getElementById('result');
+    const cell = (text) => text.replace(/\|/g, '\\|').trim();
+    const write = () => {
+      result.value = [
+        `**Screen reader test:** ${document.getElementById('setup').value.trim() || 'not filled in'}`, '',
+        '| Step | Result | Heard |', '| --- | --- | --- |',
+        ...answers.map(({ name, field }) => `| ${name} | ${field.querySelector('input:checked')?.value ?? 'not tried'} | ${cell(field.querySelector('input[type="text"]').value)} |`),
+      ].join('\n');
+    };
+    document.querySelector('main').addEventListener('input', write);
+    write();
+    document.getElementById('copy').addEventListener('click', async () => {
+      const said = document.getElementById('copied');
+      try { await navigator.clipboard.writeText(result.value); said.textContent = 'Copied'; }
+      catch (e) { result.select(); said.textContent = 'Could not copy: copy the text below.'; }
+    });
+    window.PARTS = PARTS;
+  </script>
+</body>
+</html>
