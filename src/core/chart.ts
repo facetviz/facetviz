@@ -612,6 +612,8 @@ export class FacetViz {
       // every handler below it.
       const use = () => this.useTheme();
       for (const type of THEME_EVENTS) this.renderer.root.addEventListener(type, use, true);
+      // Chrome makes an SVG element that listens for focus a Tab stop of its own.
+      this.renderer.root.setAttribute("tabindex", "-1");
       this.listenToPoints();
     } else {
       this.renderer.clear();

@@ -27,6 +27,8 @@ Pin `~0.5.0` to take only patches.
 
 ### Fixed
 
+- **Tab goes straight to a chart's first point** (#92). Chrome and Edge also
+  stopped on the chart as a whole, where no key did anything.
 - **Screen readers hear a point's tooltip** (#32). With the point focused, it
   is read after the point's label where it says more: a unit, a `formatter`'s
   text, or the other series of a shared tooltip. An invisible tooltip can no
