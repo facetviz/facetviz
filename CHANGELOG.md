@@ -21,7 +21,12 @@ release.
 Before 1.0, a minor bump (0.5 → 0.6) could carry breaking changes too. Pin
 `~0.6.0` to stay on 0.6.
 
-## Unreleased
+## 1.0.0-rc.2 — 2027-01-01
+
+The second release candidate. No breaking change. The [migration
+guide](https://github.com/facetviz/facetviz/blob/main/docs/MIGRATION.md) now
+also says which old names TypeScript misses (#133), and which imports
+`facetviz/core` needs (#137).
 
 ### Fixed
 
