@@ -219,7 +219,7 @@ interface BubbleSeriesOptions {
     ];
 }
 
-type BuiltInChartType = "bar" | "column" | "arearange" | "areasplinerange" | "line" | "spline" | "step" | "area" | "areaspline" | "pie" | "donut" | "scatter" | "jitter" | "boxplot" | "dumbbell" | "lollipop" | "slope" | "butterfly" | "columnrange" | "radialbar" | "heatmap" | "bullet" | "candlestick" | "gauge" | "waterfall" | "histogram" | "timeline" | "funnel" | "treegraph" | "bubble" | "radar" | "sunburst" | "treemap" | "map" | "decomp" | "sankey" | "calendar" | "gantt" | "marimekko" | "errorbar" | "tick" | "sparkline";
+type BuiltInChartType = "bar" | "column" | "arearange" | "areasplinerange" | "line" | "spline" | "step" | "area" | "areaspline" | "pie" | "donut" | "scatter" | "jitter" | "boxplot" | "dumbbell" | "lollipop" | "slope" | "butterfly" | "columnrange" | "radialbar" | "heatmap" | "bullet" | "candlestick" | "gauge" | "waterfall" | "histogram" | "timeline" | "funnel" | "treegraph" | "bubble" | "radar" | "sunburst" | "treemap" | "map" | "decomp" | "sankey" | "calendar" | "gantt" | "marimekko" | "errorbar" | "tick" | "path" | "polygon" | "sparkline";
 
 interface BulletPointOptions {
     target?: number;
@@ -2362,6 +2362,16 @@ class MarimekkoSeries extends BaseSeries {
 }
 
 const registerMarimekkoSeries: () => void;
+
+======== facetviz/series/path ========
+
+class PathSeries extends LineSeries {
+    constructor(options: SeriesOptions, categories?: string[]);
+    capabilities(): SeriesCapabilities;
+    render(ctx: SeriesRenderContext): void;
+}
+
+const registerPathSeries: () => void;
 
 ======== facetviz/series/pie ========
 

@@ -1934,6 +1934,7 @@ raw array for boxplots.
 | `arearange` / `areasplinerange` | Filled band between `low` and `high`.                                                          |
 | `pie` / `donut`                 | Circular proportion (donut = `innerSize`).                                                     |
 | `scatter` / `jitter`            | Point clouds (jitter adds horizontal spread).                                                  |
+| `path` / `polygon`              | Points joined in the order given: a connected scatter plot / a closed, filled shape.           |
 | `boxplot`                       | Five-number distribution; dual-colour, horizontal & groupable.                                 |
 | `dumbbell`                      | Two connected points per category; horizontal & groupable.                                     |
 | `lollipop`                      | A thin stem from zero with a marker on top: a lighter column.                                  |
@@ -1963,6 +1964,12 @@ raw array for boxplots.
 | `marimekko`                     | Variable-width 100% stacked columns (width = category total).                                  |
 | `errorbar`                      | Low/high whiskers per category, usually overlaid on column/line. Over columns, each stands on its own column: they pair up in order when there are as many of each, else it is the column series before it.                               |
 | `sparkline`                     | A tiny trend line without axes, for a table cell or card.                                      |
+
+`path` and `polygon` place their points by number on both axes, as
+`[x, y]` or `{ x, y, name }`, and never sort them. A `null` ends one piece and
+starts the next; a polygon's piece inside another is a hole in it. A path shows
+a marker at each point, and a polygon only with `marker.enabled`. `lineWidth`,
+`dashStyle`, `color`, `fillColor` and `fillOpacity` (default `0.35`) style them.
 
 **Data fields for the new types** — set on each point: heatmap `{ x, y, value }`;
 candlestick `{ x, open, high, low, close }`; bullet `{ name, y, target, ranges }`;

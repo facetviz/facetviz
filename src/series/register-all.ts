@@ -33,6 +33,7 @@ import { registerTreegraphSeries } from "../entries/series/treegraph.js";
 import { registerTreemapSeries } from "../entries/series/treemap.js";
 import { registerMapSeries } from "../entries/series/map.js";
 import { registerDecompSeries } from "../entries/series/decomp.js";
+import { registerPathSeries } from "../entries/series/path.js";
 import { registerWaterfallSeries } from "../entries/series/waterfall.js";
 
 /** Re-register every built-in family, useful after deliberately replacing one. */
@@ -70,5 +71,6 @@ export function registerAllSeries(): void {
   registerTreemapSeries();
   registerMapSeries();
   registerDecompSeries();
+  registerPathSeries();
   registerWaterfallSeries();
 }

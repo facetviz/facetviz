@@ -47,6 +47,9 @@ const fixtures: Fixture[] = [
   fixture('pie', { series: [{ name: 'Share', dataLabels: { enabled: true }, data: [{ name: 'Alpha', y: 38 }, { name: 'Beta', y: 27 }, { name: 'Gamma', y: 21 }, { name: 'Delta', y: 14 }] }] }),
   fixture('donut', { series: [{ name: 'Share', innerSize: '45%', dataLabels: { enabled: true }, data: [{ name: 'Alpha', y: 38 }, { name: 'Beta', y: 27 }, { name: 'Gamma', y: 21 }, { name: 'Delta', y: 14 }] }] }),
   fixture('scatter', { xAxis: { title: { text: 'x' } }, yAxis: { title: { text: 'y' } }, series: [{ name: 'Samples', data: [[1, 2], [2, 5], [3, 3], [4, 8], [5, 6], [6, 9]] }] }),
+  fixture('path', { xAxis: { title: { text: 'Unemployment %' } }, yAxis: { title: { text: 'Inflation %' } }, series: [{ name: 'Economy', dataLabels: { enabled: true, formatter: (c) => String(c.name) }, data: [[4, 2, '2019'], [8, 1, '2020'], [5.5, 5, '2021'], [3.6, 8, '2022'], [3.7, 4, '2023'], [4.1, 3, '2024']].map(([x, y, name]) => ({ x, y, name })) }] } as ChartOptions),
+  // Two shapes, the second with a hole.
+  fixture('polygon', { series: [{ name: 'Zone A', data: [[1, 1], [4, 2], [3, 5], [1, 4]] }, { name: 'Zone B', data: [[5, 1], [9, 1], [9, 6], [5, 6], null, [6, 2], [8, 2], [8, 4], [6, 4]] }] }),
   fixture('jitter', { xAxis: { categories: ['A', 'B', 'C'] }, series: [{ name: 'Samples', data: ['A', 'B', 'C'].flatMap((x, xi) => [1, 3, 5, 7, 9].map((y, i) => ({ x, y: y + ((xi + i) % 3) }))) }] } as ChartOptions),
   fixture('boxplot', { xAxis: { categories: ['A', 'B', 'C', 'D'] }, series: [{ name: 'Distribution', data: [{ min: 2, q1: 4, median: 5, q3: 7, max: 9 }, { min: 1, q1: 3, median: 6, q3: 8, max: 11 }, { min: 3, q1: 5, median: 7, q3: 9, max: 12 }, { min: 2, q1: 6, median: 8, q3: 10, max: 14 }] }] }),
   fixture('dumbbell', { xAxis: { categories: ['A', 'B', 'C', 'D'] }, series: [{ name: 'Change', data: [['A', 20, 45], ['B', 35, 30], ['C', 10, 55], ['D', 40, 60]] }] }),

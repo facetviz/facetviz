@@ -21,14 +21,20 @@ const SPARKLINE_DEFAULTS: Partial<ChartOptions> = {
   legend: { enabled: false },
 };
 
+/** Options a chart of one type starts from, as `SPARKLINE_DEFAULTS`. */
+const TYPE_DEFAULTS: Record<string, Partial<ChartOptions>> = {
+  sparkline: SPARKLINE_DEFAULTS,
+  // Placed by number in both directions.
+  path: { xAxis: { type: "linear" } },
+  polygon: { xAxis: { type: "linear" } },
+};
+
 /** Apply global and per-type plot options to every series. */
 export function resolveChartOptions(user: ChartOptions): ChartOptions {
-  const sparkline =
-    user.chart?.type === "sparkline" ? SPARKLINE_DEFAULTS : {};
   const merged = merge(
     {} as ChartOptions,
     DEFAULT_OPTIONS as ChartOptions,
-    sparkline as ChartOptions,
+    (TYPE_DEFAULTS[user.chart?.type ?? ""] ?? {}) as ChartOptions,
     user,
   );
   const globalType = merged.chart?.type ?? "line";
