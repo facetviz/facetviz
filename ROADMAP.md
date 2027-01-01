@@ -12,10 +12,15 @@ the year goes there and new chart types come second.
 | Q1 | 0.3 | Correct and tested | All CI is green; known wrong-output bugs are fixed |
 | Q2 | 0.4 | A settled API | Every breaking change planned for 1.0 has shipped, with the old names deprecated |
 | Q3 | 0.5 | Fast and small | Live updates don't rebuild the chart; the core bundle is smaller |
-| Q4 | 1.0 | Release | A release candidate has run for 4 weeks with no breaking change |
+| Next | 1.0 | Release | A release candidate has run for 4 weeks with no breaking change |
 
 Dates are targets. If a quarter runs over, new chart types are dropped first,
 then the 1.0 date moves. The "done when" column doesn't change.
+
+**Brought forward on 2027-01-01.** The work planned before 1.0 was done early, so
+the release candidate comes next instead of in October. The old names from
+before 0.4 therefore get less time than the two quarters planned below. They
+keep working in 0.6.
 
 ## Where we are
 
@@ -104,14 +109,15 @@ screenshot test:
 - [x] Bump chart ([#29](https://github.com/facetviz/facetviz/issues/29))
 - [x] Waffle ([#30](https://github.com/facetviz/facetviz/issues/30))
 
-## Q4: 1.0
+## Next: 1.0
 
 - [ ] Remove the names deprecated in 0.4. ([#31](https://github.com/facetviz/facetviz/issues/31))
 - [x] Accessibility pass with a real screen reader: tooltips announced, and a
       data table alternative for charts drawn on canvas. ([#32](https://github.com/facetviz/facetviz/issues/32))
 - [x] Website: works on phones, dark mode everywhere, link previews. ([#33](https://github.com/facetviz/facetviz/issues/33))
 - [x] `CONTRIBUTING.md` and issue templates. ([#34](https://github.com/facetviz/facetviz/issues/34))
-- [ ] 1.0 release candidate in October, 1.0 four weeks after the last breaking
+- [ ] Accessibility pass with NVDA on Windows. ([#130](https://github.com/facetviz/facetviz/issues/130))
+- [ ] 1.0 release candidate once #31 is in, 1.0 four weeks after the last breaking
       change. ([#35](https://github.com/facetviz/facetviz/issues/35))
 
 ## Not planned for 2027
