@@ -16,10 +16,10 @@ ignored. 0.3 changed how a few charts look.
 2. Upgrade to 1.0, and fix what TypeScript reports: old names, and
    [these](#what-no-longer-compiles).
 3. Set `validation: true` on your charts for a while, **also with TypeScript**.
-   The console then names every old name left (`option.removed`);
-   [Renamed options](#renamed-options) has the new one. With `facetviz/core`,
-   also import `facetviz/validation`. For the chart of a card or of a table
-   cell, set it in that chart's own options.
+   The console then names every old name left, and the new one
+   (`option.removed`). With `facetviz/core`, also import
+   `facetviz/validation`. For the chart of a card or of a table cell, set it in
+   that chart's own options.
 
 ### What TypeScript misses
 

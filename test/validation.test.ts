@@ -266,6 +266,19 @@ describe('configuration validation', () => {
     warn.mockRestore();
   });
 
+  it('says what to do in the console and in the error, where it knows', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const data = [{ type: 'line', data: [1] }, { type: 'line', data: [] }];
+    new FacetViz(container(), { validation: true, chart: { responsive: false }, series: data } as never);
+    expect(warn.mock.calls.map(([text]) => text)).toEqual([
+      '[FacetViz:option.removed] chart.responsive: chart.responsive is no longer an option. Use chart.autoCompact.',
+      expect.stringMatching(/^\[FacetViz:series\.data\.empty\] series\[1\]\.data: [^.]+\.$/),
+    ]);
+    warn.mockRestore();
+    expect(() => new FacetViz(container(), { validation: { mode: 'error' }, chart: { type: 'nope' }, series: [{ data: [1] }] } as never))
+      .toThrow('Unknown chart type "nope". Use a built-in type or call registerSeriesType() before validation.');
+  });
+
   it('error mode rejects invalid construction and updates before mutation', () => {
     expect(() => new FacetViz(container(), {
       validation: { mode: 'error' },
