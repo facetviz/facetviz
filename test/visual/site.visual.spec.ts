@@ -2,8 +2,11 @@ import { expect, test } from '@playwright/test';
 
 // The website, on a phone in dark mode.
 test.use({ viewport: { width: 375, height: 740 }, colorScheme: 'dark' });
+// With the library as it is now: the copy in docs/lib is from an older build.
+test.beforeEach(({ page }) => page.route('**/docs/lib/facetviz.js', (route) =>
+  route.fulfill({ contentType: 'text/javascript', body: "export * from '/src/index.ts';" })));
 
-for (const name of ['index', 'features', 'examples', 'api', 'theme', 'canvas', 'playground']) {
+for (const name of ['index', 'features', 'examples', 'api', 'theme', 'canvas', 'playground', 'screen-reader']) {
   test(`website: ${name} fits a phone and follows dark mode`, async ({ page }) => {
     await page.goto(`/docs/${name}.html`);
     if (name === 'api') await expect(page.locator('#api-content h2').first()).toBeVisible();
@@ -32,4 +35,41 @@ test('website: the page links are in the menu, and charts follow the theme butto
   await expect(background).toHaveAttribute('fill', '#141926');
   await page.getByRole('button', { name: 'Switch to light theme' }).click();
   await expect(background).toHaveAttribute('fill', '#ffffff');
+});
+
+test('website: the screen reader test asks for what the charts really say', async ({ page }) => {
+  await page.goto('/docs/screen-reader.html');
+  await expect(page.locator('#card .facet-card')).toBeVisible();
+  const part = (id: string) => page.locator(`#${id} .sr-chart`);
+  // All that a part says: names, descriptions and text, as steps are taken.
+  const said: Record<string, string[]> = {};
+  const listen = async (id: string) => {
+    said[id] = (said[id] ?? []).concat(await part(id).evaluate((root) => [
+      ...[...root.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label')!),
+      ...[...root.querySelectorAll('[aria-roledescription]')].map((el) => el.getAttribute('aria-roledescription')!),
+      ...[...root.querySelectorAll('[aria-describedby]')].map((el) => document.getElementById(el.getAttribute('aria-describedby')!)!.textContent!),
+      ...[...root.querySelectorAll('button, [role=button]')].flatMap((el) => ['button', el.textContent!.trim()]),
+      ...[...root.querySelectorAll('[role=region]')].map(() => 'region'),
+      ...[...root.querySelectorAll('th, td, [role=status], .facet-card *')].map((el) => el.textContent!.trim()),
+    ]));
+  };
+  for (const id of ['points', 'unit', 'shared', 'table', 'card']) {
+    const first = part(id).locator('.facet-a11y-point').first();
+    if (await first.count()) await first.focus();
+    await listen(id);
+  }
+  await listen('canvas');
+  await part('canvas').getByRole('button').focus();
+  await page.keyboard.press('Enter');
+  await listen('canvas');
+  await part('canvas').getByRole('button', { name: 'Next' }).focus();
+  await page.keyboard.press('Enter');
+  await listen('canvas');
+
+  const parts = await page.evaluate(() => (window as unknown as { PARTS: { id: string; steps: { hear: string[] }[] }[] }).PARTS);
+  for (const { id, steps } of parts) for (const { hear } of steps) for (const words of hear) expect(said[id], `${id}: ${words}`).toContain(words);
+
+  await page.locator('#setup').fill('A reader');
+  await page.locator('#points').getByLabel('As it should').first().check();
+  await expect(page.locator('#result')).toHaveValue(/\*\* A reader[^]*\| 1\.1 \| works \|[^]*\| 1\.2 \| not tried \|/);
 });
