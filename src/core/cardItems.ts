@@ -9,7 +9,7 @@
 import type { ChartOptions } from "./options.js";
 import type { resolveTheme } from "./theme.js";
 import { keepLocale, localNumber } from "./locale.js";
-import { formatValue } from "./utils.js";
+import { formatValue, prefersReducedMotion } from "./utils.js";
 
 type Theme = ReturnType<typeof resolveTheme>;
 
@@ -743,8 +743,7 @@ function cssSize(size: number | string | undefined, fallback: number): string {
 /** Writes `count.value` counted up from zero into `el` over its duration,
  *  ending with `written`. Stops once `el` leaves the page. */
 function countUp(el: HTMLElement, count: NonNullable<CardValueItem["countUp"]>, written: string): void {
-  const reduce = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduce || typeof requestAnimationFrame !== "function" || !Number.isFinite(count.value)) return;
+  if (prefersReducedMotion() || typeof requestAnimationFrame !== "function" || !Number.isFinite(count.value)) return;
   const duration = count.duration ?? 700;
   const format = keepLocale(count.format);
   let start: number | undefined;

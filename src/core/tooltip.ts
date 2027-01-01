@@ -6,7 +6,7 @@
 
 import type { TooltipOptions, TooltipContext, SeriesTooltipOptions } from './options.js';
 import { localNumber, withLocale, word, type LocaleInput } from './locale.js';
-import { escapeHTML, formatHTMLString, formatNumber } from './utils.js';
+import { escapeHTML, formatHTMLString, formatNumber, prefersReducedMotion } from './utils.js';
 
 interface ContainerAnchorState {
   count: number;
@@ -46,7 +46,7 @@ export class Tooltip {
       boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
       color: options.color ?? '#333',
       whiteSpace: 'nowrap',
-      transition: 'opacity 0.08s',
+      ...(prefersReducedMotion() ? {} : { transition: 'opacity 0.08s' }),
       opacity: '0',
       zIndex: '10',
     } as CSSStyleDeclaration);

@@ -15,6 +15,13 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.4.0` to take only patches.
 
+## Unreleased
+
+### Behaviour
+
+- **Charts don't animate for readers who ask for less motion** (#27), as
+  cards didn't already: no entry animation, and hover changes at once.
+
 ## 0.4.0 — 2027-01-01
 
 Upgrading from 0.2 or 0.3? The
