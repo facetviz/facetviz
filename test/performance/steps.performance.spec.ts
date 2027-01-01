@@ -26,9 +26,9 @@ const TIMES = 12;
 const LIMITS: Record<string, Partial<Result>> = {
   render: { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 10 },
   resize: { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 10 },
-  title: { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 10 },
-  'add-point': { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 10 },
-  'toggle-legend': { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 10 },
+  title: { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 1 },
+  'add-point': { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 1 },
+  'toggle-legend': { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 1 },
   hover: { totalMs: 100, elements: 0, listeners: 0, measured: 0 },
 };
 
