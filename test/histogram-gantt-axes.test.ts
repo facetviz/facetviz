@@ -27,6 +27,18 @@ describe('histogram', () => {
       expect(from + Number(bar.getAttribute(size))).toBeLessThanOrEqual(end);
     }
   });
+
+  it('ends its axis at xAxis.max', () => {
+    draw({ chart: { type: 'histogram' }, xAxis: { max: 31 }, series: [{ bins: 8, data }] } as ChartOptions);
+    const labels = [...el.querySelectorAll('text')].map((text) => text.textContent);
+    expect(labels).toContain('31');
+    expect(labels).not.toContain('40');
+    const last = [...el.querySelectorAll('.facet-histogram rect')].at(-1)!;
+    const end = Math.max(...[...el.querySelectorAll('line')].map((line) => Number(line.getAttribute('x2'))));
+    const right = Number(last.getAttribute('x')) + Number(last.getAttribute('width'));
+    expect(right).toBeLessThanOrEqual(end);
+    expect(right).toBeGreaterThan(end - 20);
+  });
 });
 
 describe('gantt axis', () => {
