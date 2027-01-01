@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { validateChartOptions } from '../src/index.js';
+import { FacetCard, FacetViz, validateChartOptions, type ChartOptions } from '../src/index.js';
 
 const guide = readFileSync('docs/MIGRATION.md', 'utf8');
 
@@ -42,6 +42,22 @@ describe('names removed in 1.0', () => {
   it('are not reported under their new names', () => {
     const now = { chart: { autoCompact: false }, layout: {}, xAxis: { enabled: false, range: { mode: 'independent' } }, series: [{ data: [1], visible: false }] };
     expect(validateChartOptions(now).issues.filter((issue) => issue.code === 'option.removed')).toEqual([]);
+  });
+
+  it('are reported from the options that TypeScript lets through', () => {
+    const shared = { visible: false };
+    const hidden = () => ({ visible: false });
+    const warned: string[] = [];
+    for (const options of [
+      { chart: { responsive: false }, series: [{ type: 'line', data: [1] }] },
+      { yAxis: hidden(), series: [{ type: 'line', data: [1] }] },
+      { yAxis: { ...shared, min: 0 }, series: [{ type: 'line', data: [1] }] },
+    ]) {
+      const chart = { ...options, validation: { mode: 'silent', onIssue: (issue: { path: string }) => warned.push(issue.path) } } as ChartOptions;
+      new FacetViz(document.createElement('div'), chart);
+      new FacetCard(document.createElement('div'), { value: 1, chart });
+    }
+    expect(warned).toEqual(['chart.responsive', 'chart.responsive', 'yAxis.visible', 'yAxis.visible', 'yAxis.visible', 'yAxis.visible']);
   });
 
   it('are gone from the public types', () => {
