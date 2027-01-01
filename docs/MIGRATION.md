@@ -3,7 +3,7 @@
 Options renamed in 0.4 have only their new names in 1.0: an old name is
 ignored. 0.3 changed how a few charts look.
 
-1. **On 0.2 to 0.3, go to 0.5 first.** There the old names still work, and the
+1. **On 0.2 to 0.3, go to 0.6 first.** There the old names still work, and the
    console names each one you use:
 
    ```
@@ -15,8 +15,32 @@ ignored. 0.3 changed how a few charts look.
    workaround listed there.
 2. Upgrade to 1.0, and fix what TypeScript reports: old names, and
    [these](#what-no-longer-compiles).
-3. Without TypeScript, set `validation: true` on your charts for a while. It
-   warns of every old name left, and what to use (`option.removed`).
+3. Set `validation: true` on your charts for a while, **also with TypeScript**.
+   The console then names every old name left (`option.removed`);
+   [Renamed options](#renamed-options) has the new one. With `facetviz/core`,
+   also import `facetviz/validation`. For the chart of a card or of a table
+   cell, set it in that chart's own options.
+
+### What TypeScript misses
+
+TypeScript finds an old name only where it is written straight into options
+that have a type. It says nothing in these cases, and the chart looks different:
+
+```ts
+// A cast
+const options = { chart: { responsive: false }, series } as ChartOptions;
+
+// A helper, or an object made earlier
+const hidden = () => ({ visible: false });
+const options: ChartOptions = { yAxis: hidden(), series };
+
+// A spread
+const shared = { visible: false };
+const options: ChartOptions = { yAxis: { ...shared, min: 0 }, series };
+```
+
+Write `satisfies ChartOptions` instead of the cast, and give a helper a return
+type such as `AxisOptions`: then TypeScript finds those too.
 
 ## Renamed options
 
