@@ -44,6 +44,7 @@ import type { HeatmapSeriesOptions } from "../series/heatmap.js";
 import type { GanttPointOptions } from "../series/gantt.js";
 import type { CalendarPointOptions } from "../series/calendar.js";
 import type { GaugeSeriesOptions } from "../series/gauge.js";
+import type { BumpSeriesOptions } from "../series/bump.js";
 import type { HistogramSeriesOptions } from "../series/histogram.js";
 import type { PieSeriesOptions } from "../series/pie.js";
 import type { BubbleSeriesOptions } from "../series/bubble.js";
@@ -100,6 +101,7 @@ export type BuiltInChartType =
   | "tick" // column-width line at each value, not zero-anchored -- a dot plot
   | "path" // points joined in the order given: a connected scatter plot
   | "polygon" // a closed, filled shape through its points
+  | "bump" // ranks over time: each series at its place among the others
   | "sparkline"; // tiny axis-less trend line, one per table cell/row
 
 /**
@@ -188,6 +190,7 @@ export interface SeriesOptions
     DumbbellSeriesOptions,
     GaugeSeriesOptions,
     HistogramSeriesOptions,
+    BumpSeriesOptions,
     PieSeriesOptions,
     BubbleSeriesOptions,
     ScatterSeriesOptions,
@@ -746,6 +749,12 @@ export interface AxisOptions {
    */
   startOnZero?: boolean;
   /**
+   * Value axis: run out to the next round tick at each end. `false` ends it
+   * at the data.
+   * @default true (false for bump charts)
+   */
+  roundEnds?: boolean;
+  /**
    * How a repeated axis shares its range: `uniform` gives it one range across
    * every pane row (or column) it spans, `independent` each its own; `auto`
    * (default) is uniform. For fixed ends, set `min` / `max`.
@@ -954,6 +963,8 @@ export interface TooltipContext {
   percentage?: number;
   /** Sum of the series' values. */
   total?: number;
+  /** Bump chart: the point's rank, from 1. */
+  rank?: number;
   /** Range series low/high. */
   low?: number;
   high?: number;

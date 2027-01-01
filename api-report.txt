@@ -110,6 +110,7 @@ interface AxisOptions {
     plotBands?: PlotBandOptions[];
     reversed?: boolean;
     startOnZero?: boolean;
+    roundEnds?: boolean;
     range?: {
         mode?: "auto" | "uniform" | "independent" | "fixed";
         start?: number | "auto";
@@ -172,6 +173,7 @@ abstract class BaseSeries {
         number
     ] | undefined;
     protected pointValues(p: Point): Array<number | undefined>;
+    prepare?(visible: BaseSeries[]): void;
     abstract render(ctx: SeriesRenderContext): void;
     renderCanvas(_ctx: SeriesRenderContext, _c: CanvasRenderingContext2D): CanvasHit[] | null;
     legendItems?(colors: string[]): LegendEntry[] | undefined;
@@ -219,11 +221,15 @@ interface BubbleSeriesOptions {
     ];
 }
 
-type BuiltInChartType = "bar" | "column" | "arearange" | "areasplinerange" | "line" | "spline" | "step" | "area" | "areaspline" | "pie" | "donut" | "scatter" | "jitter" | "boxplot" | "dumbbell" | "lollipop" | "slope" | "butterfly" | "columnrange" | "radialbar" | "heatmap" | "bullet" | "candlestick" | "gauge" | "waterfall" | "histogram" | "timeline" | "funnel" | "treegraph" | "bubble" | "radar" | "sunburst" | "treemap" | "map" | "decomp" | "sankey" | "calendar" | "gantt" | "marimekko" | "errorbar" | "tick" | "path" | "polygon" | "sparkline";
+type BuiltInChartType = "bar" | "column" | "arearange" | "areasplinerange" | "line" | "spline" | "step" | "area" | "areaspline" | "pie" | "donut" | "scatter" | "jitter" | "boxplot" | "dumbbell" | "lollipop" | "slope" | "butterfly" | "columnrange" | "radialbar" | "heatmap" | "bullet" | "candlestick" | "gauge" | "waterfall" | "histogram" | "timeline" | "funnel" | "treegraph" | "bubble" | "radar" | "sunburst" | "treemap" | "map" | "decomp" | "sankey" | "calendar" | "gantt" | "marimekko" | "errorbar" | "tick" | "path" | "polygon" | "bump" | "sparkline";
 
 interface BulletPointOptions {
     target?: number;
     ranges?: number[];
+}
+
+interface BumpSeriesOptions {
+    rankOrder?: 'asc' | 'desc';
 }
 
 interface CalendarPointOptions {
@@ -1719,7 +1725,7 @@ interface SeriesEvents {
     legendItemClick?: (ev: LegendItemClickEvent) => void;
 }
 
-interface SeriesOptions extends BoxplotSeriesOptions, WaterfallSeriesOptions, DumbbellSeriesOptions, GaugeSeriesOptions, HistogramSeriesOptions, PieSeriesOptions, BubbleSeriesOptions, ScatterSeriesOptions, SparklineSeriesOptions, RadialBarSeriesOptions, MapSeriesOptions, DecompSeriesOptions, HeatmapSeriesOptions, ColumnOptions {
+interface SeriesOptions extends BoxplotSeriesOptions, WaterfallSeriesOptions, DumbbellSeriesOptions, GaugeSeriesOptions, HistogramSeriesOptions, BumpSeriesOptions, PieSeriesOptions, BubbleSeriesOptions, ScatterSeriesOptions, SparklineSeriesOptions, RadialBarSeriesOptions, MapSeriesOptions, DecompSeriesOptions, HeatmapSeriesOptions, ColumnOptions {
     startAngle?: number;
     endAngle?: number;
     type?: ChartType;
@@ -1895,6 +1901,7 @@ interface TooltipContext {
     index?: number;
     percentage?: number;
     total?: number;
+    rank?: number;
     low?: number;
     high?: number;
     box?: {
@@ -2006,7 +2013,7 @@ Also, as above: FacetCard, FacetTable, FacetViz
 
 ======== facetviz/core ========
 
-Also, as above: AccessibilityOptions, AccessibilityPointContext, AnimationOptions, AnnotationOptions, AppendDataOptions, AreaFillColor, AxisLabelOptions, AxisOptions, AxisTitleOptions, BaseSeries, BoostOptions, BoxColors, BoxplotPointOptions, BoxplotSeriesOptions, BubbleSeriesOptions, BuiltInChartType, BulletPointOptions, CalendarPointOptions, CandlestickPointOptions, CanvasBandOptions, CanvasDividerOptions, CanvasFieldLabelOptions, CanvasHeaderOptions, CanvasObjectEvent, CanvasObjectKind, CanvasOptions, CanvasResizeEvent, Card (is FacetCard), CardAccentOptions, CardAccessibilityOptions, CardBadgeItem, CardBand, CardBarItem, CardBreakdownItem, CardBreakdownOptions, CardChangeItem, CardChartItem, CardComparisonContext, CardComparisonOptions, CardContextOptions, CardDividerItem, CardForecastOptions, CardGoalOptions, CardIconItem, CardImageItem, CardItem, CardItemBase, CardItemPin, CardProgressOptions, CardRangeOptions, CardRingItem, CardRow, CardSpacerItem, CardStackItem, CardStatusOptions, CardStyle, CardStyleOptions, CardSummaryItem, CardSummaryOptions, CardTextItem, CardTextSpan, CardTitleOptions, CardTone, CardValue, CardValueContext, CardValueItem, CategoryScale, Chart (is FacetViz), ChartEventMap, ChartEvents, ChartOptions, ChartOptionsUpdate, ChartTable (is FacetTable), ChartTextOptions, ChartType, ChartValidationError, ChartValidationIssue, ChartValidationOptions, ChartValidationResult, ChartValidationSeverity, ColumnOptions, CustomChartTypes, DEFAULT_COLORS, DataLabelOptions, DataLabelPointOptions, DecompPointOptions, DecompSeriesOptions, DrilldownOptions, DrilldownSeries, DumbbellPointOptions, DumbbellSeriesOptions, FacetCard, FacetCardOptions, FacetTable, FacetTableAppearanceOptions, FacetTableBorderAppearance, FacetTableCellChartOptions, FacetTableCellDescriptor, FacetTableCellFormatter, FacetTableColumn, FacetTableColumnDefinition, FacetTableColumnFilterOptions, FacetTableColumnGroup, FacetTableColumnSortOptions, FacetTableColumnStyle, FacetTableFilterState, FacetTableHeaderAppearance, FacetTableLayoutOptions, FacetTableOptions, FacetTablePaginationLabels, FacetTablePaginationOptions, FacetTableRow, FacetTableRowDensity, FacetTableRowMetadata, FacetTableRowsAndColumnsAppearance, FacetTableSortDirection, FacetTableSortIndicator, FacetTableSortIndicatorPaths, FacetTableSortState, FacetTableStyle, FacetTableStyleOptions, FacetViz, FacetVizPointEvent, GanttPointOptions, GaugeSeriesOptions, GradientCoordinate, GradientOffset, HeatmapSeriesOptions, HistogramSeriesOptions, HoverStateOptions, LIGHT_THEME, LabelContext, LayoutBandOptions, LayoutDividerOptions, LayoutFieldLabelOptions, LayoutHeaderOptions, LayoutOptions, LegendColorKey, LegendColorScale, LegendItem, LegendItemClickEvent, LegendOptions, LinearGradientColor, LinearScale, LocaleInput, LocaleOptions, LocaleWords, LogScale, MapFeature, MapGeometry, MapPointOptions, MapRing (is Ring), MapSeriesOptions, MarkerOptions, PaneOptions, PartEvent, PartKind, PartResizeEvent, PieCenterLabelOptions, PieSeriesOptions, PivotAggregate, PivotAggregateOperation, PivotDataOptions, PivotDataResult, PivotField, PivotFieldInput, PivotFieldOrder, PivotGrandTotalsOptions, PivotMeasure, PivotTableRow, PlotBandOptions, PlotLineOptions, PlotOptions, PointInput, PointOptions, RadialBarSeriesOptions, Renderer, ResponsiveChartOptions, ResponsiveCondition, ResponsiveRule, SankeyPointOptions, Scale, ScatterPointOptions, ScatterSeriesOptions, SeriesCapabilities, SeriesConstructor, SeriesEvents, SeriesOptions, SeriesRenderContext, SeriesTooltipOptions, SparklineOptions, SparklineSeriesOptions, StackingMode, SubLabel, TextRun, Theme, ThemeInput, TitleOptions, TooltipContext, TooltipOptions, TrellisOptions, WaterfallPointOptions, WaterfallSeriesOptions, ZoomOptions, abbreviateNumber, createSeries, formatDate, formatNumber, formatString, formatValue, groupThousands, isRich, isSeriesTypeRegistered, pivotData, plainText, registerSeriesType, registerSeriesTypes, registerTheme, resolveTheme, richSlice, richText, runsOf, validateChartOptions
+Also, as above: AccessibilityOptions, AccessibilityPointContext, AnimationOptions, AnnotationOptions, AppendDataOptions, AreaFillColor, AxisLabelOptions, AxisOptions, AxisTitleOptions, BaseSeries, BoostOptions, BoxColors, BoxplotPointOptions, BoxplotSeriesOptions, BubbleSeriesOptions, BuiltInChartType, BulletPointOptions, BumpSeriesOptions, CalendarPointOptions, CandlestickPointOptions, CanvasBandOptions, CanvasDividerOptions, CanvasFieldLabelOptions, CanvasHeaderOptions, CanvasObjectEvent, CanvasObjectKind, CanvasOptions, CanvasResizeEvent, Card (is FacetCard), CardAccentOptions, CardAccessibilityOptions, CardBadgeItem, CardBand, CardBarItem, CardBreakdownItem, CardBreakdownOptions, CardChangeItem, CardChartItem, CardComparisonContext, CardComparisonOptions, CardContextOptions, CardDividerItem, CardForecastOptions, CardGoalOptions, CardIconItem, CardImageItem, CardItem, CardItemBase, CardItemPin, CardProgressOptions, CardRangeOptions, CardRingItem, CardRow, CardSpacerItem, CardStackItem, CardStatusOptions, CardStyle, CardStyleOptions, CardSummaryItem, CardSummaryOptions, CardTextItem, CardTextSpan, CardTitleOptions, CardTone, CardValue, CardValueContext, CardValueItem, CategoryScale, Chart (is FacetViz), ChartEventMap, ChartEvents, ChartOptions, ChartOptionsUpdate, ChartTable (is FacetTable), ChartTextOptions, ChartType, ChartValidationError, ChartValidationIssue, ChartValidationOptions, ChartValidationResult, ChartValidationSeverity, ColumnOptions, CustomChartTypes, DEFAULT_COLORS, DataLabelOptions, DataLabelPointOptions, DecompPointOptions, DecompSeriesOptions, DrilldownOptions, DrilldownSeries, DumbbellPointOptions, DumbbellSeriesOptions, FacetCard, FacetCardOptions, FacetTable, FacetTableAppearanceOptions, FacetTableBorderAppearance, FacetTableCellChartOptions, FacetTableCellDescriptor, FacetTableCellFormatter, FacetTableColumn, FacetTableColumnDefinition, FacetTableColumnFilterOptions, FacetTableColumnGroup, FacetTableColumnSortOptions, FacetTableColumnStyle, FacetTableFilterState, FacetTableHeaderAppearance, FacetTableLayoutOptions, FacetTableOptions, FacetTablePaginationLabels, FacetTablePaginationOptions, FacetTableRow, FacetTableRowDensity, FacetTableRowMetadata, FacetTableRowsAndColumnsAppearance, FacetTableSortDirection, FacetTableSortIndicator, FacetTableSortIndicatorPaths, FacetTableSortState, FacetTableStyle, FacetTableStyleOptions, FacetViz, FacetVizPointEvent, GanttPointOptions, GaugeSeriesOptions, GradientCoordinate, GradientOffset, HeatmapSeriesOptions, HistogramSeriesOptions, HoverStateOptions, LIGHT_THEME, LabelContext, LayoutBandOptions, LayoutDividerOptions, LayoutFieldLabelOptions, LayoutHeaderOptions, LayoutOptions, LegendColorKey, LegendColorScale, LegendItem, LegendItemClickEvent, LegendOptions, LinearGradientColor, LinearScale, LocaleInput, LocaleOptions, LocaleWords, LogScale, MapFeature, MapGeometry, MapPointOptions, MapRing (is Ring), MapSeriesOptions, MarkerOptions, PaneOptions, PartEvent, PartKind, PartResizeEvent, PieCenterLabelOptions, PieSeriesOptions, PivotAggregate, PivotAggregateOperation, PivotDataOptions, PivotDataResult, PivotField, PivotFieldInput, PivotFieldOrder, PivotGrandTotalsOptions, PivotMeasure, PivotTableRow, PlotBandOptions, PlotLineOptions, PlotOptions, PointInput, PointOptions, RadialBarSeriesOptions, Renderer, ResponsiveChartOptions, ResponsiveCondition, ResponsiveRule, SankeyPointOptions, Scale, ScatterPointOptions, ScatterSeriesOptions, SeriesCapabilities, SeriesConstructor, SeriesEvents, SeriesOptions, SeriesRenderContext, SeriesTooltipOptions, SparklineOptions, SparklineSeriesOptions, StackingMode, SubLabel, TextRun, Theme, ThemeInput, TitleOptions, TooltipContext, TooltipOptions, TrellisOptions, WaterfallPointOptions, WaterfallSeriesOptions, ZoomOptions, abbreviateNumber, createSeries, formatDate, formatNumber, formatString, formatValue, groupThousands, isRich, isSeriesTypeRegistered, pivotData, plainText, registerSeriesType, registerSeriesTypes, registerTheme, resolveTheme, richSlice, richText, runsOf, validateChartOptions
 
 ======== facetviz/extend ========
 
@@ -2096,6 +2103,7 @@ interface Point {
     name?: string;
     color?: string;
     options: PointOptions;
+    rank?: number;
     stackLow?: number;
     stackHigh?: number;
     stackEnd?: boolean;
@@ -2174,6 +2182,24 @@ class BulletSeries extends BaseSeries {
 }
 
 const registerBulletSeries: () => void;
+
+======== facetviz/series/bump ========
+
+class BumpSeries extends LineSeries {
+    constructor(options: SeriesOptions, categories?: string[]);
+    capabilities(): SeriesCapabilities;
+    prepare(visible: BaseSeries[]): void;
+    protected plotted(p: Point): number | undefined;
+    protected pointValues(p: Point): Array<number | undefined>;
+    valueExtent(): [
+        number,
+        number
+    ];
+    render(ctx: Parameters<LineSeries['render']>[0]): void;
+    protected buildPath(pts: Pt[]): string;
+}
+
+const registerBumpSeries: () => void;
 
 ======== facetviz/series/calendar ========
 
@@ -2308,6 +2334,7 @@ const registerHistogramSeries: () => void;
 
 class LineSeries extends BaseSeries {
     capabilities(): SeriesCapabilities;
+    protected plotted(p: Point): number | undefined;
     protected pixelSegments(ctx: SeriesRenderContext): Array<Array<{
         pt: Pt;
         p: Point;
@@ -2538,6 +2565,7 @@ const WORDS: {
     oneOutlier: string;
     manyOutliers: string;
     rangeDescription: string;
+    rank: string;
     flowDescription: string;
     candleDescription: string;
     spanDescription: string;

@@ -55,6 +55,7 @@ const fixtures: Fixture[] = [
   fixture('dumbbell', { xAxis: { categories: ['A', 'B', 'C', 'D'] }, series: [{ name: 'Change', data: [['A', 20, 45], ['B', 35, 30], ['C', 10, 55], ['D', 40, 60]] }] }),
   fixture('lollipop', { xAxis: { categories }, series: [{ name: 'Change', dataLabels: { enabled: true }, data: [5, -3, 8, 6, -2, 4] }] }),
   fixture('slope', { xAxis: { categories: ['2020', '2026'] }, series: [{ name: 'Alpha', data: [30, 45] }, { name: 'Beta', data: [50, 32] }, { name: 'Gamma', data: [20, 38] }] }),
+  fixture('bump', { xAxis: { categories: ['2022', '2023', '2024', '2025'] }, series: [{ name: 'Alpha', data: [90, 70, 60, 85] }, { name: 'Beta', data: [80, 85, 75, 60] }, { name: 'Gamma', data: [60, 75, 88, 90] }, { name: 'Delta', data: [40, null, 50, 70] }] }),
   fixture('butterfly', { xAxis: { categories: ['0–17', '18–34', '35–54', '55+'] }, series: [{ name: 'Left', data: [30, 42, 38, 24] }, { name: 'Right', data: [28, 40, 39, 31] }] }),
   fixture('columnrange', { xAxis: { categories }, series: [{ name: 'Temperature', data: rangeData }] }),
   fixture('tick', { xAxis: { categories }, series: [{ name: 'North', dataLabels: { enabled: true }, data: [5, 3, 4, 7, 2, 6] }, { name: 'South', data: [2, 4, 6, 3, 5, 4] }] }),

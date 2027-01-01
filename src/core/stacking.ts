@@ -15,6 +15,8 @@ export function computeStacks(visible: BaseSeries[]): void {
     }
   }
 
+  for (const s of visible) s.prepare?.(visible);
+
   const groups = new Map<string, BaseSeries[]>();
   for (const s of visible) {
     if (!s.options.stacking || !s.capabilities().stackable) continue;

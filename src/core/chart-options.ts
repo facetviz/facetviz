@@ -27,6 +27,8 @@ const TYPE_DEFAULTS: Record<string, Partial<ChartOptions>> = {
   // Placed by number in both directions.
   path: { xAxis: { type: "linear" } },
   polygon: { xAxis: { type: "linear" } },
+  // Ranks, first at the top.
+  bump: { yAxis: { reversed: true, tickInterval: 1, startOnZero: false, roundEnds: false } },
 };
 
 /** Apply global and per-type plot options to every series. */

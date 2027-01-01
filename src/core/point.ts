@@ -24,6 +24,8 @@ export interface Point {
   options: PointOptions;
 
   // --- Filled in during layout ---
+  /** Bump chart: its place among the series at its x, from 1. */
+  rank?: number;
   /** Stack accumulation bottom / top (value-space). */
   stackLow?: number;
   stackHigh?: number;
