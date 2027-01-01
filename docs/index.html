@@ -136,11 +136,30 @@ new FacetViz('#container', {
   xAxis: { categories: ['A', 'B', 'C'] },
   series: [{ name: 'Demo', data: [3, 6, 4] }],
 });</code></pre>
-        <p>Or drop the pre-built ESM bundle into a page (no build step):</p>
-        <pre><code class="language-html">&lt;script type="module"&gt;
-  import { FacetViz } from './lib/facetviz.js';
-  new FacetViz(document.getElementById('chart'), { /* options */ });
-&lt;/script&gt;</code></pre>
+        <h3 id="no-build">Without a build step</h3>
+        <p>Save this page as <code>chart.html</code> and open it in a browser. It loads the library, with every chart type, from the jsDelivr CDN:</p>
+        <pre><code class="language-html">&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;meta name="viewport" content="width=device-width, initial-scale=1"&gt;
+  &lt;title&gt;My chart&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div id="chart"&gt;&lt;/div&gt;
+  &lt;script type="module"&gt;
+    import { FacetViz } from 'https://cdn.jsdelivr.net/npm/facetviz@0.6/+esm';
+
+    new FacetViz('#chart', {
+      chart: { type: 'column', height: 400 },
+      title: { text: 'Hello FacetViz' },
+      xAxis: { categories: ['A', 'B', 'C'] },
+      series: [{ name: 'Demo', data: [3, 6, 4] }],
+    });
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+        <p><code>@0.6</code> takes the fixes made to that version as they come out. Write a full version, such as <code>@0.6.0</code>, to stay on that one.</p>
         <div class="note">The first argument is a DOM element or a CSS selector. The second is the options object — only <code>series</code> is required.</div>
       </section>
 

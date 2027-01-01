@@ -82,8 +82,9 @@ change.
 
 ### Releasing
 
-1. In a pull request, set the version with `npm version <version> --no-git-tag-version`
-   and rename "Unreleased" in [CHANGELOG.md](CHANGELOG.md) to that version and date.
+1. In a pull request, set the version with `npm version <version> --no-git-tag-version`,
+   run `npm run docs:generate` to put it in the website's guide, and rename
+   "Unreleased" in [CHANGELOG.md](CHANGELOG.md) to that version and date.
 2. After it is merged, tag that commit on `main` and push the tag, for example
    `git tag v0.3.0 && git push origin v0.3.0`.
 
