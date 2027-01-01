@@ -24,6 +24,13 @@ for (const name of ['index', 'features', 'examples', 'api', 'theme', 'canvas', '
 
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /\/assets\/preview\.png$/);
     await expect(page.locator('meta[name="description"]')).toHaveCount(1);
+
+    const more = page.getByRole('navigation', { name: 'More pages' });
+    await more.scrollIntoViewIfNeeded();
+    for (const link of ['Changelog', 'Migration guide', 'Canvas parts', 'Guide for coding agents (llms.txt)'])
+      await expect(more.getByRole('link', { name: link })).toBeInViewport();
+    // A browser shows Markdown as it is written.
+    await expect(page.locator('a[href$=".md"]:not([href^="https://github.com/"])')).toHaveCount(0);
   });
 }
 
