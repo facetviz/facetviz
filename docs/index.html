@@ -46,6 +46,7 @@
         <a href="#overview">Overview</a>
         <a href="#data-model">Data model</a>
         <a href="#install">Installation</a>
+        <a href="#frameworks">React, Vue, Svelte</a>
         <a href="#tutorial">Tutorial</a>
         <a href="#concepts">Core concepts</a>
         <a href="#chart-types">Chart types</a>
@@ -165,6 +166,128 @@ new FacetViz('#container', {
 &lt;/html&gt;</code></pre>
         <p><code>@0.6</code> takes the fixes made to that version as they come out. Write a full version, such as <code>@0.6.0</code>, to stay on that one.</p>
         <div class="note">The first argument is a DOM element or a CSS selector. The second is the options object — only <code>series</code> is required.</div>
+      </section>
+
+      <section id="frameworks">
+        <h2>React, Vue and Svelte</h2>
+        <p>Each of these components makes the chart once, updates it when it gets new options, and destroys it when it leaves the page. Copy the one for your framework, and add event handlers and a type as your app needs them.</p>
+        <h3 id="react">React</h3>
+        <p><code>Chart.jsx</code>:</p>
+        <pre data-file="Chart.jsx"><code class="language-javascript">import { useEffect, useRef } from 'react';
+import { FacetViz } from 'facetviz';
+
+export function Chart({ options }) {
+  const element = useRef(null);
+  const chart = useRef(null);
+
+  // Create the chart once, then update it.
+  useEffect(() =&gt; {
+    if (chart.current) chart.current.update(options);
+    else chart.current = new FacetViz(element.current, options);
+  }, [options]);
+
+  useEffect(() =&gt; () =&gt; {
+    chart.current?.destroy();
+    chart.current = null;
+  }, []);
+
+  return &lt;div ref={element} /&gt;;
+}</code></pre>
+        <p>Use it, here in <code>App.jsx</code>:</p>
+        <pre data-file="App.jsx"><code class="language-javascript">import { useMemo, useState } from 'react';
+import { Chart } from './Chart.jsx';
+
+export default function App() {
+  const [data, setData] = useState([3, 6, 4]);
+  const options = useMemo(() =&gt; ({
+    chart: { type: 'column', height: 320 },
+    xAxis: { categories: ['A', 'B', 'C'] },
+    series: [{ name: 'Demo', data }],
+  }), [data]);
+
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; setData([5, 2, 7])}&gt;New data&lt;/button&gt;
+      &lt;Chart options={options} /&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+        <h3 id="vue">Vue</h3>
+        <p><code>Chart.vue</code>:</p>
+        <pre data-file="Chart.vue"><code class="language-xml">&lt;script setup&gt;
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
+import { FacetViz } from 'facetviz';
+
+const props = defineProps({ options: { type: Object, required: true } });
+const element = useTemplateRef('element');
+let chart;
+
+onMounted(() =&gt; { chart = new FacetViz(element.value, props.options); });
+watch(() =&gt; props.options, (options) =&gt; chart?.update(options));
+onBeforeUnmount(() =&gt; chart?.destroy());
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;div ref="element"&gt;&lt;/div&gt;
+&lt;/template&gt;</code></pre>
+        <p>Use it, here in <code>App.vue</code>:</p>
+        <pre data-file="App.vue"><code class="language-xml">&lt;script setup&gt;
+import { computed, ref } from 'vue';
+import Chart from './Chart.vue';
+
+const data = ref([3, 6, 4]);
+const options = computed(() =&gt; ({
+  chart: { type: 'column', height: 320 },
+  xAxis: { categories: ['A', 'B', 'C'] },
+  series: [{ name: 'Demo', data: data.value }],
+}));
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;button @click="data = [5, 2, 7]"&gt;New data&lt;/button&gt;
+  &lt;Chart :options="options" /&gt;
+&lt;/template&gt;</code></pre>
+        <h3 id="svelte">Svelte 5</h3>
+        <p><code>Chart.svelte</code>:</p>
+        <pre data-file="Chart.svelte"><code class="language-xml">&lt;script&gt;
+  import { onMount } from 'svelte';
+  import { FacetViz } from 'facetviz';
+
+  let { options } = $props();
+  let element;
+  let chart;
+
+  onMount(() =&gt; () =&gt; chart?.destroy());
+
+  // Create the chart once, then update it.
+  $effect(() =&gt; {
+    if (chart) chart.update(options);
+    else chart = new FacetViz(element, options);
+  });
+&lt;/script&gt;
+
+&lt;div bind:this={element}&gt;&lt;/div&gt;</code></pre>
+        <p>Use it, here in <code>App.svelte</code>:</p>
+        <pre data-file="App.svelte"><code class="language-xml">&lt;script&gt;
+  import Chart from './Chart.svelte';
+
+  let data = $state.raw([3, 6, 4]);
+  let options = $derived({
+    chart: { type: 'column', height: 320 },
+    xAxis: { categories: ['A', 'B', 'C'] },
+    series: [{ name: 'Demo', data }],
+  });
+&lt;/script&gt;
+
+&lt;button onclick={() =&gt; (data = [5, 2, 7])}&gt;New data&lt;/button&gt;
+&lt;Chart {options} /&gt;</code></pre>
+        <h3>In all three</h3>
+        <ul>
+          <li>Give the component a new options object for each change. It does not see a change made inside the old one.</li>
+          <li>Keep the same object while nothing changes, as <code>useMemo</code>, <code>computed</code> and <code>$derived</code> do here. Otherwise the chart updates each time its parent does.</li>
+          <li><code>update()</code> merges: an option left out keeps its last value. Set it to <code>null</code> to clear it.</li>
+          <li>The chart is drawn in the browser, so a page made on a server has an empty place for it until then. With React Server Components, as in Next.js, start both files with <code>'use client';</code>.</li>
+        </ul>
       </section>
 
       <section id="tutorial">
