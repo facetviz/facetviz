@@ -11,7 +11,9 @@ const metrics = {
 // anyone noticing, because a failure here also stopped the performance
 // tests. Shrinking the core bundle is tracked separately; raise this only
 // with a reason in the commit message.
-const budgets = { rawBytes: 390_000, gzipBytes: 121_000 };
+// 0.5: 121,503 B gzip, with what keeps marks between draws and lets the core
+// leave out its layouts (the core's own budget is in check-modular-bundles.mjs).
+const budgets = { rawBytes: 390_000, gzipBytes: 122_500 };
 
 console.log(`[bundle-size] ${JSON.stringify({ ...metrics, budgets })}`);
 

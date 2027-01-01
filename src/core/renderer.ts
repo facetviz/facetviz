@@ -14,6 +14,29 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 /** The gap between a text's lines, in ems. */
 const LINE_HEIGHT = 1.2;
 
+interface TextSize {
+  width: number;
+  height: number;
+}
+
+/** Counts the times a font has finished loading: text may be wider since. */
+let fontsLoaded = 0;
+if (typeof document !== 'undefined')
+  document.fonts?.addEventListener?.('loadingdone', () => { fontsLoaded += 1; });
+
+/** Styles text inherits that change its size. */
+const INHERITED = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'fontStretch', 'fontVariant', 'fontFeatureSettings', 'fontVariationSettings', 'fontKerning', 'fontSizeAdjust', 'letterSpacing', 'wordSpacing', 'textTransform', 'textRendering'] as const;
+
+/**
+ * What measurements taken in `root` depend on. Undefined where they can't be
+ * relied on later: out of the page, or hidden, where a browser measures 0.
+ */
+function measuringContext(root: SVGSVGElement): string | undefined {
+  if (!root.isConnected || typeof getComputedStyle !== 'function' || !root.getClientRects?.().length) return undefined;
+  const style = getComputedStyle(root);
+  return `${fontsLoaded}|${INHERITED.map((name) => (style as unknown as Record<string, string>)[name]).join('|')}`;
+}
+
 export type Attrs = Record<string, string | number | undefined | null>;
 
 export class Renderer {
@@ -107,8 +130,7 @@ export class Renderer {
    */
   measureText(content: string, attrs: Attrs = {}): { width: number; height: number } {
     // Each measurement forces a layout, so one text in one style is measured
-    // once per render (an axis with thousands of categories asks again and
-    // again). `clear` forgets them, as a new render may change the fonts.
+    // once, for as long as renders keep asking for it (see `clear`).
     // Lines: as wide as the widest, one line height each.
     if (content.includes('\n')) {
       const lines = richLines(content);
@@ -131,14 +153,36 @@ export class Renderer {
     const key = `${content}\u0000${JSON.stringify(attrs)}`;
     const known = this.measured.get(key);
     if (known) return known;
+    const before = this.measuredBefore.get(key);
+    if (before) {
+      this.measured.set(key, before);
+      return before;
+    }
     const size = this.measureNow(content, attrs);
     this.measured.set(key, size);
     return size;
   }
 
-  private measured = new Map<string, { width: number; height: number }>();
+  /** Texts measured this render, and in the one before. */
+  private measured = new Map<string, TextSize>();
+  private measuredBefore = new Map<string, TextSize>();
+  /** What the measurements of this render depend on besides the text's own style. */
+  private measuredIn = '';
 
-  private measureNow(content: string, attrs: Attrs): { width: number; height: number } {
+  /**
+   * Keep the last render's measurements for the next one, unless the page's
+   * fonts, or the style the chart's text inherits, have changed. A text no
+   * longer asked for is forgotten after one more render.
+   */
+  private keepMeasurements(): void {
+    const where = measuringContext(this.root);
+    const keep = where !== undefined && where === this.measuredIn;
+    this.measuredBefore = keep ? this.measured : new Map();
+    this.measured = new Map();
+    this.measuredIn = where ?? '';
+  }
+
+  private measureNow(content: string, attrs: Attrs): TextSize {
     const fontSize = parseFloat(String(attrs['font-size'] ?? '11')) || 11;
     const probe = this.text(content, -10000, -10000, {
       visibility: 'hidden',
@@ -172,11 +216,12 @@ export class Renderer {
   }
 
   clear(): void {
-    this.measured.clear();
+    this.keepMeasurements();
     while (this.root.firstChild) this.root.removeChild(this.root.firstChild);
   }
 
   mount(container: HTMLElement): void {
     container.appendChild(this.root);
+    this.measuredIn = measuringContext(this.root) ?? '';
   }
 }

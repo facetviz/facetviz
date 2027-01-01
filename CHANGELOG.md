@@ -19,8 +19,13 @@ Pin `~0.4.0` to take only patches.
 
 ### Behaviour
 
-- **Charts don't animate for readers who ask for less motion** (#27), as
-  cards didn't already: no entry animation, and hover changes at once.
+- **Charts don't animate for readers who ask for less motion** (#27), like
+  cards: no entry animation, and hover changes at once.
+
+### Faster
+
+- **Text is measured once, not on every render** (#24). It is measured again
+  when a font loads or the chart inherits another one.
 
 ## 0.4.0 — 2027-01-01
 
