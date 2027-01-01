@@ -16,7 +16,7 @@ git clone https://github.com/facetviz/facetviz.git
 cd facetviz
 npm ci
 npx playwright install chromium webkit   # for the browser tests
-npm run dev                              # the website, at /docs/index.html
+npm run dev                              # the website, at http://localhost:5174/docs/index.html
 ```
 
 The website draws its charts with `docs/lib/facetviz.js`, a build of the

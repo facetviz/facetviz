@@ -77,6 +77,9 @@ npm test
 npm run dev
 ```
 
+`npm run dev` serves the website at <http://localhost:5174/docs/index.html>.
+Add `-- --open /docs/index.html` to open it in your browser.
+
 [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the tests and how to send a
 change.
 
