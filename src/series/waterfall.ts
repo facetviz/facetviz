@@ -117,10 +117,7 @@ export class WaterfallSeries extends BaseSeries {
         ...box(x0, barW, vHigh, vLow, 1),
         fill: color, class: 'facet-point',
       }, g);
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
 
       const value = isSum ? cum : (p.y ?? 0);
       const labelCtx: LabelContext = {

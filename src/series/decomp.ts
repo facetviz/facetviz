@@ -118,10 +118,7 @@ export class DecompSeries extends BaseSeries {
         const label = renderer.text(name, x + 4, y + 11, nameAttrs, node);
         if (name !== full) renderer.create('title', {}, label).textContent = full;
         if (shown) renderer.text(shown, x + barW - 4, y + 11, valueAttrs, node);
-        ctx.registerHover(node as unknown as SVGElement, p);
-        node.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-        node.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-        node.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+        ctx.bindPoint(node as unknown as SVGElement, p);
         col.push({ p, x, y });
       });
       if (hidden) {

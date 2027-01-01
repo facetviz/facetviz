@@ -65,12 +65,7 @@ export class SlopeSeries extends BaseSeries {
             height: marker.height,
             vertical: ctx.inverted,
           });
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) =>
-        ctx.onPointEvent('mouseOver', p, e),
-      );
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
 
       this.drawLabel(ctx, p, pt, radius, i === 0, i === data.length - 1);
     });

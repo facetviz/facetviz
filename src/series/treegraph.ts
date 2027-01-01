@@ -76,10 +76,7 @@ export class TreegraphSeries extends BaseSeries {
       renderer.text(String(n.point.name ?? n.id), x + boxW / 2, y, {
         'text-anchor': 'middle', 'dominant-baseline': 'middle', ...FONTS.dataLabel, fill: '#ffffff', 'font-size': scaledFontPx(11),
       }, box);
-      ctx.registerHover(box, n.point);
-      box.addEventListener('click', (e: Event) => ctx.onPointEvent('click', n.point, e));
-      box.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', n.point, e));
-      box.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', n.point, e));
+      ctx.bindPoint(box, n.point);
     }
   }
 }

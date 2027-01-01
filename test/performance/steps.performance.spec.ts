@@ -24,11 +24,11 @@ const TIMES = 12;
 /** Most work a step may do. Times are several times what they take on a
  * laptop: counts are what catches a small regression. */
 const LIMITS: Record<string, Partial<Result>> = {
-  render: { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 10 },
-  resize: { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 10 },
-  title: { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 1 },
-  'add-point': { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 1 },
-  'toggle-legend': { totalMs: 400, elements: 1_500, listeners: 20_000, measured: 1 },
+  render: { totalMs: 400, elements: 1_500, listeners: 60, measured: 10 },
+  resize: { totalMs: 400, elements: 1_500, listeners: 60, measured: 10 },
+  title: { totalMs: 400, elements: 1_500, listeners: 60, measured: 1 },
+  'add-point': { totalMs: 400, elements: 1_500, listeners: 60, measured: 1 },
+  'toggle-legend': { totalMs: 400, elements: 1_500, listeners: 60, measured: 1 },
   hover: { totalMs: 100, elements: 0, listeners: 0, measured: 0 },
 };
 

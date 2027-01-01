@@ -663,10 +663,7 @@ export class GaugeSeries extends BaseSeries {
       { d: arcBandPath(cx, cy, rInner, rOuter, START_DEG, END_DEG), fill: "transparent", stroke: "none", class: "facet-point" },
       g,
     );
-    ctx.registerHover(hitEl, p);
-    hitEl.addEventListener("click", (e: Event) => ctx.onPointEvent("click", p, e));
-    hitEl.addEventListener("mouseover", (e: Event) => ctx.onPointEvent("mouseOver", p, e));
-    hitEl.addEventListener("mouseout", (e: Event) => ctx.onPointEvent("mouseOut", p, e));
+    ctx.bindPoint(hitEl, p);
 
     // Reference markers: a tick with a thin halo so it reads on any band.
     const halo = { stroke: THEME.backgroundColor, "paint-order": "stroke", "stroke-linejoin": "round" };

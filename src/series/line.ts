@@ -198,10 +198,7 @@ export class LineSeries extends BaseSeries {
         el.setAttribute('pointer-events', 'none');
         continue;
       }
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
     }
   }
 }

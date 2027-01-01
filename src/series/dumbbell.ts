@@ -156,16 +156,7 @@ export class DumbbellSeries extends BaseSeries {
               width: rectWidth,
               height: rectHeight,
             });
-        ctx.registerHover(el, p);
-        el.addEventListener("click", (e: Event) =>
-          ctx.onPointEvent("click", p, e),
-        );
-        el.addEventListener("mouseover", (e: Event) =>
-          ctx.onPointEvent("mouseOver", p, e),
-        );
-        el.addEventListener("mouseout", (e: Event) =>
-          ctx.onPointEvent("mouseOut", p, e),
-        );
+        ctx.bindPoint(el, p);
       }
 
       this.drawEndLabels(ctx, p, cat, valScale, inverted, radius);
@@ -255,16 +246,7 @@ export class DumbbellSeries extends BaseSeries {
                 width: rectWidth,
                 height: rectHeight,
               });
-        ctx.registerHover(el, p);
-        el.addEventListener("click", (e: Event) =>
-          ctx.onPointEvent("click", p, e),
-        );
-        el.addEventListener("mouseover", (e: Event) =>
-          ctx.onPointEvent("mouseOver", p, e),
-        );
-        el.addEventListener("mouseout", (e: Event) =>
-          ctx.onPointEvent("mouseOut", p, e),
-        );
+        ctx.bindPoint(el, p);
       }
 
       this.drawPolarEndLabels(
@@ -362,16 +344,7 @@ export class DumbbellSeries extends BaseSeries {
                 width: marker.width ?? 5,
                 height: marker.height ?? 5,
               });
-        ctx.registerHover(el, p);
-        el.addEventListener("click", (e: Event) =>
-          ctx.onPointEvent("click", p, e),
-        );
-        el.addEventListener("mouseover", (e: Event) =>
-          ctx.onPointEvent("mouseOver", p, e),
-        );
-        el.addEventListener("mouseout", (e: Event) =>
-          ctx.onPointEvent("mouseOut", p, e),
-        );
+        ctx.bindPoint(el, p);
       }
 
       this.drawInvertedPolarEndLabels(

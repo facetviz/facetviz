@@ -26,6 +26,10 @@ Pin `~0.4.0` to take only patches.
 
 - **Text is measured once, not on every render** (#24). It is measured again
   when a font loads or the chart inherits another one.
+- **A chart listens once for all its points** (#23), where each mark had 14
+  listeners of its own. Custom series: call the new `ctx.bindPoint(el, point)`
+  in place of `registerHover` and your own click and mouse listeners. Those
+  still work.
 
 ## 0.4.0 — 2027-01-01
 

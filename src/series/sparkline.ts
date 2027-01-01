@@ -73,10 +73,7 @@ export class SparklineSeries extends BaseSeries {
         { cx: pt.x, cy: pt.y, r: 6, fill: 'transparent', 'pointer-events': 'all' },
         g,
       );
-      ctx.registerHover(hit, p);
-      hit.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      hit.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      hit.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(hit, p);
     }
 
     this.drawHighlights(renderer, g, data);
