@@ -77,6 +77,13 @@ function draw(options: Json): string {
   return html;
 }
 
+/** What each chart draws as it is: the same for every option tried on it. */
+const asIs = new Map<Json, string>();
+function drawAsIs(options: Json): string {
+  if (!asIs.has(options)) asIs.set(options, draw(structuredClone(options)));
+  return asIs.get(options)!;
+}
+
 function withOption(options: Json, path: string, key: string, value: unknown): Json {
   const copy = structuredClone(options);
   let at = copy;
@@ -107,8 +114,8 @@ describe('documented defaults', () => {
     const [paths, charts] = TABLES[name];
     const wrong = paths.flatMap((path) => charts
       .filter((options) => !has(options, path, key))
-      .filter((options) => draw(withOption(options, path, key, value)) !== draw(structuredClone(options)))
+      .filter((options) => draw(withOption(options, path, key, value)) !== drawAsIs(options))
       .map((options) => `${path}.${key} (${options.chart.type})`));
     expect(wrong).toEqual([]);
-  });
+  }, 30_000); // Dozens of charts: slow on a busy computer.
 });

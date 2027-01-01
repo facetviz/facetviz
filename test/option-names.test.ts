@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChartOptions } from '../src/core/options.js';
 
 /** A fresh copy of the library per test: each old name warns once per page. */
@@ -16,6 +16,9 @@ const base = (over: Partial<ChartOptions> = {}): ChartOptions => ({
 describe('options under their names before 0.4', () => {
   let warn: ReturnType<typeof vi.spyOn>;
   let el: HTMLElement;
+  // The first load compiles the whole library, which can take longer than a test
+  // may on a busy computer. After it, a fresh copy takes a few milliseconds.
+  beforeAll(load, 60_000);
   beforeEach(() => {
     warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     el = document.createElement('div');
