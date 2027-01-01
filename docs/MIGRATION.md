@@ -15,7 +15,9 @@ ignored. 0.3 changed how a few charts look.
    workaround listed there.
 2. Upgrade to 1.0, and fix what TypeScript reports: old names, and
    [these](#what-no-longer-compiles).
-3. Set `validation: true` on your charts for a while, **also with TypeScript**.
+3. **If you import from `facetviz/core`**, add the
+   [imports your charts need](#imports-for-facetvizcore) since 0.5.
+4. Set `validation: true` on your charts for a while, **also with TypeScript**.
    The console then names every old name left, and the new one
    (`option.removed`). With `facetviz/core`, also import
    `facetviz/validation`. For the chart of a card or of a table cell, set it in
@@ -41,6 +43,29 @@ const options: ChartOptions = { yAxis: { ...shared, min: 0 }, series };
 
 Write `satisfies ChartOptions` instead of the cast, and give a helper a return
 type such as `AxisOptions`: then TypeScript finds those too.
+
+## Imports for `facetviz/core`
+
+Since 0.5, the core draws these only with an import of their own. `facetviz` and
+`facetviz/series/all` still have everything.
+
+| Used in the options | Import |
+| --- | --- |
+| `chart.polar` | `facetviz/layouts/polar` |
+| `trellis` | `facetviz/layouts/small-multiples` |
+| `pane` | `facetviz/layouts/panes` |
+| `xAxis.dimensions` | `facetviz/layouts/nested` |
+| `validation` | `facetviz/validation` |
+
+```ts
+import { FacetViz } from "facetviz/core";
+import "facetviz/series/line";
+import "facetviz/layouts/polar"; // or "facetviz/layouts/all" for all four
+```
+
+**TypeScript doesn't report a missing import.** The chart stays empty and throws
+an error that names the import, but only when it is drawn. So open a chart of
+each kind you use, or search your code for the options above.
 
 ## Renamed options
 

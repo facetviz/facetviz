@@ -64,3 +64,14 @@ describe('names removed in 1.0', () => {
     expect(readFileSync('api-report.txt', 'utf8')).not.toMatch(/@deprecated|\bCanvas(Options|ObjectEvent|ResizeEvent)\b|\bcanvas(Click|Resize)\b|includeZero/);
   });
 });
+
+describe('imports for facetviz/core', () => {
+  it('has each one that the chart asks for, with its option', () => {
+    const asked = [...readFileSync('src/core/chart.ts', 'utf8').matchAll(/part\("(layouts\/[\w-]+|validation)", "(`[\w.]+`)"\)/g)]
+      .map(([, name, option]) => `| ${option} | \`facetviz/${name}\` |`);
+    const table = guide.slice(guide.indexOf('## Imports for'), guide.indexOf('## Renamed options'));
+    const rows = table.split('\n').filter((line) => line.startsWith('| `'));
+    expect(rows.sort()).toEqual([...new Set(asked)].sort());
+    expect(rows.length).toBeGreaterThan(0);
+  });
+});
