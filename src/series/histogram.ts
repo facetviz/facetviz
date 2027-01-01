@@ -40,6 +40,11 @@ export class HistogramSeries extends BaseSeries {
     return [0, Math.max(1, ...this.bins.map((b) => b.count))];
   }
 
+  /** A point's x is the middle of its bar. */
+  override xEdges(): number[] {
+    return this.bins.length ? [this.bins[0].x0, this.bins[this.bins.length - 1].x1] : [];
+  }
+
   override positiveValueExtent(): [number, number] | undefined {
     const counts = this.bins.map((b) => b.count).filter((c) => c > 0);
     return counts.length ? [minOf(counts), maxOf(counts)] : undefined;

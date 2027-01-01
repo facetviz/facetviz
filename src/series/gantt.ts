@@ -8,7 +8,7 @@ import { BaseSeries, SeriesCapabilities, SeriesRenderContext } from './base.js';
 import { paletteColor } from '../core/colors.js';
 import { FONTS } from '../core/defaults.js';
 import { THEME } from '../core/theme.js';
-import { formatDate, minOf, maxOf } from '../core/utils.js';
+import { formatDate, minOf, maxOf, niceDateTicks, niceTicks } from '../core/utils.js';
 
 /** Gantt's point-level fields — task duration (ms timestamps or plain
  *  numbers). Falls back to the shared `low`/`high` pair when omitted. */
@@ -54,12 +54,14 @@ export class GanttSeries extends BaseSeries {
     // Time axis.
     const baseY = plot.y + gh;
     renderer.create('line', { x1: gx, y1: baseY, x2: gx + gw, y2: baseY, stroke: THEME.axis.lineColor }, g);
-    const ticks = 5;
-    for (let i = 0; i <= ticks; i++) {
-      const v = min + ((max - min) * i) / ticks;
+    // On whole days (or months, hours…), so that a label is exactly its tick's.
+    const { ticks, format } = isTime
+      ? niceDateTicks(min, max, 7)
+      : { ticks: niceTicks(min, max, 6).filter((v) => v >= min && v <= max), format: '' };
+    for (const v of ticks) {
       const x = sx(v);
       renderer.create('line', { x1: x, y1: baseY, x2: x, y2: baseY + 4, stroke: THEME.axis.lineColor }, g);
-      const label = isTime ? formatDate(v, '%b %d') : String(Math.round(v));
+      const label = isTime ? formatDate(v, format) : String(v);
       renderer.text(label, x, baseY + 14, { 'text-anchor': 'middle', ...FONTS.axisLabel }, g);
     }
   }

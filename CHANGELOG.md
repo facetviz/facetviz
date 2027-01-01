@@ -15,6 +15,18 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.6.0` to take only patches.
 
+## Unreleased
+
+### Behaviour
+
+- **A histogram's axis covers its outer bars** (#59). It ended at the middle
+  of the last bar or a little after, so the bar could pass the end of the
+  axis. Such an axis now goes on to the next round number; set `xAxis.max` to
+  end it sooner.
+- **A gantt chart's ticks are on whole days** (#59), or months, hours or round
+  numbers. They were at five equal parts of the plan, so "Jan 09" could stand
+  at the evening of that day.
+
 ## 0.6.0 — 2027-01-01
 
 ### Added
