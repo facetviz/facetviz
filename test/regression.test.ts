@@ -25,6 +25,20 @@ describe('regressions', () => {
     expect(tooltip.textContent).toContain('<img src=x onerror=evil()>');
   });
 
+  it('escapes the values in a tooltip format, and keeps the HTML of the format itself', () => {
+    const el = container();
+    new FacetViz(el, {
+      chart: { type: 'column', animation: false },
+      tooltip: { format: '<b>{series}</b> {x} {point.custom.note}' },
+      series: [{ name: '<i>S</i>', data: [{ x: '<u>A</u>', y: 2, custom: { note: '<img src=x>' } }] }],
+    });
+    el.querySelector('.facet-point')?.dispatchEvent(new MouseEvent('mouseenter'));
+    const tooltip = el.querySelector('.facet-tooltip')!;
+    expect(tooltip.querySelector('b')?.textContent).toBe('<i>S</i>');
+    expect(tooltip.querySelector('i, u, img')).toBeNull();
+    expect(tooltip.textContent).toBe('<i>S</i> <u>A</u> <img src=x>');
+  });
+
   it('stacks matching x values rather than matching array positions', () => {
     const chart = new FacetViz(container(), {
       chart: { type: 'column', animation: false },
