@@ -1,5 +1,6 @@
 // Prints a version's section of CHANGELOG.md, and fails if there is none.
-// GitHub shows a line break in release notes as one, so wrapped lines are joined.
+// GitHub shows a line break in release notes as one, so wrapped lines are joined;
+// table rows stay on their own.
 import { readFileSync } from 'node:fs';
 
 const version = process.argv[2];
@@ -12,7 +13,7 @@ const section = end < 0 ? rest : rest.slice(0, end);
 const notes = [];
 for (const line of section) {
   const previous = notes.at(-1);
-  const continues = line.trim() && previous?.trim() && !/^\s*(-|#)/.test(line) && !previous.startsWith('#');
+  const continues = line.trim() && previous?.trim() && !/^\s*(-|#|\|)/.test(line) && !/^\s*(#|\|)/.test(previous);
   if (continues) notes[notes.length - 1] = `${previous} ${line.trim()}`;
   else notes.push(line);
 }
