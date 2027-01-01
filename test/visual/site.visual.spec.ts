@@ -11,7 +11,7 @@ for (const name of ['index', 'features', 'examples', 'api', 'theme', 'canvas', '
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     // Nor with a wider font, as systems differ.
-    await page.addStyleTag({ content: 'body, button, select, input, a, label, code { letter-spacing: 1px !important; }' });
+    await page.addStyleTag({ content: 'body, button, select, input, a, label, code { font-family: Verdana, sans-serif !important; letter-spacing: 1px !important; }' });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     // Only the examples of a light theme stay light.
     const light = await page.locator('svg.facet-root').evaluateAll((charts) => charts
