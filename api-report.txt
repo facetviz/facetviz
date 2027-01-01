@@ -2127,6 +2127,10 @@ function orient(ctx: Pick<SeriesRenderContext, 'xScale' | 'yScale' | 'inverted'>
 
 Also, as above: BaseSeries, CategoryScale, LinearScale, LogScale, Renderer, Scale, SeriesCapabilities, SeriesConstructor, SeriesRenderContext, createSeries, isSeriesTypeRegistered, registerSeriesType, registerSeriesTypes
 
+======== facetviz/validation ========
+
+Also, as above: ChartValidationError, validateChartOptions
+
 ======== facetviz/series/all ========
 
 Also, as above: registerAllSeries

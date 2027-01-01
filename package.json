@@ -35,15 +35,29 @@
       "import": "./dist/entries/series/*.js",
       "default": "./dist/entries/series/*.js"
     },
+    "./layouts/*": {
+      "types": "./dist/entries/layouts/*.d.ts",
+      "import": "./dist/entries/layouts/*.js",
+      "default": "./dist/entries/layouts/*.js"
+    },
+    "./validation": {
+      "types": "./dist/entries/validation.d.ts",
+      "import": "./dist/entries/validation.js",
+      "default": "./dist/entries/validation.js"
+    },
     "./package.json": "./package.json"
   },
   "sideEffects": [
     "./src/index.ts",
     "./src/series/register-all.ts",
     "./src/entries/series/*.ts",
+    "./src/entries/layouts/*.ts",
+    "./src/entries/validation.ts",
     "./dist/index.js",
     "./dist/series/register-all.js",
-    "./dist/entries/series/*.js"
+    "./dist/entries/series/*.js",
+    "./dist/entries/layouts/*.js",
+    "./dist/entries/validation.js"
   ],
   "files": [
     "dist",

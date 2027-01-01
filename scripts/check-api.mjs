@@ -17,6 +17,7 @@ const entries = {
   facetviz: 'src/index.ts',
   'facetviz/core': 'src/core.ts',
   'facetviz/extend': 'src/extend.ts',
+  'facetviz/validation': 'src/entries/validation.ts',
   ...Object.fromEntries(
     readdirSync(join(root, 'src/entries/series')).filter((f) => f.endsWith('.ts')).sort()
       .map((f) => [`facetviz/series/${basename(f, '.ts')}`, `src/entries/series/${f}`]),

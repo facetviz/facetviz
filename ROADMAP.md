@@ -92,8 +92,9 @@ paint, and have no timings for resizing, hovering or toggling the legend.
 - [ ] Keep text measurements between renders. ([#24](https://github.com/facetviz/facetviz/issues/24))
 - [ ] Split `chart.ts` (6,565 lines) by layout: polar, radar, small multiples,
       panes. This makes the next item possible. ([#25](https://github.com/facetviz/facetviz/issues/25))
-- [ ] Load layouts and validation only when used. Target: core under 45 KB
-      gzip, to be confirmed by a short trial before committing to it. ([#26](https://github.com/facetviz/facetviz/issues/26))
+- [ ] Load layouts and validation only when used. Target: core under 48.5 KB
+      gzip. A trial changed it from 45: the rest is zoom, large data,
+      annotations and axes, which most charts count on. ([#26](https://github.com/facetviz/facetviz/issues/26))
 - [ ] Respect `prefers-reduced-motion` in chart animations, as cards do. ([#27](https://github.com/facetviz/facetviz/issues/27))
 
 **New chart types**, one at a time, each with docs, an example and a

@@ -2161,10 +2161,20 @@ import {
 } from "facetviz/extend";
 
 // Modular bundle: register only selected renderer families before use.
-import { FacetViz, validateChartOptions } from "facetviz/core";
+import { FacetViz } from "facetviz/core";
 import "facetviz/series/line"; // line, spline, step
 import "facetviz/series/pie"; // pie, donut
+
+// And what only some charts use:
+import "facetviz/layouts/polar"; // chart.polar
+import "facetviz/layouts/small-multiples"; // trellis
+import "facetviz/layouts/panes"; // series in panes (`pane`)
+import "facetviz/layouts/nested"; // xAxis.dimensions
+import "facetviz/validation"; // the `validation` option
 ```
+
+An option whose part isn't imported throws an error that names the import.
+`facetviz/layouts/all` has every layout, and `facetviz/series/all` everything.
 
 `BaseSeries`, `Renderer` and the scales can still be imported from `facetviz`
 until 1.0, marked deprecated there.

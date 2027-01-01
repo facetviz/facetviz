@@ -37,20 +37,14 @@ import { currentNames } from "./option-names.js";
 import { downloadBlob, rasterizePNG, serializeSVG } from "./chart-export.js";
 import { computeStacks } from "./stacking.js";
 import { positiveLog, reachesZero, fixedTicks, logScale, alignedPair, gridScale, syncedScale } from "./chart-scales.js";
-import { renderPolarPanel, renderCartesianPolarPanel } from "./layouts/polar.js";
-import { renderRadarPanel } from "./layouts/radar.js";
-import { renderSmallMultiples } from "./layouts/small-multiples.js";
-import { renderPanes } from "./layouts/panes.js";
-import { renderNestedPanel } from "./layouts/nested.js";
-import { renderButterflyPanel } from "./layouts/butterfly.js";
-import { renderMarimekkoPanel } from "./layouts/marimekko.js";
 import { buildCanvasGrid } from "./canvas-grid.js";
 import { layoutCanvas, type CanvasLayout, type CanvasPlacedCell, type CanvasFit } from "./canvas-layout.js";
 
 import { errorBarHosts } from "../series/errorbar-hosts.js";
 import type { ColumnSeries } from "../series/column.js";
 import { captureSeriesState, restoreSeriesState } from "./series-state.js";
-import { enforceConfiguredValidation } from "./validation.js";
+import { part } from "./optional.js";
+import { renderPolarPanel } from "./layouts/round.js";
 import { paletteColor, alpha } from "./colors.js";
 import {
   Theme,
@@ -264,7 +258,7 @@ export class FacetViz {
         : container;
     if (!el) throw new Error("FacetViz: container element not found");
     this.container = el as HTMLElement;
-    enforceConfiguredValidation(options);
+    if (options.validation) part("validation", "`validation`")(options);
     this.userOptions = merge({} as ChartOptions, options);
     this.options = resolveChartOptions(this.userOptions);
     this.theme = resolveTheme(this.options.theme);
@@ -445,7 +439,7 @@ export class FacetViz {
       this.batchAnimate ||= behavior.animate;
       return;
     }
-    enforceConfiguredValidation(nextOptions);
+    if (nextOptions.validation) part("validation", "`validation`")(nextOptions);
     this.userOptions = nextOptions;
     this.resolveUpdatedOptions(behavior.preserveSeriesState, behavior.preserveAxisRange, behavior.keepDrill);
     if (behavior.setupReflow) this.setupReflow();
@@ -458,7 +452,7 @@ export class FacetViz {
       this.resetBatchFlags();
       return;
     }
-    enforceConfiguredValidation(this.userOptions);
+    if (this.userOptions.validation) part("validation", "`validation`")(this.userOptions);
     this.resolveUpdatedOptions(
       this.batchPreserveSeriesState,
       this.batchPreserveAxisRange,
@@ -729,22 +723,22 @@ export class FacetViz {
     const chartType = this.options.chart?.type;
     const vis = () => this.series.filter((s) => s.visible && s.points.length);
     if (chartType === "butterfly") {
-      renderButterflyPanel(this, outer, vis());
+      part("series/column", 'chart.type "butterfly"')(this, outer, vis());
     } else if (chartType === "radar") {
-      renderRadarPanel(this, outer, vis());
+      part("series/radar", 'chart.type "radar"')(this, outer, vis());
     } else if (chartType === "marimekko") {
-      renderMarimekkoPanel(this, outer, vis());
+      part("series/marimekko", 'chart.type "marimekko"')(this, outer, vis());
     } else if (nestedDims && nestedDims.length >= 1) {
-      renderNestedPanel(this, 
+      part("layouts/nested", "`xAxis.dimensions`")(this, 
         outer,
         this.series.filter((s) => s.visible && s.points.length),
         nestedDims,
       );
     } else if (t && (t.columns || t.rows)) {
-      renderSmallMultiples(this, outer, t);
+      part("layouts/small-multiples", "`trellis`")(this, outer, t);
     } else if (this.paneIds().length > 1) {
       const panes = this.paneIds();
-      renderPanes(this, outer, vis().filter((s) => s.capabilities().cartesian), panes);
+      part("layouts/panes", "`pane`")(this, outer, vis().filter((s) => s.capabilities().cartesian), panes);
     } else {
       this.renderPanel({ rect: outer, series: this.series });
     }
@@ -1816,7 +1810,7 @@ export class FacetViz {
     const plot = panel.rect;
 
     if (cartesian && this.options.chart?.polar) {
-      renderCartesianPolarPanel(this, plot, visible);
+      part("layouts/polar", "`chart.polar`")(this, plot, visible);
       return;
     }
 
