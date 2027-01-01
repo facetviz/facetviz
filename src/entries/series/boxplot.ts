@@ -1,5 +1,5 @@
 import { BoxplotSeries, computeBoxStats } from "../../series/boxplot.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerBoxplotSeries = () => registerSeriesType("boxplot", BoxplotSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerBoxplotSeries = () => registerBuiltIn(["boxplot"], BoxplotSeries);
 registerBoxplotSeries();
 export { BoxplotSeries, computeBoxStats };

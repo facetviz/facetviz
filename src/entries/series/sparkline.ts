@@ -1,5 +1,5 @@
 import { SparklineSeries } from "../../series/sparkline.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerSparklineSeries = () => registerSeriesType("sparkline", SparklineSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerSparklineSeries = () => registerBuiltIn(["sparkline"], SparklineSeries);
 registerSparklineSeries();
 export { SparklineSeries };

@@ -1,5 +1,5 @@
 import { TimelineSeries } from "../../series/timeline.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerTimelineSeries = () => registerSeriesType("timeline", TimelineSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerTimelineSeries = () => registerBuiltIn(["timeline"], TimelineSeries);
 registerTimelineSeries();
 export { TimelineSeries };

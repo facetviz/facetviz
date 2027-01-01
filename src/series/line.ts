@@ -195,7 +195,7 @@ export class LineSeries extends BaseSeries {
         }, g);
       }
       if (p.options.hover === false) {
-        el.setAttribute('pointer-events', 'none');
+        ctx.renderer.attr(el, { 'pointer-events': 'none' });
         continue;
       }
       ctx.bindPoint(el, p);

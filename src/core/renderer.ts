@@ -66,10 +66,117 @@ export class Renderer {
     attrs: Attrs = {},
     parent?: SVGElement,
   ): SVGElementTagNameMap[K] {
+    const old = this.part && parent && this.reusable(tag, parent);
+    if (old) {
+      this.reused.set(old, this.attrsOf.get(old)!);
+      this.attrsOf.set(old, {});
+      this.nextChild.set(old, old.firstChild);
+      this.attr(old, attrs);
+      return old as SVGElementTagNameMap[K];
+    }
     const el = document.createElementNS(SVG_NS, tag) as SVGElementTagNameMap[K];
+    if (this.part) this.attrsOf.set(el, {});
     this.attr(el, attrs);
-    if (parent) parent.appendChild(el);
+    if (parent === this.root) this.add(el);
+    else parent?.insertBefore(el, this.nextChild.get(parent) ?? null);
     return el;
+  }
+
+  // -- Keeping elements between draws --------------------------------------
+  //
+  // Most of a chart's elements are its series' marks, and most redraws leave
+  // them as they were. So a series' elements stay in the page when the chart
+  // is cleared, and drawing the series again takes them in the order they
+  // were made, writing only the attributes that differ. `keep` marks what is
+  // drawn this way; `finish` ends the draw.
+
+  /** The top-level elements of each part drawn by `keep`: last draw's, this one's. */
+  private keptParts = new Map<string, SVGElement[]>();
+  private drawnParts = new Map<string, SVGElement[]>();
+  /** The part being drawn. */
+  private part?: { old: SVGElement[]; drawn: SVGElement[] };
+  /** The first of last draw's elements still to be taken: what is drawn now goes before it. */
+  private waiting: ChildNode | null = null;
+  /** The attributes of every element in a part. */
+  private attrsOf = new WeakMap<Element, Record<string, string>>();
+  /** The elements taken again in this draw, with the attributes they had. */
+  private reused = new Map<SVGElement, Record<string, string>>();
+  /** For each of those, its next child to take. */
+  private nextChild = new Map<Element, ChildNode | null>();
+
+  /**
+   * Draw a part of the chart, with last draw's elements of the part of that
+   * name where they still serve. Only for code that sets attributes through
+   * the renderer and adds no listeners: both would outlive the draw.
+   */
+  keep(name: string, draw: () => void): void {
+    while (this.drawnParts.has(name)) name += '+';
+    const drawn: SVGElement[] = [];
+    this.drawnParts.set(name, drawn);
+    this.part = { old: [...(this.keptParts.get(name) ?? [])], drawn };
+    try {
+      draw();
+    } finally {
+      this.part = undefined;
+    }
+  }
+
+  /** The element last drawn where a `tag` is wanted now, if it is one. */
+  private reusable(tag: string, parent: SVGElement): SVGElement | undefined {
+    const { old, drawn } = this.part!;
+    const el = (parent === this.root ? old[0] : this.nextChild.get(parent)) as SVGElement | null | undefined;
+    if (el?.localName !== tag || !this.attrsOf.has(el)) return undefined;
+    if (parent !== this.root) {
+      this.nextChild.set(parent, el.nextSibling);
+      return el;
+    }
+    old.shift();
+    drawn.push(el);
+    // What stood before it isn't drawn any more, or is drawn later now.
+    if (el.parentNode === this.root)
+      while (this.waiting && this.waiting !== el) this.dropWaiting();
+    if (this.waiting === el) this.waiting = el.nextSibling;
+    else this.root.insertBefore(el, this.waiting);
+    return el;
+  }
+
+  private dropWaiting(): void {
+    const el = this.waiting!;
+    this.waiting = el.nextSibling;
+    el.remove();
+  }
+
+  /** Put an element on top of what has been drawn so far. */
+  add(el: SVGElement): void {
+    this.part?.drawn.push(el);
+    this.root.insertBefore(el, this.waiting);
+  }
+
+  /** The chart's top-level elements drawn so far. */
+  drawn(): Element[] {
+    const all = Array.from(this.root.children);
+    const end = this.waiting ? all.indexOf(this.waiting as Element) : -1;
+    return end < 0 ? all : all.slice(0, end);
+  }
+
+  /** End a draw: update the elements taken again, and remove those that weren't. */
+  finish(): void {
+    for (const [el, had] of this.reused) {
+      const has = this.attrsOf.get(el)!;
+      for (const key in has) if (has[key] !== had[key]) el.setAttribute(key, has[key]);
+      for (const key in had) if (!(key in has)) el.removeAttribute(key);
+    }
+    this.reused.clear();
+    for (let child of this.nextChild.values())
+      while (child) {
+        const next: ChildNode | null = child.nextSibling;
+        child.remove();
+        child = next;
+      }
+    this.nextChild.clear();
+    while (this.waiting) this.dropWaiting();
+    this.keptParts = this.drawnParts;
+    this.drawnParts = new Map();
   }
 
   /** A grouping <g>, the usual container for a logical chart part. */
@@ -81,8 +188,18 @@ export class Renderer {
     for (const key in attrs) {
       const value = attrs[key];
       if (value === undefined || value === null) continue;
-      el.setAttribute(key, String(value));
+      const text = String(value);
+      const known = this.attrsOf.get(el);
+      if (known) known[key] = text;
+      // One taken again is updated when the draw ends.
+      if (!this.reused.has(el)) el.setAttribute(key, text);
     }
+  }
+
+  addClass(el: SVGElement, name: string): void {
+    const known = this.attrsOf.get(el);
+    const own = known ? known.class : el.getAttribute('class');
+    this.attr(el, { class: own ? `${own} ${name}` : name });
   }
 
   /** Positioned, styleable text. Returns the element so callers can measure it. */
@@ -121,7 +238,15 @@ export class Renderer {
         const span = this.create('tspan', runAttrs(run), el);
         span.textContent = run.text;
       }
-    } else el.textContent = content;
+      return;
+    }
+    const first = this.nextChild.get(el);
+    if (first?.nodeType === 3 && (first as Text).data === content) {
+      this.nextChild.set(el, first.nextSibling);
+      return;
+    }
+    el.textContent = content;
+    if (first) this.nextChild.set(el, null);
   }
 
   /**
@@ -184,6 +309,8 @@ export class Renderer {
 
   private measureNow(content: string, attrs: Attrs): TextSize {
     const fontSize = parseFloat(String(attrs['font-size'] ?? '11')) || 11;
+    const { part } = this;
+    this.part = undefined;
     const probe = this.text(content, -10000, -10000, {
       visibility: 'hidden',
       ...attrs,
@@ -191,6 +318,7 @@ export class Renderer {
     // A run of a rich label (" in ") is measured on its own: its spaces at
     // the ends count, as they do drawn between the other runs.
     if (/^\s|\s$/.test(content)) (probe as SVGElement).style?.setProperty?.('white-space', 'pre');
+    this.part = part;
     let width = 0;
     let height = fontSize;
     try {
@@ -217,7 +345,17 @@ export class Renderer {
 
   clear(): void {
     this.keepMeasurements();
-    while (this.root.firstChild) this.root.removeChild(this.root.firstChild);
+    // A draw that failed half way leaves nothing to go on from.
+    if (this.drawnParts.size) {
+      this.reused.clear();
+      this.nextChild.clear();
+      this.drawnParts.clear();
+      this.keptParts.clear();
+    }
+    const kept = new Set<Element>();
+    for (const part of this.keptParts.values()) for (const el of part) kept.add(el);
+    for (const el of Array.from(this.root.childNodes)) if (!kept.has(el as Element)) el.remove();
+    this.waiting = this.root.firstChild;
   }
 
   mount(container: HTMLElement): void {

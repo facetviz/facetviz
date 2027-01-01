@@ -1,5 +1,5 @@
 import { ColumnRangeSeries } from "../../series/columnrange.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerColumnRangeSeries = () => registerSeriesType("columnrange", ColumnRangeSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerColumnRangeSeries = () => registerBuiltIn(["columnrange"], ColumnRangeSeries);
 registerColumnRangeSeries();
 export { ColumnRangeSeries };

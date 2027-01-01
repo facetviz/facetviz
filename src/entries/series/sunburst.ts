@@ -1,5 +1,5 @@
 import { SunburstSeries } from "../../series/sunburst.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerSunburstSeries = () => registerSeriesType("sunburst", SunburstSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerSunburstSeries = () => registerBuiltIn(["sunburst"], SunburstSeries);
 registerSunburstSeries();
 export { SunburstSeries };

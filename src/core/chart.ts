@@ -73,7 +73,7 @@ import {
   THEME,
 } from "./theme.js";
 import { BaseSeries, SeriesRenderContext } from "../series/base.js";
-import { createSeries } from "../series/registry.js";
+import { createSeries, isBuiltIn } from "../series/registry.js";
 import {
   dataLabelFontSize,
   dataLabelTextAttrs,
@@ -252,8 +252,14 @@ export class FacetViz {
   /** With `chart.hoverTogether`: each x's hover highlights, every series'
    * marks there, switched on and off together. Reset each render. */
   private hoverByX = new Map<string, PointBinding[]>();
+  /** The mark the pointer is on, and where; or the focused one, with no place. */
+  private hovered?: { binding: PointBinding; at?: { x: number; y: number } };
+  /** Ends the entry animation where it is. */
+  private stopEntering: Array<() => void> = [];
+  /** Clip paths made in this draw. */
+  private clips = 0;
   /** What each mark stands for. */
-  private readonly bindings = new WeakMap<SVGElement, PointBinding>();
+  private bindings = new WeakMap<SVGElement, PointBinding>();
   /** Each series' total of y, for tooltips' percentage; worked out once. */
   private seriesTotals = new Map<BaseSeries, number>();
   private accessiblePoints: PointBinding[] = [];
@@ -617,6 +623,12 @@ export class FacetViz {
     try {
     this.boostHoverCleanups.forEach((cleanup) => cleanup());
     this.boostHoverCleanups = [];
+    const { hovered } = this;
+    if (hovered) this.leavePoint(hovered.binding);
+    this.stopEntering.forEach((stop) => stop());
+    this.stopEntering = [];
+    this.clips = 0;
+    this.bindings = new WeakMap();
     this.accessiblePoints = [];
     this.accessibleBySeries = new Map();
     this.hoverByX = new Map();
@@ -837,6 +849,7 @@ export class FacetViz {
       textScale: this.textScale(),
     });
 
+    this.renderer.finish();
     this.applyAccessibility();
     this.installCanvasEvents();
     this.installResizeHandles();
@@ -844,6 +857,10 @@ export class FacetViz {
     this.drawDrillUp(outer);
     if (this.animateNext) this.animateEnter();
     this.animateNext = false;
+    // The mark under the pointer may have stayed, and then the browser
+    // doesn't say again that the pointer is on it.
+    const still = hovered && hovered.binding.el.isConnected && this.bindings.get(hovered.binding.el);
+    if (still) this.enterPoint(still, hovered.at);
 
     this.events.emit("render", this);
     this.options.chart?.events?.render?.(this);
@@ -923,6 +940,11 @@ export class FacetViz {
       return;
     const duration = cfg.duration ?? 600;
     const easing = cfg.easing ?? "cubic-bezier(0.22, 1, 0.36, 1)";
+    const play = (el: SVGElement, frames: Keyframe[], timing: KeyframeAnimationOptions) => {
+      const animation = el.animate(frames, timing);
+      this.stopEntering.push(() => animation.finish?.());
+      return animation;
+    };
     const inverted = this.isInverted(this.series);
 
     const groups =
@@ -937,7 +959,7 @@ export class FacetViz {
             r.style.transformOrigin = inverted
               ? "left center"
               : "center bottom";
-            r.animate(
+            play(r, 
               [
                 { transform: inverted ? "scaleX(0)" : "scaleY(0)" },
                 { transform: "none" },
@@ -953,7 +975,7 @@ export class FacetViz {
       ) {
         g.querySelectorAll<SVGPathElement>("path").forEach((p) => {
           if (p.getAttribute("fill") !== "none") {
-            p.animate([{ opacity: 0 }, { opacity: 1 }], {
+            play(p, [{ opacity: 0 }, { opacity: 1 }], {
               duration,
               easing,
               delay,
@@ -964,16 +986,22 @@ export class FacetViz {
           const len = p.getTotalLength?.() ?? 0;
           if (!len) return;
           p.style.strokeDasharray = `${len}`;
-          const anim = p.animate(
+          const anim = play(
+            p,
             [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
             { duration: duration + 200, easing, delay, fill: "backwards" },
           );
           anim.onfinish = () => {
             p.style.strokeDasharray = "";
           };
+          this.stopEntering.push(() => {
+            anim.onfinish = null;
+            p.style.strokeDasharray = "";
+          });
         });
       } else {
-        g.animate(
+        play(
+          g,
           [
             { opacity: 0, transform: "translateY(8px)" },
             { opacity: 1, transform: "none" },
@@ -2043,7 +2071,7 @@ export class FacetViz {
       inverted,
       layer: "below",
     });
-    const existing = new Set(this.renderer.root.children);
+    const existing = new Set(this.renderer.drawn());
     this.drawSeries(visible, axisPlot, (s) => [xScaleFor(s), yScaleFor(s)], group, inverted, cctx, hits);
     // Clip series content to the plot so off-range data (e.g. after zoom) can't
     // spill past the axes.
@@ -2160,21 +2188,29 @@ export class FacetViz {
       } else if (boostable && !ownCanvas) {
         this.drawBoostSeries(s, cctx!, sx, sy, hits);
       } else {
-        s.render(this.seriesContext(s, plot, sx, sy, group, inverted, false));
+        this.renderSeries(s, this.seriesContext(s, plot, sx, sy, group, inverted, false));
       }
     }
+  }
+
+  /** Draw a series in SVG: one of the library's own keeps its elements. */
+  private renderSeries(s: BaseSeries, ctx: SeriesRenderContext): void {
+    if (isBuiltIn(s)) this.renderer.keep(`${s.type}-${s.index}`, () => s.render(ctx));
+    else s.render(ctx);
   }
 
   /** Clip the series groups added since `existing` was captured to the plot rect. */
   private clipToPlot(plot: Rect, existing: Set<Element>): void {
     const NS = "http://www.w3.org/2000/svg";
     const root = this.renderer.root;
-    let defs = root.querySelector("defs");
+    const drawn = this.renderer.drawn();
+    let defs = drawn.find((el) => el.localName === "defs");
     if (!defs) {
       defs = document.createElementNS(NS, "defs");
       root.insertBefore(defs, root.firstChild);
     }
-    const id = `facet-clip-${++svgResourceId}`;
+    // The same from draw to draw, so its series need no change.
+    const id = `facet-clip-${root.getAttribute("data-fv-chart")}-${++this.clips}`;
     const cp = document.createElementNS(NS, "clipPath");
     cp.setAttribute("id", id);
     // Explicitly set clipPathUnits to userSpaceOnUse to work around a Chrome
@@ -2191,11 +2227,11 @@ export class FacetViz {
     cp.appendChild(rect);
     defs.appendChild(cp);
 
-    for (const el of Array.from(root.children)) {
+    for (const el of drawn) {
       if (existing.has(el)) continue;
       const cls = el.getAttribute("class") ?? "";
       if (cls.includes("facet-series") || cls.includes("facet-boost"))
-        el.setAttribute("clip-path", `url(#${id})`);
+        this.renderer.attr(el as SVGElement, { "clip-path": `url(#${id})` });
     }
   }
 
@@ -2262,7 +2298,7 @@ export class FacetViz {
     canvas.style.width = `${plot.width}px`;
     canvas.style.height = `${plot.height}px`;
     fo.appendChild(canvas);
-    this.renderer.root.appendChild(fo);
+    this.renderer.add(fo);
     let c: CanvasRenderingContext2D | null = null;
     try {
       c = canvas.getContext("2d");
@@ -3226,7 +3262,7 @@ export class FacetViz {
 
       // Every series in the pane reads on its scale (no second axis here),
       // on the pane's own canvas past the boost threshold.
-      const existing = new Set(this.renderer.root.children);
+      const existing = new Set(this.renderer.drawn());
       const group = this.groupInfo(list);
       const cctx = boost ? this.createBoostCanvas(r) : null;
       this.drawSeries(list, r, () => (inverted ? [valScale, catScale] : [catScale, valScale]), group, inverted, cctx, hits);
@@ -3284,7 +3320,7 @@ export class FacetViz {
         ctx.radialValueMax = radialValueMax;
         ctx.radialSeriesIndex = radialSeriesIndex.get(s.index) ?? 0;
       }
-      s.render(ctx);
+      this.renderSeries(s, ctx);
     }
   }
 
@@ -4012,7 +4048,7 @@ export class FacetViz {
         ),
       );
     }
-    if (valueLabels) this.renderer.root.appendChild(valueLabels);
+    if (valueLabels) this.renderer.add(valueLabels);
     if (inverted) {
       const labelOverlay = this.renderer.group(
         { class: "facet-polar-axis-label-overlay" },
@@ -4255,7 +4291,7 @@ export class FacetViz {
         scale: new CategoryScale({ categories: keys, range: inverted ? [r.y, r.y + r.height] : [r.x, r.x + r.width] }),
       };
     });
-    const existing = new Set(this.renderer.root.children);
+    const existing = new Set(this.renderer.drawn());
     for (const s of aggSeries) {
       const valScale = onAxis(s, 1) ? valScale1 : valScale0;
       for (const pane of panes) {
@@ -4270,7 +4306,7 @@ export class FacetViz {
           inverted,
           false,
         );
-        s.withPoints(points).render(ctx);
+        this.renderSeries(s.withPoints(points), ctx);
       }
     }
     // Clip series content to the plot — a zero-anchored column's baseline is
@@ -5561,8 +5597,7 @@ export class FacetViz {
     const host = group.hosts?.get(s);
     const bind = (el: SVGElement, p: Point, opts: Partial<PointBinding>) => {
       if (!s.options.inert) return this.bindPoint(el, s, p, opts);
-      el.setAttribute("aria-hidden", "true");
-      el.setAttribute("pointer-events", "none");
+      this.renderer.attr(el, { "aria-hidden": "true", "pointer-events": "none" });
     };
     const ctx: SeriesRenderContext = {
       renderer: this.renderer,
@@ -5622,45 +5657,51 @@ export class FacetViz {
       for (const binding of found) handle(binding, event);
     }, true);
 
-    const enter = (b: PointBinding) => {
-      if (this.tooltip) {
-        this.tooltip.show(this.tooltipContext(b.series, b.point), b.series.options.tooltip);
-        this.showCrosshair(b.series, b.point);
-      }
-      b.onHover?.(true);
-    };
-    const leave = (b: PointBinding) => {
-      if (this.tooltip) {
-        this.tooltip.hide();
-        this.hideCrosshair();
-      }
-      b.onHover?.(false);
-    };
-    on("mouseenter", (b) => {
-      for (const each of this.hoveredWith(b)) this.highlight(each);
-      enter(b);
-    }, false);
-    on("mouseleave", (b) => {
-      for (const each of this.hoveredWith(b)) this.unhighlight(each);
-      leave(b);
-    }, false);
+    const keyboard = () => this.options.accessibility?.enabled !== false && this.options.accessibility?.keyboardNavigation !== false;
+    on("mouseenter", (b, e) => this.enterPoint(b, { x: e.clientX, y: e.clientY }), false);
+    on("mouseleave", (b) => this.leavePoint(b), false);
     on("focus", (b) => {
       this.makeTabStop(b);
-      if (this.options.accessibility?.enabled === false || this.options.accessibility?.keyboardNavigation === false) return;
-      enter(b);
-      const rect = b.el.getBoundingClientRect();
-      this.tooltip?.move(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      if (keyboard()) this.enterPoint(b);
     }, false);
-    on("blur", (b) => {
-      if (this.options.accessibility?.enabled === false || this.options.accessibility?.keyboardNavigation === false) return;
-      leave(b);
-    }, false);
-    on("mousemove", (_b, e) => this.tooltip?.move(e.clientX, e.clientY), true);
+    on("blur", (b) => { if (keyboard()) this.leavePoint(b); }, false);
+    on("mousemove", (_b, e) => {
+      if (this.hovered?.at) this.hovered.at = { x: e.clientX, y: e.clientY };
+      this.tooltip?.move(e.clientX, e.clientY);
+    }, true);
     on("pointerdown", (b) => this.makeTabStop(b), true);
     on("keydown", (b, e) => this.pointKey(b, e), true);
     on("contextmenu", (b, e) => this.handlePointEvent("contextMenu", b.series, b.point, e), true);
     for (const [type, kind] of [["click", "click"], ["mouseover", "mouseOver"], ["mouseout", "mouseOut"]] as const)
       on(type, (b, e) => { if (b.events) this.handlePointEvent(kind, b.series, b.point, e); }, true);
+  }
+
+  /** The pointer is on a point, or the focus where there is no `at`. */
+  private enterPoint(b: PointBinding, at?: { x: number; y: number }): void {
+    this.hovered = { binding: b, at };
+    // A focused mark has its own ring.
+    if (at) for (const each of this.hoveredWith(b)) this.highlight(each);
+    else this.makeTabStop(b);
+    if (this.tooltip) {
+      this.tooltip.show(this.tooltipContext(b.series, b.point), b.series.options.tooltip);
+      this.showCrosshair(b.series, b.point);
+      if (!at) {
+        const rect = b.el.getBoundingClientRect();
+        at = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }
+      this.tooltip.move(at.x, at.y);
+    }
+    b.onHover?.(true);
+  }
+
+  private leavePoint(b: PointBinding): void {
+    if (this.hovered?.at) for (const each of this.hoveredWith(b)) this.unhighlight(each);
+    this.hovered = undefined;
+    if (this.tooltip) {
+      this.tooltip.hide();
+      this.hideCrosshair();
+    }
+    b.onHover?.(false);
   }
 
   private tooltipContext(s: BaseSeries, p: Point): TooltipContext {
@@ -5702,31 +5743,32 @@ export class FacetViz {
     let exposed = this.accessibleBySeries.get(s);
     if (!exposed) this.accessibleBySeries.set(s, (exposed = new Set()));
     if (exposed.has(p)) {
-      el.setAttribute("aria-hidden", "true");
+      this.renderer.attr(el, { "aria-hidden": "true" });
       return;
     }
 
     exposed.add(p);
     this.accessiblePoints.push(binding);
-    el.classList.add("facet-a11y-point");
-    el.setAttribute("role", "img");
-    el.setAttribute("aria-roledescription", "data point");
-    el.setAttribute("aria-label", this.pointAccessibilityLabel(s, p));
+    this.renderer.addClass(el, "facet-a11y-point");
+    this.renderer.attr(el, {
+      role: "img",
+      "aria-roledescription": "data point",
+      "aria-label": this.pointAccessibilityLabel(s, p),
+    });
 
     if (accessibility?.keyboardNavigation === false) return;
     binding.focusable = true;
-    el.setAttribute("tabindex", this.accessiblePoints.length === 1 ? "0" : "-1");
-    el.setAttribute(
-      "aria-keyshortcuts",
-      "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space ContextMenu Shift+F10",
-    );
+    this.renderer.attr(el, {
+      tabindex: this.accessiblePoints.length === 1 ? "0" : "-1",
+      "aria-keyshortcuts": "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space ContextMenu Shift+F10",
+    });
   }
 
   /** Tab comes back to this point. */
   private makeTabStop(binding: PointBinding): void {
     if (!binding.focusable) return;
     for (const entry of this.accessiblePoints)
-      entry.el.setAttribute("tabindex", entry === binding ? "0" : "-1");
+      this.renderer.attr(entry.el, { tabindex: entry === binding ? "0" : "-1" });
   }
 
   private pointKey(binding: PointBinding, event: KeyboardEvent): void {
@@ -6326,7 +6368,9 @@ export class FacetViz {
       preserveAxisRange: options.xAxis === undefined && options.yAxis === undefined,
       keepDrill: options.series === undefined && options.drilldown === undefined,
       setupReflow: true,
-      animate: true,
+      // New data or another type comes in as a new chart does; the rest is
+      // a change to the one there.
+      animate: options.series !== undefined || options.chart?.type !== undefined,
     });
   }
 
@@ -6387,7 +6431,7 @@ export class FacetViz {
       preserveAxisRange: true,
       keepDrill: true,
       setupReflow: false,
-      animate: true,
+      animate: false,
     });
   }
 

@@ -1,5 +1,5 @@
 import { TreegraphSeries } from "../../series/treegraph.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerTreegraphSeries = () => registerSeriesType("treegraph", TreegraphSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerTreegraphSeries = () => registerBuiltIn(["treegraph"], TreegraphSeries);
 registerTreegraphSeries();
 export { TreegraphSeries };

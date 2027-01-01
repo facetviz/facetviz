@@ -45,3 +45,15 @@ export function registerSeriesTypes(
 export function isSeriesTypeRegistered(type: string): boolean {
   return Object.prototype.hasOwnProperty.call(REGISTRY, type);
 }
+
+/** The library's own series, which draw as `Renderer.keep` asks. */
+const builtIn = new WeakSet<SeriesConstructor>();
+
+export function registerBuiltIn(types: readonly ChartType[], ctor: SeriesConstructor): void {
+  builtIn.add(ctor);
+  registerSeriesTypes(types, ctor);
+}
+
+export function isBuiltIn(series: BaseSeries): boolean {
+  return builtIn.has(series.constructor as SeriesConstructor);
+}

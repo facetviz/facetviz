@@ -1,5 +1,5 @@
 import { LineSeries } from "../../series/line.js";
-import { registerSeriesTypes } from "../../series/registry.js";
-export const registerLineSeries = () => registerSeriesTypes(["line", "spline", "step"], LineSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerLineSeries = () => registerBuiltIn(["line", "spline", "step"], LineSeries);
 registerLineSeries();
 export { LineSeries };

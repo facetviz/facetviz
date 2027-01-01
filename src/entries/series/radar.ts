@@ -1,5 +1,5 @@
 import { RadarSeries } from "../../series/radar.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerRadarSeries = () => registerSeriesType("radar", RadarSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerRadarSeries = () => registerBuiltIn(["radar"], RadarSeries);
 registerRadarSeries();
 export { RadarSeries };

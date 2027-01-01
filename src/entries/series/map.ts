@@ -1,5 +1,5 @@
 import { MapSeries } from "../../series/map.js";
-import { registerSeriesType } from "../../series/registry.js";
-export const registerMapSeries = () => registerSeriesType("map", MapSeries);
+import { registerBuiltIn } from "../../series/registry.js";
+export const registerMapSeries = () => registerBuiltIn(["map"], MapSeries);
 registerMapSeries();
 export { MapSeries };
