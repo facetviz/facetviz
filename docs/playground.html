@@ -4,6 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FacetViz Playground</title>
+    <meta name="description" content="Edit a FacetViz config and see the chart change as you type." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="FacetViz" />
+    <meta property="og:title" content="FacetViz Playground" />
+    <meta property="og:description" content="Edit a FacetViz config and see the chart change as you type." />
+    <meta property="og:url" content="https://facetviz.github.io/facetviz/playground.html" />
+    <meta property="og:image" content="https://facetviz.github.io/facetviz/assets/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Charts drawn with FacetViz" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script src="./docs-theme.js"></script>
     <style>
       :root {
@@ -282,6 +293,9 @@
       }
 
       @media (max-width: 820px) {
+        .topnav {
+          flex-wrap: wrap;
+        }
         main {
           grid-template-columns: 1fr;
           grid-template-rows: 45% 55%;
@@ -353,7 +367,7 @@
     </main>
 
     <script type="module">
-      import { FacetViz, FacetTable, FacetCard, pivotData } from "./lib/facetviz.js";
+      import { FacetViz, FacetTable, FacetCard, pivotData, themed, onPageTheme } from "./site.js";
       import { EXAMPLES } from "./examples-data.js";
 
       const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
@@ -1820,10 +1834,10 @@
           const isCard = !isTable && Object.hasOwn(config, "value");
           preview.classList.toggle("table-preview", isTable);
           previewInstance = isTable
-            ? new FacetTable(preview, config)
+            ? new FacetTable(preview, themed(config))
             : isCard
-              ? new FacetCard(preview, config)
-              : new FacetViz(preview, config);
+              ? new FacetCard(preview, themed(config))
+              : new FacetViz(preview, themed(config));
           errorEl.classList.remove("show");
           setStatus(true, `${isTable ? "table" : isCard ? "card" : "chart"} rendered ✓`);
         } catch (e) {
@@ -1873,6 +1887,8 @@
         }
       });
       presetSel.addEventListener("change", () => loadPreset(presetSel.value));
+
+      onPageTheme(render);
 
       // Re-fit chart on resize.
       let rs;
