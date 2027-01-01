@@ -1,0 +1,20 @@
+name: Request
+description: A new option, chart type or other improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to show or do?
+      description: The goal, rather than the option you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it look?
+      description: A config, a sketch, or a link to a chart like it.

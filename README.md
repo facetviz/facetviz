@@ -77,6 +77,9 @@ npm test
 npm run dev
 ```
 
+[CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the tests and how to send a
+change.
+
 ### Releasing
 
 1. In a pull request, set the version with `npm version <version> --no-git-tag-version`
