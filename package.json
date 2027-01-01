@@ -61,6 +61,7 @@
     "test:visual:typecheck": "tsc -p test/visual/tsconfig.json",
     "test:visual:update": "playwright test --update-snapshots=all",
     "test:performance": "playwright test -c playwright.performance.config.ts",
+    "performance:record": "FACETVIZ_RECORD=1 playwright test -c playwright.performance.config.ts steps",
     "test:performance:typecheck": "tsc -p test/performance/tsconfig.json",
     "test:api": "node scripts/check-api.mjs",
     "docs:generate": "node scripts/generate-docs.mjs",
