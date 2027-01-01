@@ -45,6 +45,7 @@ import type { GanttPointOptions } from "../series/gantt.js";
 import type { CalendarPointOptions } from "../series/calendar.js";
 import type { GaugeSeriesOptions } from "../series/gauge.js";
 import type { BumpSeriesOptions } from "../series/bump.js";
+import type { WaffleSeriesOptions } from "../series/waffle.js";
 import type { HistogramSeriesOptions } from "../series/histogram.js";
 import type { PieSeriesOptions } from "../series/pie.js";
 import type { BubbleSeriesOptions } from "../series/bubble.js";
@@ -102,6 +103,7 @@ export type BuiltInChartType =
   | "path" // points joined in the order given: a connected scatter plot
   | "polygon" // a closed, filled shape through its points
   | "bump" // ranks over time: each series at its place among the others
+  | "waffle" // shares of a whole as a grid of squares
   | "sparkline"; // tiny axis-less trend line, one per table cell/row
 
 /**
@@ -191,6 +193,7 @@ export interface SeriesOptions
     GaugeSeriesOptions,
     HistogramSeriesOptions,
     BumpSeriesOptions,
+    WaffleSeriesOptions,
     PieSeriesOptions,
     BubbleSeriesOptions,
     ScatterSeriesOptions,

@@ -54,6 +54,8 @@ Only for bundles made from `facetviz/core`; `facetviz` and
 - **Bump charts** (#29): `bump` ranks the visible series at each x and draws
   each one's place over time. `locale.words` has a new word, `rank`, and value
   axes a new option, `roundEnds: false`, to end at the data.
+- **Waffle charts** (#30): `waffle` draws shares of a whole as a grid of
+  squares.
 
 ### Faster
 

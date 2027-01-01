@@ -625,6 +625,7 @@ Use this decision order:
 | Relationship between two numbers | `scatter` | x and y are continuous | Categorical x |
 | Relationship plus magnitude | `bubble` | z is meaningful and nonnegative | Precise z comparisons |
 | Who is ahead over time, among a few | `bump` | the same x values in each series | How far ahead; use `line` |
+| One share of a whole, easy to count | `waffle` | 1–4 nonnegative parts | Many parts, or shares under 1% |
 | Two measures moving together through time | `path` | points in time order, each named by its time | Many crossings; use two lines |
 | Distribution of raw values | `histogram` | Raw numeric observations | Already aggregated bins |
 | Distribution by category | `boxplot` | Five-number summaries/outliers | Audience cannot read boxplots |
@@ -700,6 +701,7 @@ tick             column-width line at each value, not zero-anchored -- a dot plo
 path             points joined in the order given: a connected scatter plot
 polygon          a closed, filled shape through its points
 bump             ranks over time: each series at its place among the others
+waffle           shares of a whole as a grid of squares
 sparkline        tiny axis-less trend line, one per table cell/row
 ```
 
