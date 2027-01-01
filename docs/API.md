@@ -2113,7 +2113,9 @@ child series.
 | `pointDescriptionFormatter` | `(context) => string` | generated label                  | Override each point's screen-reader description. Context contains `seriesName`, `seriesIndex`, `pointIndex`, `x`, `y`, `low`, `high`, and `point`. |
 
 SVG data marks use roving `tabindex`, so a chart with many points does not add
-one page-level Tab stop per mark. Focus also shows the point tooltip. Canvas
+one page-level Tab stop per mark. Focus also shows the point tooltip, and a
+screen reader reads it after the point's label where it says more: a unit, a
+`formatter`'s text, or the other series of a shared tooltip. Canvas
 boost mode retains the chart-level description but intentionally does not expose
 thousands of individual focus targets.
 

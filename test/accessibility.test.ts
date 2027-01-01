@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { FacetViz, type AccessibilityPointContext } from '../src/index.js';
+import { FacetViz, type AccessibilityPointContext, type ChartOptions } from '../src/index.js';
 
 function container(): HTMLElement {
   const el = document.createElement('div');
@@ -103,7 +103,7 @@ describe('accessibility', () => {
       series: [{ name: 'Change', data: [['A', 2, 7], ['B', 4, 9]] }],
     });
     expect(el.querySelectorAll('.facet-a11y-point')).toHaveLength(2);
-    expect(el.querySelectorAll('[aria-hidden="true"]')).toHaveLength(2);
+    expect(el.querySelectorAll('svg [aria-hidden="true"]')).toHaveLength(2);
   });
 
   it('can disable keyboard navigation or all accessibility metadata', () => {
@@ -123,5 +123,55 @@ describe('accessibility', () => {
     expect(root.hasAttribute('role')).toBe(false);
     expect(root.hasAttribute('aria-label')).toBe(false);
     expect(el.querySelector('.facet-a11y-point')).toBeNull();
+  });
+
+  describe('tooltip of a focused point', () => {
+    const heard = (el: HTMLElement, point: Element) => {
+      const id = point.getAttribute('aria-describedby');
+      return id && el.querySelector(`#${id}`)!.textContent;
+    };
+    const focusFirst = (options: ChartOptions) => {
+      const el = container();
+      const chart = new FacetViz(el, {
+        chart: { type: 'column', animation: false },
+        xAxis: { categories: ['Jan', 'Feb'] },
+        series: [{ name: 'North', data: [5, 3] }, { name: 'South', data: [2, 4] }],
+        ...options,
+      });
+      const point = el.querySelector<SVGElement>('.facet-a11y-point')!;
+      point.focus();
+      return { el, chart, point };
+    };
+
+    it('is its description where it says more than the label', () => {
+      const unit = focusFirst({ tooltip: { valuePrefix: '$', valueDecimals: 2 } });
+      expect(heard(unit.el, unit.point)).toBe('Jan, North: $5.00');
+      const shared = focusFirst({ tooltip: { shared: true } });
+      expect(heard(shared.el, shared.point)).toBe('Jan, North: 5, South: 2');
+      const custom = focusFirst({ tooltip: { formatter: () => '<div>Up 4%</div><div>on last year</div>' } });
+      expect(heard(custom.el, custom.point)).toBe('Up 4%, on last year');
+    });
+
+    it('is not repeated where the label says it all', () => {
+      const { el, point } = focusFirst({});
+      expect(heard(el, point)).toBeNull();
+    });
+
+    it('goes when the focus does, and comes back after an update', () => {
+      const { el, chart, point } = focusFirst({ tooltip: { valueSuffix: ' kg' } });
+      chart.update({ title: { text: 'New' } });
+      const focused = document.activeElement!;
+      expect(heard(el, focused)).toBe('Jan, North: 5 kg');
+      (focused as SVGElement).blur();
+      expect(heard(el, point)).toBeNull();
+      expect(heard(el, focused)).toBeNull();
+    });
+
+    it('is not read on its own, nor for a series without one', () => {
+      const { el } = focusFirst({});
+      expect(el.querySelector('.facet-tooltip')!.getAttribute('aria-hidden')).toBe('true');
+      const off = focusFirst({ tooltip: { valueSuffix: ' kg' }, series: [{ name: 'North', data: [5], tooltip: { enabled: false } }] });
+      expect(heard(off.el, off.point)).toBeNull();
+    });
   });
 });

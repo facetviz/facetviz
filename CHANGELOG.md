@@ -15,6 +15,15 @@ FacetViz is on 0.x. Until 1.0:
 
 Pin `~0.5.0` to take only patches.
 
+## Unreleased
+
+### Fixed
+
+- **Screen readers hear a point's tooltip** (#32). With the point focused, it
+  is read after the point's label where it says more: a unit, a `formatter`'s
+  text, or the other series of a shared tooltip. An invisible tooltip can no
+  longer be read on its own.
+
 ## 0.5.0 — 2027-01-01
 
 ### Breaking

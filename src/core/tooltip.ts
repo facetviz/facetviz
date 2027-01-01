@@ -14,10 +14,14 @@ interface ContainerAnchorState {
   originalPosition: string;
 }
 
+let descriptions = 0;
+
 const containerAnchors = new WeakMap<HTMLElement, ContainerAnchorState>();
 
 export class Tooltip {
   private el: HTMLDivElement;
+  /** The tooltip's text for screen readers, which a focused mark points to. */
+  private description = document.createElement('div');
   private options: TooltipOptions;
   private anchorState: ContainerAnchorState;
 
@@ -25,6 +29,11 @@ export class Tooltip {
     this.options = options;
     this.el = document.createElement('div');
     this.el.className = 'facet-tooltip';
+    // Its text stays there while it can't be seen, so reading on past the
+    // chart must not come to it.
+    this.el.setAttribute('aria-hidden', 'true');
+    this.description.hidden = true;
+    this.description.id = `facet-tooltip-text-${++descriptions}`;
     Object.assign(this.el.style, {
       position: 'absolute',
       // Pin at the origin up front -- otherwise, with no top/left yet (only
@@ -68,7 +77,7 @@ export class Tooltip {
         container.style.position = 'relative';
       }
     }
-    container.appendChild(this.el);
+    container.append(this.el, this.description);
   }
 
   show(ctx: TooltipContext, seriesTip?: SeriesTooltipOptions): void {
@@ -78,6 +87,23 @@ export class Tooltip {
     if (seriesTip?.enabled === false && !ctx.points?.length) return;
     this.el.innerHTML = withLocale(this.locale?.(), () => this.content(ctx, seriesTip));
     this.el.style.opacity = '1';
+  }
+
+  /**
+   * Gives a focused mark the tooltip as its description, if it says more than
+   * the mark's own label: a unit, a formatter's text, the other series at
+   * that x.
+   */
+  describe(mark: Element): void {
+    if (this.el.style.opacity !== '1') return;
+    const content = document.createElement('template');
+    content.innerHTML = this.el.innerHTML.replace(/<br\b[^>]*>|<\/(?:div|p|li|tr|td|th|h\d)>/gi, ', $&');
+    const text = (content.content.textContent ?? '').replace(/●/g, '').replace(/\s+/g, ' ').replace(/(?:\s*,)+(?=\s|$)/g, ',').replace(/^[,\s]+|[,\s]+$/g, '');
+    const words = (s: string) => s.split(/[\s,:]+/);
+    const known = new Set(words(mark.getAttribute('aria-label') ?? ''));
+    if (words(text).every((w) => known.has(w))) return;
+    this.description.textContent = text;
+    mark.setAttribute('aria-describedby', this.description.id);
   }
 
   move(clientX: number, clientY: number): void {
@@ -108,6 +134,7 @@ export class Tooltip {
 
   destroy(): void {
     this.el.remove();
+    this.description.remove();
     this.anchorState.count--;
     if (this.anchorState.count === 0) {
       if (this.anchorState.changed)
