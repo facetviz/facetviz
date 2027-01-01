@@ -1269,17 +1269,17 @@ a border are opt-in.
 
 ## TooltipOptions
 
-| Key               | Type                              | Default | Description                                                                                                                                                                                                         |
-| ----------------- | --------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`         | `boolean`                         | `true`  | Show tooltips. Set `false` to disable globally.                                                                                                                                                                     |
-| `format`          | `string`                          | –       | HTML token string: `{series}`, `{name}`, `{x}`, `{y}`, `{percentage}`, `{total}`, `{low}`, `{high}`, `{point.<field>}`, with format specs like `{y:$,.0f}`. See [Text & label formatting](#text--label-formatting). |
-| `formatter`       | `(ctx: TooltipContext) => string` | –       | Custom HTML content (overrides `format`).                                                                                                                                                                           |
-| `shared`          | `boolean`                         | `false` | Combine all points at an x into one tooltip.                                                                                                                                                                        |
-| `backgroundColor` | `string`                          | –       | Tooltip background.                                                                                                                                                                                                 |
-| `borderColor`     | `string`                          | –       | Tooltip border.                                                                                                                                                                                                     |
-| `valuePrefix`     | `string`                          | –       | Prepended to numeric values.                                                                                                                                                                                        |
-| `valueSuffix`     | `string`                          | –       | Appended to numeric values.                                                                                                                                                                                         |
-| `valueDecimals`   | `number`                          | –       | Fixed decimal places.                                                                                                                                                                                               |
+| Key               | Type                              | Default | Description                                                                                                                                                                                                                                                    |
+| ----------------- | --------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`         | `boolean`                         | `true`  | Show tooltips. Set `false` to disable globally.                                                                                                                                                                                                                |
+| `format`          | `string`                          | –       | HTML to trust, with tokens: `{series}`, `{name}`, `{x}`, `{y}`, `{percentage}`, `{total}`, `{low}`, `{high}`, `{point.<field>}`, with format specs like `{y:$,.0f}`. See [Trusted HTML](#trusted-html) and [Text & label formatting](#text--label-formatting). |
+| `formatter`       | `(ctx: TooltipContext) => string` | –       | Returns HTML to trust (overrides `format`). See [Trusted HTML](#trusted-html).                                                                                                                                                                                 |
+| `shared`          | `boolean`                         | `false` | Combine all points at an x into one tooltip.                                                                                                                                                                                                                   |
+| `backgroundColor` | `string`                          | –       | Tooltip background.                                                                                                                                                                                                                                            |
+| `borderColor`     | `string`                          | –       | Tooltip border.                                                                                                                                                                                                                                                |
+| `valuePrefix`     | `string`                          | –       | Prepended to numeric values.                                                                                                                                                                                                                                   |
+| `valueSuffix`     | `string`                          | –       | Appended to numeric values.                                                                                                                                                                                                                                    |
+| `valueDecimals`   | `number`                          | –       | Fixed decimal places.                                                                                                                                                                                                                                          |
 
 `SeriesTooltipOptions` is the subset `{ format, formatter, valuePrefix,
 valueSuffix, valueDecimals }`, settable per series.
@@ -1290,6 +1290,21 @@ color, points? }` — `box` is the five-number summary for boxplots; `points` is
 present when `shared` is on.
 
 Boxplot and range series get sensible default multi-line tooltips automatically.
+
+### Trusted HTML
+
+A tooltip shows its `format`, and what its `formatter` returns, as HTML, so that
+it can have bold text and line breaks. Whoever writes them can run a script in
+your page.
+
+- **Your data is safe in a `format`.** The values put in place of its tokens are
+  escaped, as they are in the default tooltips. Only the format itself is not.
+- **A `formatter` escapes nothing.** Escape names and other text from your data
+  before you return them.
+- **Chart options from someone else**, such as a saved or shared configuration:
+  remove `format` from every `tooltip` in them, those of series and nested charts
+  included, or set a [Content Security Policy](https://developer.mozilla.org/docs/Web/HTTP/Guides/CSP)
+  that allows no inline scripts. `validateChartOptions()` does not check for this.
 
 ---
 

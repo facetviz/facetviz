@@ -35,6 +35,8 @@ When asked to create a chart or chart table:
    error before render. Use `validation:{mode:'error'}` when later runtime
    updates must be guarded too. Do not pass a whole `FacetTableOptions` object
    to `validateChartOptions`; it validates chart options, not table structure.
+   It does not make options safe: also remove `format` from every `tooltip` in
+   untrusted options, since it is shown as HTML.
 
 ```ts
 import { FacetViz } from 'facetviz';
@@ -1072,9 +1074,10 @@ Type-specific series options:
 - Use `legend.enabled:false` for a single obvious series. Single-series
   point-legend charts (`pie`, `donut`, `radialbar`) still benefit from a legend
   when labels are not shown; stacked radial bars use one legend item per series.
-- Default tooltip formatting safely escapes substituted data. A custom
-  `tooltip.formatter` returns trusted HTML; never insert untrusted strings into
-  it without escaping.
+- Default tooltips, and the values substituted in a `tooltip.format`, are
+  escaped. The `format` string itself is trusted HTML: never take it from, or
+  build it with, untrusted input. A `tooltip.formatter` returns trusted HTML
+  too; never insert untrusted strings into it without escaping.
 
 Formatting tokens for labels/tooltips: `{x}`, `{y}`, `{name}`, `{series}`,
 `{percentage}`, `{total}`, `{low}`, `{high}`, `{point.<field>}` (your own
@@ -1331,6 +1334,7 @@ Before returning generated chart code, verify:
 - Do not enable markers and data labels for thousands of line points.
 - Do not hard-code a series color if it should respond to palette/theme updates.
 - Do not rely on legend color alone to explain a chart.
-- Do not pass raw HTML from untrusted data through a tooltip formatter.
+- Do not pass raw HTML from untrusted data through a tooltip `format` or
+  `formatter`.
 - Do not guess unsupported options from another charting library; consult
   `docs/API.md` when an option is not listed here.
