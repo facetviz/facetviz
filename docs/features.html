@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>FacetViz — Feature guide</title>
   <meta name="description" content="Learn every major FacetViz capability through focused explanations, small copyable configurations, and live charts." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FacetViz" />
+  <meta property="og:title" content="FacetViz — Feature guide" />
+  <meta property="og:description" content="Learn every major FacetViz capability through focused explanations, small copyable configurations, and live charts." />
+  <meta property="og:url" content="https://facetviz.github.io/facetviz/features.html" />
+  <meta property="og:image" content="https://facetviz.github.io/facetviz/assets/preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Charts drawn with FacetViz" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script src="./docs-theme.js"></script>
   <link rel="stylesheet" href="./lib/hljs-github-dark.css" />
   <link rel="stylesheet" href="./style.css" />
@@ -111,7 +121,7 @@
           </article>
           <article class="feature-doc compact" id="chart-types">
             <div class="feature-label"><span>Chart families</span><code>chart.type</code></div>
-            <h3>Choose from 35+ focused renderers</h3>
+            <h3>Choose from 40+ focused renderers</h3>
             <p>Cover comparison, change, distribution, relationship, flow, hierarchy, schedules, finance, and compact KPI views. Set one default type on the chart or override it per series.</p>
             <div class="type-sampler" aria-label="Chart type examples">
               <span>column</span><span>line</span><span>scatter</span><span>boxplot</span><span>heatmap</span><span>sankey</span><span>gantt</span><span>gauge</span>
@@ -530,13 +540,13 @@ series: [{
           chart: { type: 'line', height: 270 },
           title: { text: 'Activation rate' },
           xAxis: { categories: months },
-          yAxis: { min: 40, max: 80, labels: { format: '{value:.0f}%' }, plotBands: [{ from: 65, to: 80, color: '#dcfce7', label: { text: 'Target zone' } }] },
+          yAxis: { min: 40, max: 80, labels: { format: '{value:.0f}%' }, plotBands: [{ from: 65, to: 80, color: 'rgba(34, 197, 94, 0.15)', label: { text: 'Target zone' } }] },
           legend: { enabled: false },
           annotations: [{ x: 'Mar', y: 68, text: 'Onboarding v2', shape: 'callout', dx: 16, dy: -24 }],
           series: [{ name: 'Activation', marker: { enabled: true }, data: [52, 58, 68, 74] }],
         },
         snippet: `yAxis: {
-  plotBands: [{ from: 65, to: 80, color: '#dcfce7' }],
+  plotBands: [{ from: 65, to: 80, color: 'rgba(34, 197, 94, 0.15)' }],
 },
 annotations: [{
   x: 'Mar', y: 68,

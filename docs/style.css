@@ -298,6 +298,9 @@ pre code { font-family: var(--mono); background: none; padding: 0; color: #e6edf
 
 /* ---- Mobile ---- */
 .menu-btn { display: none; }
+/* A long word of code breaks rather than widen the page. */
+:not(pre) > code { overflow-wrap: anywhere; }
+
 @media (max-width: 900px) {
   .layout { grid-template-columns: 1fr; }
   .side { position: fixed; z-index: 40; width: 236px; top: var(--nav-h); left: 0; height: calc(100vh - var(--nav-h)); background: var(--panel); transform: translateX(-100%); transition: transform .2s; }
@@ -323,8 +326,14 @@ pre code { font-family: var(--mono); background: none; padding: 0; color: #e6edf
   .extension-card pre { min-height: 190px; }
   .next-step { align-items: flex-start; flex-direction: column; }
 }
+.side-pages { display: none; }
 @media (max-width: 640px) {
+  .side-pages { display: block; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
   .topbar { gap: 10px; padding: 0 12px; }
+  /* Large text takes its room from the name, not from the page's width. */
+  .topbar .brand { min-width: 0; overflow: hidden; }
+  .topbar .btn, .brand .mark { flex: none; }
+  .topbar .spacer { min-width: 0; }
   .topnav { display: none; }
   .topbar > .btn.primary { padding: 8px 10px; }
   .docs-theme-toggle { min-width: 38px; padding: 8px 10px; }

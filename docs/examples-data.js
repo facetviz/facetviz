@@ -1022,6 +1022,7 @@ export const EXAMPLES = [
       label: "99.99% availability",
       footer: "No incidents in the last 24 hours",
       accessibility: { description: "Platform health is healthy across all regions" },
+      theme: "light",
       style: {
         root: { borderColor: "#86efac", background: "#f0fdf4" },
         value: { color: "#15803d" },
@@ -1211,16 +1212,16 @@ export const EXAMPLES = [
       columns: [
         { key: "product", header: "Product", sortable: true, filterable: { placeholder: "Find product" }, style: { fontWeight: 600 } },
         { key: "region", header: "Region", sortable: true, filterable: true },
-        { key: "revenue", header: "Revenue", role: "value", format: "{value:$,.0f}", sortable: true, style: { color: "#1d4ed8" }, headerStyle: { backgroundColor: "#dbeafe", color: "#1e3a8a" } },
+        { key: "revenue", header: "Revenue", role: "value", format: "{value:$,.0f}", sortable: true, style: { color: "light-dark(#1d4ed8, #93c5fd)" }, headerStyle: { backgroundColor: "#dbeafe", color: "#1e3a8a" } },
         { key: "growth", header: "Growth", role: "value", horizontalAlign: "right" },
       ],
       layout: { rowDensity: "comfortable", wrapText: false },
       appearance: {
         rowsAndColumns: {
           bandedRows: true,
-          bandedRowsAlternateColor: "#f8fafc",
+          bandedRowsAlternateColor: "rgba(99, 102, 241, 0.06)",
           highlightRowOnHover: true,
-          hoverColor: "#eef2ff",
+          hoverColor: "rgba(99, 102, 241, 0.14)",
         },
         borders: { horizontalBorders: true, borderColor: "#e2e8f0" },
       },
@@ -1296,7 +1297,7 @@ export const EXAMPLES = [
           format: "{value:$,.0f}",
           sortable: true,
           filterable: true,
-          style: { color: "#1d4ed8" },
+          style: { color: "light-dark(#1d4ed8, #93c5fd)" },
           headerStyle: { backgroundColor: "#dbeafe", color: "#1e3a8a" },
         },
         { key: "growth", header: "YoY", width: 80, horizontalAlign: "center", verticalAlign: "middle", filterable: true, style: { fontWeight: 600 } },
@@ -1782,7 +1783,7 @@ new FacetTable(el, {
         {
           type: "errorbar",
           name: "Error",
-          color: "#333",
+          color: "#888",
           data: [
             ["Jan", 4, 6],
             ["Feb", 5, 7.5],
@@ -1833,7 +1834,6 @@ new FacetTable(el, {
         polar: true,
         inverted: true,
         polarInnerSize: "18%",
-        polarInnerBackgroundColor: "#ffffff",
         height: 350,
       },
       title: { text: "Completion by tier" },
@@ -2027,7 +2027,6 @@ new FacetTable(el, {
         type: "column",
         polar: true,
         polarInnerSize: "44%",
-        polarInnerBackgroundColor: "#ffffff",
         polarGridLineMode: "sector",
         height: 350,
       },
