@@ -90,6 +90,8 @@ export function validateChartOptions(options: unknown): ChartValidationResult {
     add("chart.object", "error", "chart", "chart must be an object.");
   const chartRecord = isRecord(chart) ? chart : {};
 
+  removedNames(options, add);
+
   const validationOption = options.validation;
   if (
     validationOption !== undefined &&
@@ -382,6 +384,42 @@ function result(issues: ChartValidationIssue[]): ChartValidationResult {
   const errors = issues.filter((issue) => issue.severity === "error");
   const warnings = issues.filter((issue) => issue.severity === "warning");
   return { valid: errors.length === 0, errors, warnings, issues };
+}
+
+const REMOVED_EVENTS = {
+  canvasClick: "partClick",
+  canvasDoubleClick: "partDoubleClick",
+  canvasContextMenu: "partContextMenu",
+  canvasResize: "partResize",
+  canvasNaturalSize: "layoutNaturalSize",
+};
+
+/** Names from before 0.4, gone in 1.0: nothing reads them any more. */
+function removedNames(options: UnknownRecord, add: AddIssue): void {
+  const check = (owner: unknown, path: string, names: Record<string, string>) => {
+    if (!isRecord(owner)) return;
+    for (const [old, now] of Object.entries(names))
+      if (owner[old] !== undefined)
+        add("option.removed", "warning", path + old, `${path}${old} is no longer an option.`, `Use ${now}.`);
+  };
+  check(options, "", { canvas: "layout" });
+  check(options.chart, "chart.", { colors: "colors, at the root", responsive: "chart.autoCompact" });
+  check(isRecord(options.chart) ? options.chart.events : undefined, "chart.events.", REMOVED_EVENTS);
+  const axes = (value: unknown, path: string) => (Array.isArray(value) ? value : [value]).forEach((axis: unknown, i) => {
+    const at = Array.isArray(value) ? `${path}[${i}].` : `${path}.`;
+    check(axis, at, { visible: "enabled" });
+    if (isRecord(axis)) check(axis.range, `${at}range.`, { start: "min", end: "max", includeZero: "startOnZero" });
+  });
+  axes(options.xAxis, "xAxis");
+  axes(options.yAxis, "yAxis");
+  if (Array.isArray(options.panes)) options.panes.forEach((pane: unknown, i) => {
+    if (isRecord(pane)) axes(pane.yAxis, `panes[${i}].yAxis`);
+  });
+  if (!isRecord(options.layout)) return;
+  for (const [id, axis] of Object.entries(options.layout.axes ?? {})) axes(axis, `layout.axes.${id}`);
+  for (const group of ["headers", "fieldLabels"])
+    for (const [id, entry] of Object.entries(options.layout[group] ?? {}))
+      check(entry, `layout.${group}.${id}.`, { visible: "enabled" });
 }
 
 type AddIssue = (

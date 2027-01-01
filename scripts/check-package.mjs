@@ -31,7 +31,7 @@ for (const name of ['FacetViz', 'FacetTable', 'FacetCard'])
 if (!full.isSeriesTypeRegistered('pie')) throw new Error('facetviz does not register pie');
 for (const name of ['BaseSeries', 'Renderer', 'LinearScale', 'registerSeriesType'])
   if (typeof extend[name] !== 'function') throw new Error('facetviz/extend does not export ' + name);
-if (extend.BaseSeries !== full.BaseSeries) throw new Error('facetviz/extend has its own copy of BaseSeries');
+if (extend.registerSeriesType !== full.registerSeriesType) throw new Error('facetviz/extend has its own copy of the registry');
 if (validateChartOptions !== full.validateChartOptions) throw new Error('facetviz/validation has its own copy');
 if (typeof core.FacetViz !== 'function') throw new Error('facetviz/core does not export FacetViz');
 console.log('[package] the published entry points import');

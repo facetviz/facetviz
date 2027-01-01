@@ -17,6 +17,17 @@ Pin `~0.5.0` to take only patches.
 
 ## Unreleased
 
+### Breaking
+
+- **The names deprecated in 0.4 are gone** (#31): `canvas`, `chart.colors`,
+  `chart.responsive`, `visible` on axes, headers and field labels,
+  `range.start` / `end` / `includeZero` and `range.mode: 'fixed'`, the
+  `canvas…` events and the `Canvas…` types. They are now ignored. The
+  [migration guide](docs/MIGRATION.md) has each new name, and
+  `validation: true` warns of old ones.
+- **`BaseSeries`, `Renderer` and the scales come only from `facetviz/extend`**
+  (#31), with the types that go with them.
+
 ### Added
 
 - **The data of a chart drawn on canvas, as a table** (#32). A button after the

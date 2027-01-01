@@ -1,20 +1,50 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { validateChartOptions } from '../src/index.js';
 
 const guide = readFileSync('docs/MIGRATION.md', 'utf8');
-const mentions = (name: string) => new RegExp(`\\b${name}\\b`).test(guide);
 
-describe('docs/MIGRATION.md', () => {
-  it('has every deprecated name with its replacement', () => {
-    const found: string[] = [];
-    for (const file of ['src/api.ts', 'src/core/options.ts']) {
-      const source = readFileSync(file, 'utf8');
-      for (const [, text, name] of source.matchAll(/@deprecated ([^\n]*?)\s*\*\/\s*(?:export type )?(\w+)/g)) {
-        found.push(name);
-        expect(mentions(name), name).toBe(true);
-        for (const [, now] of text.matchAll(/`([^`]+)`/g)) expect(guide, `${name} → ${now}`).toContain(now);
-      }
+describe('names removed in 1.0', () => {
+  // Each old name once, in every place it could stand.
+  const old = {
+    canvas: {},
+    chart: {
+      colors: ['red'],
+      responsive: false,
+      events: { canvasClick() {}, canvasDoubleClick() {}, canvasContextMenu() {}, canvasResize() {}, canvasNaturalSize() {} },
+    },
+    xAxis: { visible: false },
+    yAxis: [{}, { range: { start: 0, end: 9, includeZero: true } }],
+    panes: [{ yAxis: { visible: false } }],
+    layout: { axes: { 'yAxis[0]': { visible: false } }, headers: { Region: { visible: false } }, fieldLabels: { rows: { visible: false } } },
+    series: [{ data: [1] }],
+  };
+  const removed = validateChartOptions(old).issues.filter((issue) => issue.code === 'option.removed');
+
+  it('are each reported by validation, with what to use', () => {
+    expect(removed.map((issue) => issue.path)).toEqual([
+      'canvas', 'chart.colors', 'chart.responsive',
+      'chart.events.canvasClick', 'chart.events.canvasDoubleClick', 'chart.events.canvasContextMenu',
+      'chart.events.canvasResize', 'chart.events.canvasNaturalSize',
+      'xAxis.visible', 'yAxis[1].range.start', 'yAxis[1].range.end', 'yAxis[1].range.includeZero',
+      'panes[0].yAxis.visible', 'layout.axes.yAxis[0].visible', 'layout.headers.Region.visible', 'layout.fieldLabels.rows.visible',
+    ]);
+    expect(removed[2]).toMatchObject({ severity: 'warning', suggestion: 'Use chart.autoCompact.' });
+  });
+
+  it('are all in the migration guide', () => {
+    for (const { path, suggestion } of removed) {
+      expect(guide, path).toMatch(new RegExp(`\\b${path.split('.').at(-1)}\\b`));
+      expect(guide, suggestion).toContain(suggestion!.match(/^Use ([\w.]*\w)/)![1]);
     }
-    expect(found.length).toBe(readFileSync('src/api.ts', 'utf8').split('@deprecated').length + readFileSync('src/core/options.ts', 'utf8').split('@deprecated').length - 2);
+  });
+
+  it('are not reported under their new names', () => {
+    const now = { chart: { autoCompact: false }, layout: {}, xAxis: { enabled: false, range: { mode: 'independent' } }, series: [{ data: [1], visible: false }] };
+    expect(validateChartOptions(now).issues.filter((issue) => issue.code === 'option.removed')).toEqual([]);
+  });
+
+  it('are gone from the public types', () => {
+    expect(readFileSync('api-report.txt', 'utf8')).not.toMatch(/@deprecated|\bCanvas(Options|ObjectEvent|ResizeEvent)\b|\bcanvas(Click|Resize)\b|includeZero/);
   });
 });

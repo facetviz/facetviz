@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  BaseSeries,
   ChartValidationError,
   FacetViz,
   isSeriesTypeRegistered,
@@ -9,6 +8,7 @@ import {
   type SeriesCapabilities,
   type SeriesRenderContext,
 } from '../src/index.js';
+import { BaseSeries } from '../src/extend.js';
 
 function container(): HTMLElement {
   const el = document.createElement('div');

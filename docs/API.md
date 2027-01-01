@@ -709,8 +709,8 @@ The root object passed to `new FacetViz(container, options)`.
 title, the legend, an axis, a header level) is turned on and off with
 `enabled`; a single yes/no setting is named for what it does (`ticks`,
 `startOnZero`). `series.visible` is not a switch but a state, which the legend
-changes. Names from before 0.4 still work, with a console warning, until 1.0:
-see the [migration guide](MIGRATION.md).
+changes. Names from before 0.4 no longer work: see the
+[migration guide](MIGRATION.md).
 
 | Key            | Type                                             | Default       | Description                                                           |
 | -------------- | ------------------------------------------------ | ------------- | --------------------------------------------------------------------- |
@@ -2203,8 +2203,7 @@ import "facetviz/data-table"; // the data of canvas charts as a table, and `acce
 An option whose part isn't imported throws an error that names the import.
 `facetviz/layouts/all` has every layout, and `facetviz/series/all` everything.
 
-`BaseSeries`, `Renderer` and the scales can still be imported from `facetviz`
-until 1.0, marked deprecated there.
+`BaseSeries`, `Renderer` and the scales come only from `facetviz/extend`.
 
 `chart.options` holds the options in use, defaults included. It is for reading;
 change options with `chart.update()`.

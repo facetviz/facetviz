@@ -10,7 +10,6 @@ import type { ChartOptions } from "./options.js";
 import type { ThemeInput } from "./theme.js";
 import { FacetViz } from "./chart.js";
 import { withLocale, word, localNumber, type LocaleInput } from "./locale.js";
-import { currentNames } from "./option-names.js";
 import { resolveTheme } from "./theme.js";
 import { applyUpdate, formatValue, merge, type Clearable } from "./utils.js";
 import {
@@ -1009,7 +1008,7 @@ export class FacetCard {
         theme: this.options.theme,
         locale: this.options.locale,
       } as ChartOptions,
-      currentNames(options),
+      options,
     );
   }
 

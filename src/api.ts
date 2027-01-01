@@ -157,15 +157,7 @@ export type {
   LayoutDividerOptions,
   LayoutBandOptions,
   LayoutFieldLabelOptions,
-  CanvasObjectEvent,
-  CanvasResizeEvent,
-  CanvasObjectKind,
-  CanvasOptions,
   PaneOptions,
-  CanvasHeaderOptions,
-  CanvasDividerOptions,
-  CanvasBandOptions,
-  CanvasFieldLabelOptions,
 } from "./core/options.js";
 
 export { resolveTheme, registerTheme, LIGHT_THEME } from "./core/theme.js";
@@ -217,34 +209,6 @@ export {
   isSeriesTypeRegistered,
 } from "./series/registry.js";
 export type { SeriesConstructor } from "./series/registry.js";
-
-// For writing chart types: these come from `facetviz/extend`, and leave here in 1.0.
-export {
-  /** @deprecated Import from `facetviz/extend`. Works until 1.0. */
-  BaseSeries,
-} from "./series/base.js";
-export type {
-  /** @deprecated Import from `facetviz/extend`. Works until 1.0. */
-  SeriesRenderContext,
-  /** @deprecated Import from `facetviz/extend`. Works until 1.0. */
-  SeriesCapabilities,
-} from "./series/base.js";
-export {
-  /** @deprecated Import from `facetviz/extend`. Works until 1.0. */
-  LinearScale,
-  /** @deprecated Import from `facetviz/extend`. Works until 1.0. */
-  LogScale,
-  /** @deprecated Import from `facetviz/extend`. Works until 1.0. */
-  CategoryScale,
-} from "./core/scale.js";
-export type {
-  /** @deprecated Import from `facetviz/extend`. Works until 1.0. */
-  Scale,
-} from "./core/scale.js";
-export {
-  /** @deprecated Import from `facetviz/extend`. Works until 1.0. */
-  Renderer,
-} from "./core/renderer.js";
 
 export { DEFAULT_COLORS } from "./core/colors.js";
 export { validateChartOptions, ChartValidationError } from "./core/validation.js";

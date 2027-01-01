@@ -8,7 +8,6 @@
 
 import { FacetViz } from "./chart.js";
 import { withLocale, word, localNumber, type LocaleInput } from "./locale.js";
-import { currentNames } from "./option-names.js";
 import type { ChartOptions, ChartType, PointInput, SeriesOptions } from "./options.js";
 import { formatString, merge, minOf, maxOf } from "./utils.js";
 
@@ -1774,7 +1773,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
         locale: this.options.locale,
         series: item.series,
       } as ChartOptions,
-      own && currentNames(own as Partial<ChartOptions>),
+      own as Partial<ChartOptions> | undefined,
       { series: item.series },
     );
     options.chart = { ...options.chart, type, height };
