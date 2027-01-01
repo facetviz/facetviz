@@ -6,14 +6,41 @@ different picture) before anything else.
 
 ## Versioning
 
-FacetViz is on 0.x. Until 1.0:
+From 1.0:
 
-- A **minor** bump (0.2 → 0.3) may carry breaking or behaviour changes; each
-  is listed here with what to do.
-- A **patch** bump (0.2.0 → 0.2.1) only adds options or fixes bugs, and never
-  changes how an unchanged chart looks on purpose.
+- A **major** bump (1.x → 2.0) may carry breaking changes; each is listed here
+  with what to do.
+- A **minor** bump (1.0 → 1.1) adds options and chart types. Code keeps
+  working. If it changes how an unchanged chart looks, that is listed here.
+- A **patch** bump (1.0.0 → 1.0.1) fixes bugs, and changes how an unchanged
+  chart looks only where that was the bug.
 
-Pin `~0.6.0` to take only patches.
+What `facetviz/extend` exports is experimental, and may change in a minor
+release.
+
+Before 1.0, a minor bump (0.5 → 0.6) could carry breaking changes too. Pin
+`~0.6.0` to stay on 0.6.
+
+## 1.0.0-rc.1 — 2027-01-01
+
+The first release candidate of 1.0. Try it with `npm install facetviz@next`, and
+[report](https://github.com/facetviz/facetviz/issues) what breaks. 1.0 follows
+once a candidate has gone four weeks without a breaking change.
+
+### Breaking
+
+- **The names deprecated in 0.4 are gone** (#31): options, events and types. An
+  old option name is now ignored. The [migration
+  guide](https://github.com/facetviz/facetviz/blob/main/docs/MIGRATION.md)
+  lists each with its new name. Upgrade to 0.6 first: there the old names work,
+  and the console names each one you use.
+- **The building blocks of chart types come only from `facetviz/extend`** (#31):
+  `BaseSeries`, `Renderer`, the scales and their types.
+
+### Added
+
+- **`validation: true` warns of every old name left** (#31), with what to use
+  instead (`option.removed`).
 
 ## 0.6.1 — 2027-01-01
 
