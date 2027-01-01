@@ -1051,7 +1051,7 @@ Type-specific series options:
 
 - Prefer `theme` or a root palette over repeated series colors.
 - Built-ins: `'light'`, `'dark'`, `'high-contrast'`, `'pastel'`.
-- Top-level `colors` overrides theme colors. (`chart.colors` is its old name.)
+- Top-level `colors` overrides theme colors.
 - An explicit `series.color` intentionally opts that series out of later palette
   changes.
 - Use consistent color for the same concept across charts. Do not rely on color

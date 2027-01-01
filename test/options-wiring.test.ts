@@ -382,7 +382,7 @@ describe('configuration option wiring', () => {
           ...baseChart,
           width: 320,
           height: 220,
-          responsive,
+          autoCompact: responsive,
           scaleFonts: false,
         },
         xAxis: {

@@ -647,8 +647,6 @@ export interface AxisOptions {
    * @default true
    */
   enabled?: boolean;
-  /** @deprecated Use `enabled`. Works until 1.0. */
-  visible?: boolean;
   /**
    * Place the axis on the opposite side: y-axis → right, x-axis → top.
    * @default false
@@ -763,14 +761,7 @@ export interface AxisOptions {
    * (default) is uniform. For fixed ends, set `min` / `max`.
    */
   range?: {
-    /** `"fixed"` is an older way to set `min` / `max`, and works until 1.0. */
-    mode?: "auto" | "uniform" | "independent" | "fixed";
-    /** @deprecated Use the axis's `min`. Works until 1.0. */
-    start?: number | "auto";
-    /** @deprecated Use the axis's `max`. Works until 1.0. */
-    end?: number | "auto";
-    /** @deprecated Use the axis's `startOnZero`. Works until 1.0. */
-    includeZero?: boolean;
+    mode?: "auto" | "uniform" | "independent";
   };
   /**
    * With `type: 'log'`: `positive` (default) skips values at or below zero;
@@ -1106,8 +1097,6 @@ export interface PlotOptions {
 export interface LayoutHeaderOptions {
   /** Draw this level. When false, it takes no room. Default true. */
   enabled?: boolean;
-  /** @deprecated Use `enabled`. Works until 1.0. */
-  visible?: boolean;
   /** Its band's thickness in px: height across columns, width down rows. */
   size?: number;
   label?: {
@@ -1150,8 +1139,6 @@ export interface LayoutBandOptions {
 /** The names of the header fields, beside their levels. */
 export interface LayoutFieldLabelOptions {
   enabled?: boolean;
-  /** @deprecated Use `enabled`. Works until 1.0. */
-  visible?: boolean;
   /** Text in place of the field's name, e.g. `Region / Segment` naming
    * the field along the axis inside the panels too. */
   text?: string;
@@ -1345,16 +1332,6 @@ export interface ChartEvents {
    * doesn't open over it.
    */
   partContextMenu?: (ev: PartEvent) => void;
-  /** @deprecated Use `partClick`. Works until 1.0. */
-  canvasClick?: (ev: PartEvent) => void;
-  /** @deprecated Use `partDoubleClick`. Works until 1.0. */
-  canvasDoubleClick?: (ev: PartEvent) => void;
-  /** @deprecated Use `partResize`. Works until 1.0. */
-  canvasResize?: (ev: PartResizeEvent) => void;
-  /** @deprecated Use `layoutNaturalSize`. Works until 1.0. */
-  canvasNaturalSize?: (size: { width: number; height: number }) => void;
-  /** @deprecated Use `partContextMenu`. Works until 1.0. */
-  canvasContextMenu?: (ev: PartEvent) => void;
 }
 
 /**
@@ -1609,8 +1586,6 @@ export interface ChartOptions {
      */
     polarRadius?: "linear" | "sqrt";
     events?: ChartEvents;
-    /** @deprecated Use the root `colors`. Works until 1.0. */
-    colors?: string[];
     /**
      * Enter animation (default enabled). Pass `false` to disable.
      * @default on
@@ -1640,8 +1615,6 @@ export interface ChartOptions {
      * @default true
      */
     autoCompact?: boolean;
-    /** @deprecated Use `autoCompact`. Works until 1.0. */
-    responsive?: boolean;
     /**
      * Scale every chrome font size (title, subtitle, axis labels, legend,
      * data labels, positioned texts) in proportion to the chart's own pixel
@@ -1705,8 +1678,6 @@ export interface ChartOptions {
   trellis?: TrellisOptions;
   /** Header levels, dividers, banding and field labels of nested axes and small multiples, and how panes are sized. */
   layout?: LayoutOptions;
-  /** @deprecated Use `layout`. Works until 1.0. */
-  canvas?: LayoutOptions;
   /**
    * With series in several panes (`series.pane`): each pane's settings, by
    * pane number — its value axis (laid over `yAxis`; its title defaults to
@@ -1770,19 +1741,3 @@ export interface SubLabel {
   dotWhenCrowded?: boolean;
 }
 
-/** @deprecated Use `LayoutOptions`. Works until 1.0. */
-export type CanvasOptions = LayoutOptions;
-/** @deprecated Use `LayoutHeaderOptions`. Works until 1.0. */
-export type CanvasHeaderOptions = LayoutHeaderOptions;
-/** @deprecated Use `LayoutDividerOptions`. Works until 1.0. */
-export type CanvasDividerOptions = LayoutDividerOptions;
-/** @deprecated Use `LayoutBandOptions`. Works until 1.0. */
-export type CanvasBandOptions = LayoutBandOptions;
-/** @deprecated Use `LayoutFieldLabelOptions`. Works until 1.0. */
-export type CanvasFieldLabelOptions = LayoutFieldLabelOptions;
-/** @deprecated Use `PartEvent`. Works until 1.0. */
-export type CanvasObjectEvent = PartEvent;
-/** @deprecated Use `PartResizeEvent`. Works until 1.0. */
-export type CanvasResizeEvent = PartResizeEvent;
-/** @deprecated Use `PartKind`. Works until 1.0. */
-export type CanvasObjectKind = PartKind;

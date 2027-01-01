@@ -33,7 +33,6 @@ import {
   resolveChartOptions,
 } from "./chart-options.js";
 import { localNumber, withLocale, word } from "./locale.js";
-import { currentNames } from "./option-names.js";
 import { downloadBlob, rasterizePNG, serializeSVG } from "./chart-export.js";
 import { computeStacks } from "./stacking.js";
 import { positiveLog, reachesZero, fixedTicks, logScale, alignedPair, gridScale, syncedScale } from "./chart-scales.js";
@@ -252,7 +251,6 @@ export class FacetViz {
   private batchCheckpoints: BatchCheckpoint[] = [];
 
   constructor(container: HTMLElement | string, options: ChartOptions) {
-    options = currentNames(options);
     const el =
       typeof container === "string"
         ? document.querySelector(container)
@@ -4144,7 +4142,6 @@ export class FacetViz {
    */
   update(options: ChartOptionsUpdate): void {
     if (this.destroyed) return;
-    options = currentNames(options as Partial<ChartOptions>);
     const nextOptions = applyUpdate(this.userOptions, options);
     this.commitOptions(nextOptions, {
       preserveSeriesState: options.series === undefined,

@@ -1,25 +1,26 @@
-# Migrating from 0.2 to 0.4
+# Migrating from 0.2 to 1.0
 
-Most charts need no change to keep working: every option renamed in 0.4 still
-works under its old name until 1.0, and says so once on the console. 0.3
-changed how a few charts look. Coming from 0.3, start at step 3.
+Options renamed in 0.4 have only their new names in 1.0: an old name is
+ignored. 0.3 changed how a few charts look.
 
-1. Upgrade, and look at the charts listed under
-   [What looks different](#what-looks-different).
-2. Undo any workaround listed there.
-3. Fix what [TypeScript reports](#what-no-longer-compiles).
-4. Open your pages and [rename](#renamed-options) what the console names:
+1. **On 0.2 to 0.3, go to 0.5 first.** There the old names still work, and the
+   console names each one you use:
 
    ```
    FacetViz: `chart.responsive` is now `chart.autoCompact`. The old name works until 1.0.
    ```
 
-   Editors also strike the old names out.
+   [Rename](#renamed-options) those. Coming from 0.2, also look at the charts
+   listed under [What looks different](#what-looks-different), and undo any
+   workaround listed there.
+2. Upgrade to 1.0, and fix what TypeScript reports: old names, and
+   [these](#what-no-longer-compiles).
+3. Without TypeScript, set `validation: true` on your charts for a while. It
+   warns of every old name left, and what to use (`option.removed`).
 
 ## Renamed options
 
-The value stays the same unless the table says otherwise. When both names are
-given, the new one wins. `chart.options` reads back under the new names.
+The value stays the same unless the table says otherwise.
 
 ### Axes
 
@@ -82,9 +83,8 @@ changes.
 
 ## For your own chart types
 
-Import the building blocks from `facetviz/extend`. They also work from
-`facetviz` until 1.0; as they are classes and types, not options, the console
-says nothing about them.
+Import the building blocks from `facetviz/extend`; `facetviz` no longer has
+them.
 
 ```ts
 // Before

@@ -63,8 +63,7 @@ export function resolveChartOptions(user: ChartOptions): ChartOptions {
 
 /**
  * Each axis with its `layout.axes` settings laid over it (by its `id`, or
- * `xAxis[0]`…), and its `range` read into the bounds the scales use:
- * `fixed` start / end (older names) become `min` / `max`, `includeZero` `startOnZero`.
+ * `xAxis[0]`…).
  */
 function resolveAxes(
   axis: AxisOptions | AxisOptions[] | undefined,
@@ -86,12 +85,6 @@ function resolveAxes(
   const out = list.map((a, i) => {
     const over = byId[a.id ?? ""] ?? byId[`${kind}[${i}]`];
     const r = over ? merge({} as AxisOptions, a, over) : { ...a };
-    const range = r.range;
-    if (range?.mode === "fixed") {
-      if (typeof range.start === "number" && r.min === undefined) r.min = range.start;
-      if (typeof range.end === "number" && r.max === undefined) r.max = range.end;
-    }
-    if (range?.includeZero !== undefined && r.startOnZero === undefined) r.startOnZero = range.includeZero;
     // A y axis has no line and no tick marks unless asked for (`lineWidth`,
     // `ticks: true`, or `minorTicks`, which brings the major ones too): its
     // labels and grid lines read on their own. A polar chart's radial axis
