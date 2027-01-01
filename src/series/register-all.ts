@@ -35,6 +35,7 @@ import { registerMapSeries } from "../entries/series/map.js";
 import { registerDecompSeries } from "../entries/series/decomp.js";
 import { registerPathSeries } from "../entries/series/path.js";
 import { registerBumpSeries } from "../entries/series/bump.js";
+import { registerWaffleSeries } from "../entries/series/waffle.js";
 import { registerWaterfallSeries } from "../entries/series/waterfall.js";
 
 /** Re-register every built-in family, useful after deliberately replacing one. */
@@ -74,5 +75,6 @@ export function registerAllSeries(): void {
   registerDecompSeries();
   registerPathSeries();
   registerBumpSeries();
+  registerWaffleSeries();
   registerWaterfallSeries();
 }

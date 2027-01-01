@@ -313,7 +313,7 @@ export function validateChartOptions(options: unknown): ChartValidationResult {
       }
     }
 
-    if (["pie", "donut", "funnel", "radialbar", "sunburst", "treemap"].includes(type)) {
+    if (["pie", "donut", "funnel", "radialbar", "sunburst", "treemap", "waffle"].includes(type)) {
       if (data.some((point) => (pointValue(point) ?? 1) < 0))
         add("series.value.non_negative", "error", `${base}.data`, `${type} values cannot be negative.`);
     }

@@ -197,6 +197,7 @@ export type { HeatmapSeriesOptions } from "./series/heatmap.js";
 export type { RadialBarSeriesOptions } from "./series/radialbar.js";
 export type { GaugeSeriesOptions } from "./series/gauge.js";
 export type { BumpSeriesOptions } from "./series/bump.js";
+export type { WaffleSeriesOptions } from "./series/waffle.js";
 export type { HistogramSeriesOptions } from "./series/histogram.js";
 export type { PieSeriesOptions, PieCenterLabelOptions } from "./series/pie.js";
 export type { BubbleSeriesOptions } from "./series/bubble.js";

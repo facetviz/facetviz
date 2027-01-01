@@ -1889,6 +1889,27 @@ new FacetTable(el, {
   },
   {
     cat: "Grid & hierarchy",
+    title: "Waffle",
+    desc: "Shares of a whole as a grid of squares; the rest is left empty.",
+    types: ["waffle"],
+    cfg: {
+      chart: { type: "waffle", height: 340 },
+      series: [
+        {
+          name: "Electricity",
+          waffle: { total: 100 },
+          tooltip: { valueSuffix: "%" },
+          data: [
+            { name: "Wind", y: 34 },
+            { name: "Solar", y: 21 },
+            { name: "Hydro", y: 13 },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    cat: "Grid & hierarchy",
     title: "Funnel",
     desc: "Narrowing stages sized by value.",
     types: ["funnel"],

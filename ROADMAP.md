@@ -84,25 +84,25 @@ until 1.0.
 Measure first: the performance tests time only the script, not layout or
 paint, and have no timings for resizing, hovering or toggling the legend.
 
-- [ ] Extend the performance tests to cover those, and record a baseline. ([#21](https://github.com/facetviz/facetviz/issues/21))
-- [ ] Updates redraw only what changed. Today changing a title, adding a point
+- [x] Extend the performance tests to cover those, and record a baseline. ([#21](https://github.com/facetviz/facetviz/issues/21))
+- [x] Updates redraw only what changed. Today changing a title, adding a point
       or toggling a legend item rebuilds the whole chart and can replay its
       entry animation. ([#22](https://github.com/facetviz/facetviz/issues/22))
-- [ ] One set of event listeners per chart instead of several per point. ([#23](https://github.com/facetviz/facetviz/issues/23))
-- [ ] Keep text measurements between renders. ([#24](https://github.com/facetviz/facetviz/issues/24))
-- [ ] Split `chart.ts` (6,565 lines) by layout: polar, radar, small multiples,
+- [x] One set of event listeners per chart instead of several per point. ([#23](https://github.com/facetviz/facetviz/issues/23))
+- [x] Keep text measurements between renders. ([#24](https://github.com/facetviz/facetviz/issues/24))
+- [x] Split `chart.ts` (6,565 lines) by layout: polar, radar, small multiples,
       panes. This makes the next item possible. ([#25](https://github.com/facetviz/facetviz/issues/25))
-- [ ] Load layouts and validation only when used. Target: core under 48.5 KB
+- [x] Load layouts and validation only when used. Target: core under 48.5 KB
       gzip. A trial changed it from 45: the rest is zoom, large data,
       annotations and axes, which most charts count on. ([#26](https://github.com/facetviz/facetviz/issues/26))
-- [ ] Respect `prefers-reduced-motion` in chart animations, as cards do. ([#27](https://github.com/facetviz/facetviz/issues/27))
+- [x] Respect `prefers-reduced-motion` in chart animations, as cards do. ([#27](https://github.com/facetviz/facetviz/issues/27))
 
 **New chart types**, one at a time, each with docs, an example and a
 screenshot test:
 
-- [ ] Path and polygon (connected scatter, custom shapes) ([#28](https://github.com/facetviz/facetviz/issues/28))
-- [ ] Bump chart ([#29](https://github.com/facetviz/facetviz/issues/29))
-- [ ] Waffle ([#30](https://github.com/facetviz/facetviz/issues/30))
+- [x] Path and polygon (connected scatter, custom shapes) ([#28](https://github.com/facetviz/facetviz/issues/28))
+- [x] Bump chart ([#29](https://github.com/facetviz/facetviz/issues/29))
+- [x] Waffle ([#30](https://github.com/facetviz/facetviz/issues/30))
 
 ## Q4: 1.0
 

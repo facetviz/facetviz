@@ -1952,6 +1952,7 @@ raw array for boxplots.
 | `waterfall`                     | Running cumulative bars; `isSum` / `isTotal` for total bars; `upColor` / `downColor` / `sumColor`. |
 | `histogram`                     | Bins an array of raw numbers (`bins` to override the bin count).                               |
 | `timeline`                      | Events placed in order along a line, labels alternating above/below.                           |
+| `waffle`                        | Shares of a whole as a grid of squares.                                                        |
 | `funnel`                        | Narrowing stages sized by value.                                                               |
 | `treegraph`                     | Hierarchy from flat `{ id, parent, name }` points, laid out left→right.                        |
 | `bubble`                        | Scatter with `z` → marker size (by area); tune with `sizeRange`.                               |
@@ -1978,6 +1979,12 @@ a marker at each point, and a polygon only with `marker.enabled`. `lineWidth`,
 `rankOrder: 'asc'`, which also suits data that are ranks already. Equal values
 rank in the order of the series. Tooltips show the value and the rank, and a
 `formatter` gets it as `rank`.
+
+`waffle` takes `{ name, y }` points, as `pie` does, and gives each its share of
+the squares, rounded so that they add up. The series option `waffle` sets the
+grid: `rows` and `columns` (default `10` each), the `gap` between squares
+(default `2` px), and `total`, the value of the whole grid (default: the sum);
+squares past the sum are drawn empty.
 
 **Data fields for the new types** — set on each point: heatmap `{ x, y, value }`;
 candlestick `{ x, open, high, low, close }`; bullet `{ name, y, target, ranges }`;

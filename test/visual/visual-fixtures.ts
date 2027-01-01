@@ -68,6 +68,7 @@ const fixtures: Fixture[] = [
   fixture('histogram', { series: [{ name: 'Observations', bins: 8, data: Array.from({ length: 64 }, (_, i) => ((i * 17) % 31) + ((i * 7) % 9) / 10) }] }),
   fixture('timeline', { legend: { enabled: false }, series: [{ name: 'Roadmap', data: [{ x: '2023', name: 'Kickoff' }, { x: '2024', name: 'Beta' }, { x: '2025', name: 'GA' }, { x: '2026', name: 'v2' }] }] }),
   fixture('funnel', { legend: { enabled: false }, series: [{ name: 'Users', data: [{ name: 'Visits', y: 1500 }, { name: 'Signups', y: 900 }, { name: 'Trials', y: 500 }, { name: 'Paid', y: 220 }] }] }),
+  fixture('waffle', { series: [{ name: 'Energy', waffle: { total: 100 }, data: [{ name: 'Wind', y: 34 }, { name: 'Solar', y: 21.4 }, { name: 'Hydro', y: 12.6 }] }] }),
   fixture('treegraph', { series: [{ name: 'Org', data: [{ id: 'ceo', name: 'CEO' }, { id: 'cto', parent: 'ceo', name: 'CTO' }, { id: 'cfo', parent: 'ceo', name: 'CFO' }, { id: 'eng', parent: 'cto', name: 'Eng' }, { id: 'qa', parent: 'cto', name: 'QA' }, { id: 'fin', parent: 'cfo', name: 'Finance' }] }] }),
   fixture('bubble', { xAxis: { title: { text: 'GDP' } }, yAxis: { title: { text: 'Life expectancy' } }, series: [{ name: 'Countries', data: [{ x: 12, y: 72, z: 80 }, { x: 45, y: 81, z: 320 }, { x: 28, y: 76, z: 140 }, { x: 60, y: 83, z: 60 }, { x: 8, y: 65, z: 210 }] }] }),
   fixture('radar', { xAxis: { categories: ['Speed', 'Power', 'Range', 'Control', 'Stamina'] }, series: [{ name: 'Alpha', data: [8, 6, 7, 9, 5] }, { name: 'Bravo', data: [6, 8, 5, 6, 9] }] }),
