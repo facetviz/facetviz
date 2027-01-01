@@ -50,6 +50,16 @@ export function pretty(obj) {
     .replace(/"__FN__"/g, '(e) => { /* … */ }');
 }
 
+/** The id of a heading in API.md, as GitHub makes it, so its links work in both places. */
+export const headingId = (text) => text.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+
+/** Make a link to the playground open `cfg` there (via sessionStorage: no giant URLs). */
+export function opensInPlayground(link, title, cfg) {
+  link.addEventListener('click', () => {
+    try { sessionStorage.setItem('facetviz:playground', JSON.stringify({ title, cfg })); } catch { /* storage is off */ }
+  });
+}
+
 /** Highlight all <pre><code> in a root using the vendored highlight.js. */
 export function highlight(root = document) {
   if (window.hljs) root.querySelectorAll('pre code').forEach((b) => window.hljs.highlightElement(b));

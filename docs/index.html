@@ -82,7 +82,7 @@
           <div class="panel live-preview">
             <div class="panel-heading">
               <div><span class="live-dot"></span><strong>Live preview</strong></div>
-              <a href="./playground.html">Edit this chart →</a>
+              <a id="hero-edit" href="./playground.html">Edit this chart →</a>
             </div>
             <div id="hero-chart"></div>
           </div>
@@ -198,12 +198,12 @@ series: [{
   </div>
 
   <script type="module">
-    import { FacetViz, renderChart, pretty, highlight, initChrome, scrollspy } from './site.js';
-    import { TYPE_TO_EXAMPLE } from './examples-data.js';
+    import { FacetViz, renderChart, pretty, highlight, initChrome, scrollspy, opensInPlayground } from './site.js';
+    import { TYPE_CATEGORIES, TYPE_TO_EXAMPLE } from './examples-data.js';
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
     const R = (el, cfg) => renderChart(FacetViz, el, cfg);
 
-    R(document.getElementById('hero-chart'), {
+    const hero = {
       chart: { type: 'column', height: 300 }, title: { text: 'Quarterly revenue' },
       xAxis: { categories: ['Q1', 'Q2', 'Q3', 'Q4'] },
       yAxis: { title: { text: 'USD' }, labels: { format: '${value:,.0f}' } },
@@ -212,7 +212,9 @@ series: [{
         { name: 'Product A', data: [1.2e6, 1.5e6, 1.9e6, 2.3e6] },
         { name: 'Product B', type: 'spline', data: [0.8e6, 1.1e6, 1.0e6, 1.6e6] },
       ],
-    });
+    };
+    R(document.getElementById('hero-chart'), hero);
+    opensInPlayground(document.getElementById('hero-edit'), hero.title.text, hero);
 
     const tutorials = [
       { chart: { type: 'column', height: 260 }, series: [{ name: 'Visitors', data: [3, 6, 4, 8, 5] }] },
@@ -235,24 +237,11 @@ series: [{
     });
 
     // Chart types grouped into sections; each links to a live example that uses it.
-    const TYPE_CATEGORIES = {
-      'Bars & columns': ['column', 'bar', 'waterfall', 'histogram', 'bullet', 'marimekko'],
-      'Lines & areas': ['line', 'spline', 'step', 'area', 'areaspline', 'arearange', 'areasplinerange', 'columnrange'],
-      'Circular': ['pie', 'donut', 'radialbar', 'gauge', 'sunburst'],
-      'Points': ['scatter', 'jitter', 'bubble', 'dumbbell', 'timeline'],
-      'Statistical': ['boxplot', 'candlestick', 'errorbar'],
-      'Grid & hierarchy': ['heatmap', 'calendar', 'funnel', 'treegraph', 'sankey', 'gantt', 'radar', 'butterfly'],
-    };
     const typeLinks = document.getElementById('type-links');
     for (const [cat, list] of Object.entries(TYPE_CATEGORIES)) {
       const lbl = document.createElement('div'); lbl.className = 'type-cat'; lbl.textContent = cat; typeLinks.appendChild(lbl);
       const row = document.createElement('div'); row.className = 'type-links';
-      row.innerHTML = list.map((t) => {
-        const anchor = TYPE_TO_EXAMPLE[t];
-        return anchor
-          ? `<a href="./examples.html#${anchor}" title="See the ${t} example">${t}</a>`
-          : `<a href="./examples.html" aria-disabled="true">${t}</a>`;
-      }).join('');
+      row.innerHTML = list.map((t) => `<a href="./examples.html#${TYPE_TO_EXAMPLE[t]}" title="See the ${t} example">${t}</a>`).join('');
       typeLinks.appendChild(row);
     }
 
