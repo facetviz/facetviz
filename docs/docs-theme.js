@@ -32,6 +32,8 @@
     root.dataset.docsTheme = theme;
     root.style.colorScheme = theme;
     document.querySelectorAll(".docs-theme-toggle").forEach(updateButton);
+    // Charts are drawn again in the page's colours (see site.js).
+    document.dispatchEvent(new Event("docs-theme"));
     if (persist) {
       try {
         localStorage.setItem(STORAGE_KEY, theme);

@@ -96,6 +96,23 @@ for (const mode of ['horizontal-waterfall', 'horizontal-range']) {
   });
 }
 
+test('Tab goes from before a chart to its first point, to its legend, and on', async ({ page }) => {
+  await page.goto('/test/visual/fixtures.html?type=column');
+  const chart = page.locator('[data-fixture="column"]');
+  await expect(chart.locator('svg.facet-root')).toBeVisible();
+  await chart.evaluate((el) => {
+    el.insertAdjacentHTML('beforebegin', '<button id="before">Before</button>');
+    el.insertAdjacentHTML('afterend', '<button id="after">After</button>');
+  });
+  await page.locator('#before').focus();
+  const stops: string[] = [];
+  for (let i = 0; i < 4; i++) {
+    await page.keyboard.press('Tab');
+    stops.push(await page.evaluate(() => document.activeElement!.getAttribute('aria-label') ?? document.activeElement!.textContent!));
+  }
+  expect(stops).toEqual(['North, Jan: 5', 'North', 'South', 'After']);
+});
+
 test('the data of a canvas chart opens as a table from the keyboard', async ({ page }) => {
   await page.goto('/test/visual/fixtures.html?mode=canvas-data');
   await waitForFixture(page);
@@ -111,4 +128,31 @@ test('the data of a canvas chart opens as a table from the keyboard', async ({ p
   await expect(page.locator('[data-fixture="canvas-data"]')).toHaveScreenshot('data-table.png');
   await page.keyboard.press('Escape');
   await expect(open).toBeFocused();
+});
+
+test('a table keeps the keyboard focus when it is sorted and its page turned', async ({ page }) => {
+  await page.goto('/test/visual/fixtures.html');
+  await page.evaluate(async () => {
+    const { FacetTable } = await import(/* @vite-ignore */ '/src/index.ts' as string);
+    document.body.innerHTML = '<div id="table"></div>';
+    new FacetTable('#table', {
+      columns: [{ key: 'n', header: 'Number', sortable: true }],
+      rows: Array.from({ length: 6 }, (_, n) => ({ n })),
+      pagination: { pageSize: 2 },
+    });
+  });
+  const sort = page.getByRole('button', { name: 'Number' });
+  await sort.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Enter');
+  await expect(sort).toBeFocused();
+  await expect(page.getByRole('columnheader')).toHaveAttribute('aria-sort', 'descending');
+
+  const next = page.getByRole('button', { name: 'Next' });
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await expect(next).toBeFocused();
+  await page.keyboard.press('Enter');
+  // The last page: Next can't be used any more.
+  await expect(page.getByRole('button', { name: '3', exact: true })).toBeFocused();
 });

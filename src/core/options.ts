@@ -921,8 +921,13 @@ export interface HoverStateOptions {
 export interface TooltipOptions {
   /** @default true */
   enabled?: boolean;
-  /** Token string, e.g. '<b>{series}</b><br/>{x}: {y}'. */
+  /**
+   * Token string, e.g. '<b>{series}</b><br/>{x}: {y}'. Shown as HTML: the
+   * values are escaped, the format itself is not, so do not take it from
+   * someone you do not trust.
+   */
   format?: string;
+  /** Returns the tooltip's HTML. Nothing in it is escaped. */
   formatter?: (ctx: TooltipContext) => string;
   /** @default false */
   shared?: boolean;

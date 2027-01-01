@@ -4,7 +4,21 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>FacetViz Canvas Parts</title>
+  <meta name="description" content="Every part of a FacetViz chart says what it is: click an axis, title, legend or panel to see." />
+  <link rel="icon" href="./assets/icon.png" sizes="96x96" type="image/png" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FacetViz" />
+  <meta property="og:title" content="FacetViz Canvas Parts" />
+  <meta property="og:description" content="Every part of a FacetViz chart says what it is: click an axis, title, legend or panel to see." />
+  <meta property="og:url" content="https://facetviz.github.io/facetviz/canvas.html" />
+  <meta property="og:image" content="https://facetviz.github.io/facetviz/assets/preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Charts drawn with FacetViz" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script src="./docs-theme.js"></script>
+  <script src="./footer.js" defer></script>
   <style>
     :root {
       color-scheme: light;
@@ -67,7 +81,7 @@
   </div>
 </main>
 <script type="module">
-  import { FacetViz } from "./lib/facetviz.js";
+  import { FacetViz, drawChart } from "./site.js";
 
   const log = document.getElementById("log");
   const select = (host) => (ev) => {
@@ -82,7 +96,7 @@
 
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
   const chartEl = document.getElementById("chart");
-  new FacetViz(chartEl, {
+  drawChart(FacetViz, chartEl, {
     chart: { events: events(chartEl) },
     title: { text: "Sales and profit" },
     subtitle: { text: "First half" },
@@ -101,7 +115,7 @@
   const data = [];
   for (const region of ["East", "West", "Central"])
     months.forEach((m, i) => data.push({ x: m, y: 10 + ((i * 7 + region.length * 3) % 20), region }));
-  new FacetViz(trellisEl, {
+  drawChart(FacetViz, trellisEl, {
     chart: { events: events(trellisEl) },
     title: { text: "Small multiples: each cell is its own instance" },
     xAxis: { categories: months },
@@ -120,7 +134,7 @@
     fieldLabels: { columns: { enabled: true } },
   };
   const nestedEl = document.getElementById("nested");
-  new FacetViz(nestedEl, {
+  drawChart(FacetViz, nestedEl, {
     chart: { events: events(nestedEl) },
     title: { text: "Sales by region, category and quarter" },
     xAxis: { dimensions: ["region", "cat", "q"], title: { text: "Region / Category / Quarter" } },
@@ -131,7 +145,7 @@
     ],
   });
   const barsEl = document.getElementById("nestedBars");
-  new FacetViz(barsEl, {
+  drawChart(FacetViz, barsEl, {
     chart: { type: "bar", events: events(barsEl) },
     title: { text: "The same as horizontal bars: header levels down the left" },
     xAxis: { dimensions: ["region", "cat"] },
@@ -140,7 +154,7 @@
   });
 
   const symEl = document.getElementById("symlog");
-  new FacetViz(symEl, {
+  drawChart(FacetViz, symEl, {
     chart: { type: "column", events: events(symEl) },
     title: { text: "Profit and loss, symmetric log" },
     xAxis: { categories: ["Q1", "Q2", "Q3", "Q4", "Q5", "Q6"] },
@@ -148,7 +162,7 @@
     series: [{ name: "Profit", data: [-4200, -60, 8, 140, 2600, 31000] }],
   });
   const syncEl = document.getElementById("sync");
-  new FacetViz(syncEl, {
+  drawChart(FacetViz, syncEl, {
     chart: { events: events(syncEl) },
     title: { text: "Sales against target, synchronised" },
     xAxis: { categories: months },
@@ -166,7 +180,7 @@
   for (const [seg, k] of [["Consumer", 1], ["Enterprise", 40]])
     for (const region of ["East", "West"])
       months.forEach((m, i) => indData.push({ x: m, y: k * (5 + ((i * 3 + region.length) % 7)), region, seg }));
-  new FacetViz(indEl, {
+  drawChart(FacetViz, indEl, {
     chart: { type: "column", events: events(indEl) },
     xAxis: { categories: months },
     yAxis: { range: { mode: "independent" } },
@@ -191,7 +205,7 @@
     (ev.kind === "axis" ? sizes.axes : sizes.headers)[ev.id] = { size: ev.size };
     fitChart.update(fitOptions());
   }
-  const fitChart = new FacetViz(fitEl, fitOptions());
+  const fitChart = drawChart(FacetViz, fitEl, fitOptions());
 </script>
 </body>
 </html>

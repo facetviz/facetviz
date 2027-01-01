@@ -631,11 +631,19 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     this.table = undefined;
   }
 
+  /**
+   * What can take the focus, by what it is for, so that the focus stays as the
+   * table is drawn again. A row goes by its data.
+   */
+  private readonly controls = new Map<unknown, HTMLElement>();
+
   private render(): void {
     withLocale(this.options.locale, () => this.draw());
   }
 
   private draw(): void {
+    const focused = this.focusedControl();
+    this.controls.clear();
     this.chartHosts.clear();
     this.destroyCharts();
     this.clampPage();
@@ -687,6 +695,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     this.root = root;
     this.table = table;
     if (layout?.freezeHeaderRow) this.positionStickyHeaderRows();
+    if (focused !== undefined) this.focusControl(focused);
 
     const sharedDomains = this.sharedDomainCache ?? this.sharedDomains();
     this.sharedDomainCache = sharedDomains;
@@ -694,6 +703,27 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
       const domain = sharedDomains.get(item.columnIndex);
       this.charts.push(this.mountChart(item, domain));
     }
+  }
+
+  /** What the focused control is for, as in `controls`. */
+  private focusedControl(): unknown {
+    const active = (this.container.getRootNode() as Document | ShadowRoot).activeElement;
+    if (!active || !this.root?.contains(active)) return undefined;
+    // An open filter panel counts as the button that opens it.
+    const button = active.closest(".facet-table-filter")?.querySelector("button");
+    for (const [key, control] of this.controls)
+      if (control === active || control === button) return key;
+    return undefined;
+  }
+
+  /** Focus the control that took the place of one that was drawn again. */
+  private focusControl(key: unknown): void {
+    let control = this.controls.get(key);
+    // "Next" on the last page can't be used: the current page is beside it.
+    if (String(key).startsWith("page:") && (!control || (control as HTMLButtonElement).disabled))
+      control = this.controls.get(`page:${this.currentPage}`)
+        ?? this.root?.querySelector<HTMLElement>(".facet-table-pagination-button:not(:disabled)") ?? undefined;
+    control?.focus();
   }
 
   private renderHead(): HTMLTableSectionElement {
@@ -813,12 +843,9 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
       const step = e.shiftKey ? 50 : 10;
       const from = Math.round(cell.getBoundingClientRect().width);
       finish(Math.max(min, from + (e.key === "ArrowRight" ? step : -step)));
-      // Focus stays on the handle as the table is drawn again.
-      this.root?.querySelectorAll<HTMLElement>(".facet-table-resize-handle").forEach((h) => {
-        if (h.getAttribute("aria-label") === handle.getAttribute("aria-label")) h.focus();
-      });
     });
     cell.appendChild(handle);
+    this.controls.set(`width:${column.key}`, handle);
   }
 
   private renderLeafColumnHeading(
@@ -887,6 +914,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
         button.appendChild(indicator);
         button.addEventListener("click", () => this.toggleSort(column));
         controls.appendChild(button);
+        this.controls.set(`sort:${column.key}`, button);
       } else {
         const label = document.createElement("span");
         label.className = "facet-table-heading-label";
@@ -1049,6 +1077,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     });
 
     wrapper.append(button, panel);
+    this.controls.set(`filter:${column.key}`, button);
     return wrapper;
   }
 
@@ -1122,6 +1151,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
           onRowContextMenu(dataRow, rowIndex, event);
         });
       }
+      if (row.tabIndex === 0) this.controls.set(dataRow, row);
       for (const [columnIndex, column] of columns.entries()) {
         const cell = document.createElement("td");
         const sourceValue = dataRow[column.key];
@@ -1334,9 +1364,9 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     nav.style.padding = "10px 0 0";
     applyStyle(nav, this.options.style?.pagination);
 
-    nav.appendChild(this.paginationButton(labels.first, 1, this.currentPage === 1));
+    nav.appendChild(this.paginationButton("first", labels.first, 1, this.currentPage === 1));
     nav.appendChild(
-      this.paginationButton(labels.previous, this.currentPage - 1, this.currentPage === 1),
+      this.paginationButton("previous", labels.previous, this.currentPage - 1, this.currentPage === 1),
     );
 
     if (options.showPageNumbers !== false) {
@@ -1345,7 +1375,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
         this.pageCount,
         options.maxPageButtons ?? 5,
       )) {
-        const button = this.paginationButton(String(page), page, false);
+        const button = this.paginationButton(String(page), String(page), page, false);
         button.classList.add("facet-table-page-button");
         if (page === this.currentPage) {
           button.classList.add("is-active");
@@ -1359,10 +1389,10 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     }
 
     nav.appendChild(
-      this.paginationButton(labels.next, this.currentPage + 1, this.currentPage === this.pageCount),
+      this.paginationButton("next", labels.next, this.currentPage + 1, this.currentPage === this.pageCount),
     );
     nav.appendChild(
-      this.paginationButton(labels.last, this.pageCount, this.currentPage === this.pageCount),
+      this.paginationButton("last", labels.last, this.pageCount, this.currentPage === this.pageCount),
     );
 
     const info = document.createElement("span");
@@ -1394,12 +1424,14 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
       select.addEventListener("change", () => this.setPageSize(Number(select.value)));
       applyStyle(select, this.options.style?.pageSizeSelect);
       label.appendChild(select);
+      this.controls.set("size", select);
       nav.appendChild(label);
     }
     return nav;
   }
 
   private paginationButton(
+    name: string,
     label: string,
     page: number,
     disabled: boolean,
@@ -1417,6 +1449,7 @@ export class FacetTable<Row extends FacetTableRow = FacetTableRow> {
     button.style.cursor = disabled ? "default" : "pointer";
     applyStyle(button, this.options.style?.paginationButton);
     button.addEventListener("click", () => this.setPage(page));
+    this.controls.set(`page:${name}`, button);
     return button;
   }
 

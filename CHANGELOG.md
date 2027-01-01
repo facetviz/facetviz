@@ -13,9 +13,23 @@ FacetViz is on 0.x. Until 1.0:
 - A **patch** bump (0.2.0 → 0.2.1) only adds options or fixes bugs, and never
   changes how an unchanged chart looks on purpose.
 
-Pin `~0.5.0` to take only patches.
+Pin `~0.6.0` to take only patches.
 
-## Unreleased
+## 0.6.1 — 2027-01-01
+
+### Fixed
+
+Both fixes change how these two charts look.
+
+- **A histogram's axis covers its outer bars** (#59). It ended at the middle
+  of the last bar or a little after, so the bar could pass the end of the
+  axis. Such an axis now goes on to the next round number; set `xAxis.max` to
+  end it sooner.
+- **A gantt chart's ticks are on whole days** (#59), or months, hours or round
+  numbers. They were at five equal parts of the plan, so "Jan 09" could stand
+  at the evening of that day.
+
+## 0.6.0 — 2027-01-01
 
 ### Breaking
 
@@ -38,10 +52,14 @@ Pin `~0.5.0` to take only patches.
 
 ### Fixed
 
+- **Tab goes straight to a chart's first point** (#92). Chrome and Edge also
+  stopped on the chart as a whole, where no key did anything.
 - **Screen readers hear a point's tooltip** (#32). With the point focused, it
   is read after the point's label where it says more: a unit, a `formatter`'s
   text, or the other series of a shared tooltip. An invisible tooltip can no
   longer be read on its own.
+- **The keyboard focus stays in a table** (#91) when it is sorted, filtered or
+  updated, or its page is turned. It went back to the top of the page.
 
 ## 0.5.0 — 2027-01-01
 

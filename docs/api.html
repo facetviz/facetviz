@@ -4,7 +4,21 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>FacetViz — API reference</title>
+  <meta name="description" content="Every FacetViz configuration key, with its type, default and meaning." />
+  <link rel="icon" href="./assets/icon.png" sizes="96x96" type="image/png" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="FacetViz" />
+  <meta property="og:title" content="FacetViz — API reference" />
+  <meta property="og:description" content="Every FacetViz configuration key, with its type, default and meaning." />
+  <meta property="og:url" content="https://facetviz.github.io/facetviz/api.html" />
+  <meta property="og:image" content="https://facetviz.github.io/facetviz/assets/preview.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Charts drawn with FacetViz" />
+  <meta name="twitter:card" content="summary_large_image" />
   <script src="./docs-theme.js"></script>
+  <script src="./footer.js" defer></script>
   <link rel="stylesheet" href="./lib/hljs-github-dark.css" />
   <link rel="stylesheet" href="./style.css" />
   <script src="./lib/highlight.min.js"></script>
@@ -33,6 +47,12 @@
     <main class="content" style="max-width:1120px;padding-top:26px">
       <h1>API reference</h1>
       <p class="lead">Every configuration key, its type, default and meaning.</p>
+      <div class="api-search" role="search">
+        <input id="api-search" type="search" role="combobox" aria-label="Search the API reference" placeholder="Search options and sections" autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-expanded="false" aria-controls="api-results" />
+        <kbd aria-hidden="true">/</kbd>
+        <ul id="api-results" role="listbox" aria-label="Results" hidden></ul>
+        <span id="api-search-status" role="status"></span>
+      </div>
       <div class="panel api-panel">
         <p class="api-loading" id="api-status">Loading reference…</p>
         <div id="api-content"></div>
@@ -42,8 +62,7 @@
 
   <script type="module">
     import { highlight, initChrome, scrollspy } from './site.js';
-
-    const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    import { buildIndex, goTo, mountSearch } from './api-search.js';
 
     (async () => {
       try {
@@ -55,22 +74,25 @@
         el.innerHTML = marked.parse(md);
         document.getElementById('api-status').style.display = 'none';
 
-        // Build the section navigation from H2 (and their H3) headings.
+        // Every heading and option can be linked to, and found.
+        const byId = (id) => document.getElementById(id);
+        mountSearch(byId('api-search'), byId('api-results'), byId('api-search-status'), buildIndex(el));
+
+        // The H2s make the section navigation.
         const nav = document.getElementById('api-nav');
         nav.innerHTML = '';
-        el.querySelectorAll('h2, h3').forEach((h) => {
-          if (!h.id) h.id = slug(h.textContent);
-          if (h.tagName === 'H2') {
-            const a = document.createElement('a');
-            a.href = '#' + h.id; a.textContent = h.textContent;
-            nav.appendChild(a);
-          }
+        el.querySelectorAll('h2').forEach((h) => {
+          const a = document.createElement('a');
+          a.href = '#' + h.id; a.textContent = h.textContent;
+          nav.appendChild(a);
         });
 
         highlight(el);
         scrollspy('#side');
         // Deep-link support (#anchor on load).
-        if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+        const linked = byId(decodeURIComponent(location.hash.slice(1)));
+        if (linked?.matches('td code')) goTo(linked);
+        else if (linked) linked.scrollIntoView();
       } catch (e) {
         document.getElementById('api-status').innerHTML =
           'Could not load the reference inline. <a href="./API.md">Open API.md →</a>';

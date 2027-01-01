@@ -207,6 +207,10 @@ export abstract class BaseSeries {
     return this.valueExtent();
   }
 
+  /** Where the marks begin and end along a numeric x-axis, when that is
+   * further than their points' x: a histogram's outer bars. */
+  xEdges?(): number[];
+
   /**
    * Like {@link valueExtent} but only over strictly positive values, for a
    * logarithmic value axis (where a column's zero baseline has no position).

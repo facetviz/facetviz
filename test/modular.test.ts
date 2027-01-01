@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 function container(): HTMLElement {
   const el = document.createElement('div');
@@ -9,6 +9,9 @@ function container(): HTMLElement {
 }
 
 describe.sequential('modular entrypoints', () => {
+  // The first load compiles the library, which can take longer than a test may
+  // on a busy computer.
+  beforeAll(() => import('../src/index.js'), 60_000);
   beforeEach(() => {
     document.body.innerHTML = '';
     vi.resetModules();

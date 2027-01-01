@@ -610,6 +610,8 @@ export class FacetViz {
       // every handler below it.
       const use = () => this.useTheme();
       for (const type of THEME_EVENTS) this.renderer.root.addEventListener(type, use, true);
+      // Chrome makes an SVG element that listens for focus a Tab stop of its own.
+      this.renderer.root.setAttribute("tabindex", "-1");
       this.listenToPoints();
     } else {
       this.renderer.clear();
@@ -2823,8 +2825,8 @@ export class FacetViz {
         domain: [min, max],
         range,
         tickCount: opts.tickCount,
-        ...(reversed ? { reversed } : {}),
-        ...(ticks ? { ticks } : {}),
+        reversed,
+        ticks,
         nice: opts.min === undefined && opts.max === undefined,
       });
     };
@@ -3190,8 +3192,7 @@ export class FacetViz {
       const min = xOpts.min ?? domain[0] - pad;
       const max = xOpts.max ?? domain[1] + pad;
       const { ticks: dates, format } = niceDateTicks(min, max, ticks);
-      const inside = dates.filter((t) => t >= min && t <= max);
-      return new LinearScale({ domain: [min, max], range, reversed: xOpts.reversed, ticks: inside, niceMin: false, niceMax: false, endTicks: false, format: (v) => formatDate(v, format) });
+      return new LinearScale({ domain: [min, max], range, reversed: xOpts.reversed, ticks: dates, niceMin: false, niceMax: false, endTicks: false, format: (v) => formatDate(v, format) });
     }
     if (xOpts.type === "linear") {
       // Up the side of a bar chart, values grow upwards.
@@ -3257,6 +3258,7 @@ export class FacetViz {
       const own = s.points.some((p) => p.x !== p.index);
       for (const p of s.points)
         if (typeof p.x === "number" && !(own && p.y === undefined && !Object.keys(p.options).length)) xs.push(p.x);
+      xs.push(...(s.xEdges?.() ?? []));
     }
     return xs.length ? extent(xs) : [0, 1];
   }
