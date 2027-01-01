@@ -13,9 +13,9 @@ FacetViz is on 0.x. Until 1.0:
 - A **patch** bump (0.2.0 → 0.2.1) only adds options or fixes bugs, and never
   changes how an unchanged chart looks on purpose.
 
-Pin `~0.4.0` to take only patches.
+Pin `~0.5.0` to take only patches.
 
-## Unreleased
+## 0.5.0 — 2027-01-01
 
 ### Breaking
 
@@ -46,16 +46,16 @@ Only for bundles made from `facetviz/core`; `facetviz` and
 - **Path and polygon charts** (#28): `path` joins its points in the order given
   (a connected scatter plot), and `polygon` draws them as a filled shape, with
   holes.
-
-### Fixed
-
-- A `null` among points with a number for their x no longer stretches the
-  x axis to where it stands in the data.
 - **Bump charts** (#29): `bump` ranks the visible series at each x and draws
   each one's place over time. `locale.words` has a new word, `rank`, and value
   axes a new option, `roundEnds: false`, to end at the data.
 - **Waffle charts** (#30): `waffle` draws shares of a whole as a grid of
   squares.
+
+### Fixed
+
+- A `null` among points with a number for their x no longer stretches the
+  x axis to where it stands in the data.
 
 ### Faster
 
