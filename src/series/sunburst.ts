@@ -81,10 +81,7 @@ export class SunburstSeries extends BaseSeries {
           d: this.arc(cx, cy, rIn, rOut, a0, a1), fill: color, stroke: ctx.background ?? '#fff', 'stroke-width': 1, class: 'facet-point',
         }, g);
         if (n.point) {
-          ctx.registerHover(el, n.point, { center: { x: cx, y: cy } });
-          el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', n.point!, e));
-          el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', n.point!, e));
-          el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', n.point!, e));
+          ctx.bindPoint(el, n.point, { center: { x: cx, y: cy } });
         }
         // Label if the slice is roomy and the chart itself isn't too small
         // for data-style labels (see `Chart.suppressDataLabels`).

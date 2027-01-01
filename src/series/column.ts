@@ -216,8 +216,7 @@ export class ColumnSeries extends BaseSeries {
           g,
         );
       }
-      ctx.registerHover(el, p);
-      this.wireEvents(el, p, ctx);
+      ctx.bindPoint(el, p);
 
       this.drawDataLabel(ctx, p, rect, g);
     }
@@ -525,8 +524,7 @@ export class ColumnSeries extends BaseSeries {
           },
           group,
         );
-        ctx.registerHover(el, p, { center });
-        this.wireEvents(el, p, ctx);
+        ctx.bindPoint(el, p, { center });
 
         if (this.options.dataLabels?.enabled && labelEvery(this.options.dataLabels, p.index)) {
           const point = projectPolar(ctx.plot, hi, outer + 8);
@@ -599,8 +597,7 @@ export class ColumnSeries extends BaseSeries {
         },
         group,
       );
-      ctx.registerHover(el, p, { center });
-      this.wireEvents(el, p, ctx);
+      ctx.bindPoint(el, p, { center });
 
       // A point's own label settings (`pointOf`, first / last) over the
       // series', and its Position along the wedge: outside its end, inside
@@ -647,14 +644,6 @@ export class ColumnSeries extends BaseSeries {
   private valuePair(p: Point): [number | undefined, number | undefined] {
     if (p.stackHigh !== undefined) return [p.stackLow!, p.stackHigh];
     return [0, p.y];
-  }
-
-  private wireEvents(el: SVGElement, p: Point, ctx: SeriesRenderContext): void {
-    el.addEventListener("click", (e) => ctx.onPointEvent("click", p, e));
-    el.addEventListener("mouseover", (e) =>
-      ctx.onPointEvent("mouseOver", p, e),
-    );
-    el.addEventListener("mouseout", (e) => ctx.onPointEvent("mouseOut", p, e));
   }
 
   private drawDataLabel(

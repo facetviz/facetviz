@@ -144,10 +144,7 @@ export class TreemapSeries extends BaseSeries {
     const wire = (el: SVGElement, n: Node) => {
       if (!n.point) return;
       const p = n.point;
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
     };
 
     // Texts never take the pointer: the rectangle under them does.

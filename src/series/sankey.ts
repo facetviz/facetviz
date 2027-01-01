@@ -158,10 +158,7 @@ export class SankeySeries extends BaseSeries {
         d: `M ${x1} ${y1} C ${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`,
         fill: 'none', stroke: alpha(s.color, 0.4), 'stroke-width': Math.max(1, th), class: 'facet-point',
       }, g);
-      ctx.registerHover(path, l.point);
-      path.addEventListener('click', (e: Event) => ctx.onPointEvent('click', l.point, e));
-      path.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', l.point, e));
-      path.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', l.point, e));
+      ctx.bindPoint(path, l.point);
     }
 
     // Nodes + labels.

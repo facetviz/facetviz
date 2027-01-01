@@ -169,10 +169,7 @@ export class BoxplotSeries extends BaseSeries {
         }
       }
 
-      ctx.registerHover(g, p);
-      g.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      g.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      g.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(g, p);
     }
   }
 }

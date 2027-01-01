@@ -230,11 +230,10 @@ export class PieSeries extends BaseSeries {
 
       const path = this.slicePath(c.cx, c.cy, rr, innerR, angle, end);
       const el = renderer.create('path', { d: path, fill: color, ...this.sliceBorder(ctx), class: 'facet-point' }, g);
-      ctx.registerHover(el, p, { center: { x: c.cx, y: c.cy } });
-      this.bindCenterValue(el, p, centerValue, total, color);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p, {
+        center: { x: c.cx, y: c.cy },
+        onHover: (over) => this.showCenterValue(over, p, centerValue, total, color),
+      });
 
       const label = this.labelTexts.get(p) ?? this.labelText(p, p.name ?? p.x, value, total);
       this.drawLabel(ctx, g, c, rr, innerR, angle, end, label, color, layout, this.sliceContext(p, value, total, color));
@@ -328,11 +327,10 @@ export class PieSeries extends BaseSeries {
         const color = p.color ?? shade(base, 0.12 + 0.5 * (ps.length === 1 ? 0 : j / (ps.length - 1)));
         const outerPath = this.slicePath(c.cx, c.cy, c.radius, midR, a2, e2);
         const el = renderer.create('path', { d: outerPath, fill: color, ...this.sliceBorder(ctx), class: 'facet-point' }, g);
-        ctx.registerHover(el, p, { center: { x: c.cx, y: c.cy } });
-        this.bindCenterValue(el, p, centerValue, total, color);
-        el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-        el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-        el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+        ctx.bindPoint(el, p, {
+          center: { x: c.cx, y: c.cy },
+          onHover: (over) => this.showCenterValue(over, p, centerValue, total, color),
+        });
 
         const name = String(pointField(p.options, dims[1]) ?? p.name ?? p.x);
         const label = this.labelText(p, name, value, total);
@@ -448,43 +446,37 @@ export class PieSeries extends BaseSeries {
   }
 
   /** Keep the centre readout in sync with pointer and keyboard hover state. */
-  private bindCenterValue(
-    el: SVGElement,
+  private showCenterValue(
+    over: boolean,
     p: Point,
     centerValue: CenterReadout | undefined,
     total: number,
     color: string,
   ): void {
     if (!centerValue) return;
-    const show = () => {
-      const value = p.y ?? 0;
-      const context: LabelContext = {
-        x: p.x,
-        y: value,
-        point: p.options,
-        series: this.name,
-        name: p.name ?? p.x,
-        index: p.index,
-        color,
-        percentage: total ? (value / total) * 100 : 0,
-        total,
-      };
-      const options = this.options.centerLabel;
-      centerValue.set(options?.formatter
-        ? options.formatter(context)
-        : options?.format
-          ? formatString(options.format, { ...context })
-          : formatNumber(value, {
-              decimals: this.options.tooltip?.valueDecimals,
-              prefix: this.options.tooltip?.valuePrefix,
-              suffix: this.options.tooltip?.valueSuffix,
-            }));
+    if (!over) return centerValue.idle();
+    const value = p.y ?? 0;
+    const context: LabelContext = {
+      x: p.x,
+      y: value,
+      point: p.options,
+      series: this.name,
+      name: p.name ?? p.x,
+      index: p.index,
+      color,
+      percentage: total ? (value / total) * 100 : 0,
+      total,
     };
-    const hide = () => centerValue.idle();
-    el.addEventListener('mouseenter', show);
-    el.addEventListener('mouseleave', hide);
-    el.addEventListener('focus', show);
-    el.addEventListener('blur', hide);
+    const options = this.options.centerLabel;
+    centerValue.set(options?.formatter
+      ? options.formatter(context)
+      : options?.format
+        ? formatString(options.format, { ...context })
+        : formatNumber(value, {
+            decimals: this.options.tooltip?.valueDecimals,
+            prefix: this.options.tooltip?.valuePrefix,
+            suffix: this.options.tooltip?.valueSuffix,
+          }));
   }
 
   /** Build the label string for a slice from the series' dataLabels config. */

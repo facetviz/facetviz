@@ -250,10 +250,7 @@ export class MapSeries extends BaseSeries {
     const byKey = new Map<string, Point>();
     for (const p of this.points) if (p.options.key != null) byKey.set(String(p.options.key), p);
     const wire = (el: SVGElement, p: Point) => {
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
     };
 
     for (const s of shapes) {

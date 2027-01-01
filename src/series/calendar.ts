@@ -71,10 +71,7 @@ export class CalendarSeries extends BaseSeries {
         x, y, width: cell, height: cell, rx: 2,
         fill: d.point.color ?? lerpColor('#eaf3fb', this.color, t), stroke: THEME.axis.gridLineColor, 'stroke-width': 0.5, class: 'facet-point',
       }, g);
-      ctx.registerHover(el, d.point);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', d.point, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', d.point, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', d.point, e));
+      ctx.bindPoint(el, d.point);
       // Month label at each month's first appearance.
       if (d.date.getMonth() !== lastMonth) {
         lastMonth = d.date.getMonth();

@@ -51,10 +51,7 @@ export class CandlestickSeries extends BaseSeries {
         ...box(cx - bodyW / 2, bodyW, valScale.scale(open), valScale.scale(close), 1), fill: color, stroke: color,
       }, cell);
 
-      ctx.registerHover(cell, p);
-      cell.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      cell.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      cell.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(cell, p);
     }
   }
 }

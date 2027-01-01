@@ -1774,6 +1774,13 @@ interface SeriesRenderContext {
     radialValueMax?: number;
     radialSeriesIndex?: number;
     onPointEvent: (kind: 'click' | 'contextMenu' | 'mouseOver' | 'mouseOut', p: Point, dom: Event) => void;
+    bindPoint: (el: SVGElement, p: Point, opts?: {
+        center?: {
+            x: number;
+            y: number;
+        };
+        onHover?: (over: boolean) => void;
+    }) => void;
     registerHover: (el: SVGElement, p: Point, opts?: {
         center?: {
             x: number;

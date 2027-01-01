@@ -48,6 +48,22 @@ export interface SeriesRenderContext {
   /** Called by a series when a point is interacted with. */
   onPointEvent: (kind: 'click' | 'contextMenu' | 'mouseOver' | 'mouseOut', p: Point, dom: Event) => void;
   /**
+   * Makes an element stand for a point: its tooltip, hover highlight, clicks,
+   * mouse over and out, and its stop for the keyboard and screen readers. The
+   * chart listens for them all at its root; add no listeners of your own.
+   * `center` is a piece of a circle's (slice, ring, sector): a hover scale
+   * grows it outward from there rather than over its neighbours. `onHover`
+   * hears when the pointer or the focus comes and goes.
+   */
+  bindPoint: (
+    el: SVGElement,
+    p: Point,
+    opts?: { center?: { x: number; y: number }; onHover?: (over: boolean) => void },
+  ) => void;
+  /**
+   * `bindPoint` without the clicks and mouse over / out, for a series that
+   * reports them itself with `onPointEvent`.
+   *
    * Registers a hoverable region + its tooltip payload. A piece of a circle
    * (slice, ring, sector) passes the circle's centre, so a hover scale grows
    * it outward from there rather than over its neighbours.

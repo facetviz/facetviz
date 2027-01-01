@@ -42,10 +42,7 @@ export class ColumnRangeSeries extends BaseSeries {
         ...coords, stroke: p.color ?? this.color,
         'stroke-width': thickness, 'stroke-linecap': 'round', class: 'facet-point',
       }, g);
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
 
       this.drawEndLabels(ctx, p, cat, vLow, vHigh, inverted, thickness / 2);
     }

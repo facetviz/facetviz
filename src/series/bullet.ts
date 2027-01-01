@@ -54,10 +54,7 @@ export class BulletSeries extends BaseSeries {
       // Row label.
       renderer.text(String(p.name ?? p.x), gx - 6, cy, { 'text-anchor': 'end', 'dominant-baseline': 'middle', ...FONTS.axisLabel }, g);
 
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
     });
 
     renderer.create('line', { x1: gx, y1: plot.y, x2: gx, y2: plot.y + plot.height, stroke: THEME.axis.lineColor }, g);

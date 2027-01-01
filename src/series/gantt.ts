@@ -47,10 +47,7 @@ export class GanttSeries extends BaseSeries {
         x: sx(t.start), y: y + (rowH - h) / 2, width: Math.max(2, sx(t.end) - sx(t.start)), height: h, rx: 4,
         fill: t.point.color ?? paletteColor(colors, i), class: 'facet-point',
       }, g);
-      ctx.registerHover(bar, t.point);
-      bar.addEventListener('click', (e: Event) => ctx.onPointEvent('click', t.point, e));
-      bar.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', t.point, e));
-      bar.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', t.point, e));
+      ctx.bindPoint(bar, t.point);
       renderer.text(t.name, gx - 6, y + rowH / 2, { 'text-anchor': 'end', 'dominant-baseline': 'middle', ...FONTS.axisLabel }, g);
     });
 

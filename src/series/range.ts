@@ -84,10 +84,7 @@ export class RangeSeries extends BaseSeries {
               cx: pt.x, cy: pt.y, r: 8, fill: 'transparent',
               'pointer-events': 'all', class: 'facet-point-hit',
             }, g);
-        ctx.registerHover(el, p);
-        el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-        el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-        el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+        ctx.bindPoint(el, p);
       }
     });
   }

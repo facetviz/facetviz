@@ -76,10 +76,7 @@ export class HistogramSeries extends BaseSeries {
       const el = renderer.create('rect', {
         ...box(Math.min(xa, xb) + 0.5, Math.max(1, Math.abs(xb - xa) - 1), zero, valScale.scale(p.y ?? 0)), fill: p.color ?? this.color, class: 'facet-point',
       }, g);
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
     });
   }
 }

@@ -107,6 +107,22 @@ const THEME_EVENTS = [
   "mouseover", "mouseout", "click", "dblclick", "contextmenu", "wheel", "keydown", "keyup", "focusin", "focusout",
   "touchstart", "touchmove", "touchend",
 ] as const;
+/** A drawn mark and the point it stands for. */
+interface PointBinding {
+  el: SVGElement;
+  series: BaseSeries;
+  point: Point;
+  /** A piece of a circle: its centre, for the hover scale and border. */
+  center?: { x: number; y: number };
+  /** Report clicks and mouse over / out, as `bindPoint` does and `registerHover` doesn't. */
+  events?: boolean;
+  onHover?: (over: boolean) => void;
+  /** Takes the keyboard's focus. */
+  focusable?: boolean;
+  /** The border drawn over it while hovered. */
+  outline?: SVGElement[];
+}
+
 /** A theme colour put into CSS text: nothing that could end the rule. */
 const cssColor = (c: string) => c.replace(/[;{}<>\\]/g, "");
 // Data labels are hidden when the plot area's shorter side is under this
@@ -235,14 +251,12 @@ export class FacetViz {
   private accessibleBySeries = new Map<BaseSeries, Set<Point>>();
   /** With `chart.hoverTogether`: each x's hover highlights, every series'
    * marks there, switched on and off together. Reset each render. */
-  private hoverByX = new Map<string, { on: () => void; off: () => void }[]>();
+  private hoverByX = new Map<string, PointBinding[]>();
+  /** What each mark stands for. */
+  private readonly bindings = new WeakMap<SVGElement, PointBinding>();
   /** Each series' total of y, for tooltips' percentage; worked out once. */
   private seriesTotals = new Map<BaseSeries, number>();
-  private accessiblePoints: Array<{
-    el: SVGElement;
-    series: BaseSeries;
-    point: Point;
-  }> = [];
+  private accessiblePoints: PointBinding[] = [];
   /** The axes a drag has zoomed, each with the limits it had before. */
   private zoomedFrom = new Map<"xAxis" | "yAxis", AxisRange>();
   /** Saved series/title/xAxis levels for drill-down navigation. */
@@ -617,6 +631,7 @@ export class FacetViz {
       // every handler below it.
       const use = () => this.useTheme();
       for (const type of THEME_EVENTS) this.renderer.root.addEventListener(type, use, true);
+      this.listenToPoints();
     } else {
       this.renderer.clear();
       this.renderer.setSize(this.width, this.height);
@@ -4438,16 +4453,7 @@ export class FacetViz {
         { ...rect, fill: p.color ?? s.color, class: "facet-point" },
         g,
       );
-      this.bindPointInteraction(el, s, p);
-      el.addEventListener("click", (e) =>
-        this.handlePointEvent("click", s, p, e),
-      );
-      el.addEventListener("mouseover", (e) =>
-        this.handlePointEvent("mouseOver", s, p, e),
-      );
-      el.addEventListener("mouseout", (e) =>
-        this.handlePointEvent("mouseOut", s, p, e),
-      );
+      this.bindPoint(el, s, p, { events: true });
 
       const dl = s.options.dataLabels;
       if (dl?.enabled) {
@@ -4614,16 +4620,7 @@ export class FacetViz {
               width: marker.width,
               height: marker.height,
             });
-        this.bindPointInteraction(el, s, point);
-        el.addEventListener("click", (e) =>
-          this.handlePointEvent("click", s, point, e),
-        );
-        el.addEventListener("mouseover", (e) =>
-          this.handlePointEvent("mouseOver", s, point, e),
-        );
-        el.addEventListener("mouseout", (e) =>
-          this.handlePointEvent("mouseOut", s, point, e),
-        );
+        this.bindPoint(el, s, point, { events: true });
         labelData.push({ pt: p, p: point });
       });
       const dl = s.options.dataLabels;
@@ -4704,16 +4701,7 @@ export class FacetViz {
           ),
         );
         if (p) {
-          this.bindPointInteraction(el, s, p);
-          el.addEventListener("click", (e) =>
-            this.handlePointEvent("click", s, p, e),
-          );
-          el.addEventListener("mouseover", (e) =>
-            this.handlePointEvent("mouseOver", s, p, e),
-          );
-          el.addEventListener("mouseout", (e) =>
-            this.handlePointEvent("mouseOut", s, p, e),
-          );
+          this.bindPoint(el, s, p, { events: true });
         }
         // Percentage label in roomy segments. Supplying dataLabels turns this
         // into the standard configurable label path; enabled:false hides it.
@@ -5571,6 +5559,11 @@ export class FacetViz {
     const rawIndex = group.index.get(s.index) ?? 0;
     const overlapped = rawIndex === -1;
     const host = group.hosts?.get(s);
+    const bind = (el: SVGElement, p: Point, opts: Partial<PointBinding>) => {
+      if (!s.options.inert) return this.bindPoint(el, s, p, opts);
+      el.setAttribute("aria-hidden", "true");
+      el.setAttribute("pointer-events", "none");
+    };
     const ctx: SeriesRenderContext = {
       renderer: this.renderer,
       plot,
@@ -5584,11 +5577,8 @@ export class FacetViz {
       groupIndex: overlapped ? 0 : rawIndex,
       // An inert series is drawn only: no hover, clicks or focus stop.
       onPointEvent: (kind, p, dom) => (s.options.inert ? undefined : this.handlePointEvent(kind, s, p, dom)),
-      registerHover: (el, p, opts) => {
-        if (!s.options.inert) return this.bindPointInteraction(el, s, p, opts?.center);
-        el.setAttribute("aria-hidden", "true");
-        el.setAttribute("pointer-events", "none");
-      },
+      bindPoint: (el, p, opts) => bind(el, p, { ...opts, events: true }),
+      registerHover: (el, p, opts) => bind(el, p, { center: opts?.center }),
       suppressDataLabels: this.labelsSuppressed,
       background: this.theme.backgroundColor,
     };
@@ -5596,75 +5586,113 @@ export class FacetViz {
     return ctx;
   }
 
-  private bindPointInteraction(el: SVGElement, s: BaseSeries, p: Point, center?: { x: number; y: number }): void {
-    // Hover scale/highlight animation — independent of the tooltip.
-    this.applyHover(el, s, center, p);
-    this.bindPointAccessibility(el, s, p);
-    el.addEventListener("contextmenu", (e) =>
-      this.handlePointEvent("contextMenu", s, p, e),
-    );
-
-    if (!this.tooltip) return;
-    const build = (): TooltipContext => {
-      let total = this.seriesTotals.get(s);
-      if (total === undefined) {
-        total = s.percentTotal();
-        this.seriesTotals.set(s, total);
-      }
-      const ctx: TooltipContext = {
-        series: s.name,
-        seriesIndex: this.series.indexOf(s),
-        seriesOptions: s.options,
-        x: p.name ?? p.x,
-        y: p.y ?? p.high,
-        name: p.name ?? p.x,
-        index: p.index,
-        total,
-        percentage: total ? ((p.y ?? 0) / total) * 100 : undefined,
-        low: p.low,
-        high: p.high,
-        box: p.box,
-        point: p.options,
-        color: p.color ?? s.color,
-      };
-      // Shared tooltip: gather every visible series' value at this x into one box.
-      if (this.options.tooltip?.shared) ctx.points = this.pointsAtX(p.x);
-      return ctx;
-    };
-    el.addEventListener("mouseenter", () => {
-      this.tooltip!.show(build(), s.options.tooltip);
-      this.showCrosshair(s, p);
-    });
-    el.addEventListener("mousemove", (e) =>
-      this.tooltip!.move(e.clientX, e.clientY),
-    );
-    el.addEventListener("mouseleave", () => {
-      this.tooltip!.hide();
-      this.hideCrosshair();
-    });
-    if (
-      this.options.accessibility?.enabled !== false &&
-      this.options.accessibility?.keyboardNavigation !== false
-    ) {
-      el.addEventListener("focus", () => {
-        this.tooltip!.show(build(), s.options.tooltip);
-        const rect = el.getBoundingClientRect();
-        this.tooltip!.move(rect.left + rect.width / 2, rect.top + rect.height / 2);
-        this.showCrosshair(s, p);
-      });
-      el.addEventListener("blur", () => {
-        this.tooltip!.hide();
-        this.hideCrosshair();
-      });
+  /** Make an element stand for a point: see `listenToPoints`. */
+  private bindPoint(el: SVGElement, series: BaseSeries, point: Point, opts: Partial<PointBinding> = {}): void {
+    const binding: PointBinding = { ...opts, el, series, point };
+    this.bindings.set(el, binding);
+    if (this.options.chart?.hoverTogether && !opts.center && point.x != null && series.capabilities().cartesian) {
+      const key = String(point.x);
+      const together = this.hoverByX.get(key);
+      if (together) together.push(binding);
+      else this.hoverByX.set(key, [binding]);
     }
+    this.exposePoint(binding);
+  }
+
+  /**
+   * One set of listeners for every point of the chart, on its root, where a
+   * listener of its own on each mark would slow a large chart down. They
+   * capture, which also catches the events that don't bubble.
+   */
+  private listenToPoints(): void {
+    const root = this.renderer.root;
+    const on = <K extends keyof SVGSVGElementEventMap>(
+      type: K,
+      handle: (binding: PointBinding, event: SVGSVGElementEventMap[K]) => void,
+      /** The mark itself, or also what is drawn inside it. */
+      inside: boolean,
+    ) => root.addEventListener(type, (event) => {
+      const found: PointBinding[] = [];
+      for (let node = event.target as Node | null; node && node !== root; node = inside ? node.parentNode : null) {
+        const binding = this.bindings.get(node as SVGElement);
+        if (binding) found.push(binding);
+      }
+      if (!found.length) return;
+      this.useTheme();
+      for (const binding of found) handle(binding, event);
+    }, true);
+
+    const enter = (b: PointBinding) => {
+      if (this.tooltip) {
+        this.tooltip.show(this.tooltipContext(b.series, b.point), b.series.options.tooltip);
+        this.showCrosshair(b.series, b.point);
+      }
+      b.onHover?.(true);
+    };
+    const leave = (b: PointBinding) => {
+      if (this.tooltip) {
+        this.tooltip.hide();
+        this.hideCrosshair();
+      }
+      b.onHover?.(false);
+    };
+    on("mouseenter", (b) => {
+      for (const each of this.hoveredWith(b)) this.highlight(each);
+      enter(b);
+    }, false);
+    on("mouseleave", (b) => {
+      for (const each of this.hoveredWith(b)) this.unhighlight(each);
+      leave(b);
+    }, false);
+    on("focus", (b) => {
+      this.makeTabStop(b);
+      if (this.options.accessibility?.enabled === false || this.options.accessibility?.keyboardNavigation === false) return;
+      enter(b);
+      const rect = b.el.getBoundingClientRect();
+      this.tooltip?.move(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    }, false);
+    on("blur", (b) => {
+      if (this.options.accessibility?.enabled === false || this.options.accessibility?.keyboardNavigation === false) return;
+      leave(b);
+    }, false);
+    on("mousemove", (_b, e) => this.tooltip?.move(e.clientX, e.clientY), true);
+    on("pointerdown", (b) => this.makeTabStop(b), true);
+    on("keydown", (b, e) => this.pointKey(b, e), true);
+    on("contextmenu", (b, e) => this.handlePointEvent("contextMenu", b.series, b.point, e), true);
+    for (const [type, kind] of [["click", "click"], ["mouseover", "mouseOver"], ["mouseout", "mouseOut"]] as const)
+      on(type, (b, e) => { if (b.events) this.handlePointEvent(kind, b.series, b.point, e); }, true);
+  }
+
+  private tooltipContext(s: BaseSeries, p: Point): TooltipContext {
+    let total = this.seriesTotals.get(s);
+    if (total === undefined) {
+      total = s.percentTotal();
+      this.seriesTotals.set(s, total);
+    }
+    const ctx: TooltipContext = {
+      series: s.name,
+      seriesIndex: this.series.indexOf(s),
+      seriesOptions: s.options,
+      x: p.name ?? p.x,
+      y: p.y ?? p.high,
+      name: p.name ?? p.x,
+      index: p.index,
+      total,
+      percentage: total ? ((p.y ?? 0) / total) * 100 : undefined,
+      low: p.low,
+      high: p.high,
+      box: p.box,
+      point: p.options,
+      color: p.color ?? s.color,
+    };
+    // Shared tooltip: gather every visible series' value at this x into one box.
+    if (this.options.tooltip?.shared) ctx.points = this.pointsAtX(p.x);
+    return ctx;
   }
 
   /** Add point semantics plus one-tab-stop, arrow-key navigation. */
-  private bindPointAccessibility(
-    el: SVGElement,
-    s: BaseSeries,
-    p: Point,
-  ): void {
+  private exposePoint(binding: PointBinding): void {
+    const { el, series: s, point: p } = binding;
     const accessibility = this.options.accessibility;
     if (accessibility?.enabled === false) return;
 
@@ -5679,53 +5707,55 @@ export class FacetViz {
     }
 
     exposed.add(p);
-    this.accessiblePoints.push({ el, series: s, point: p });
+    this.accessiblePoints.push(binding);
     el.classList.add("facet-a11y-point");
     el.setAttribute("role", "img");
     el.setAttribute("aria-roledescription", "data point");
     el.setAttribute("aria-label", this.pointAccessibilityLabel(s, p));
 
     if (accessibility?.keyboardNavigation === false) return;
+    binding.focusable = true;
     el.setAttribute("tabindex", this.accessiblePoints.length === 1 ? "0" : "-1");
     el.setAttribute(
       "aria-keyshortcuts",
       "ArrowLeft ArrowRight ArrowUp ArrowDown Home End Enter Space ContextMenu Shift+F10",
     );
+  }
 
-    const activate = () => {
-      for (const entry of this.accessiblePoints)
-        entry.el.setAttribute("tabindex", entry.el === el ? "0" : "-1");
-    };
-    el.addEventListener("focus", activate);
-    el.addEventListener("pointerdown", activate);
-    el.addEventListener("keydown", (event: KeyboardEvent) => {
-      const points = this.accessiblePoints.filter((entry) => entry.el.isConnected);
-      const current = points.findIndex((entry) => entry.el === el);
-      if (current < 0) return;
-      let target = current;
-      if (event.key === "ArrowRight" || event.key === "ArrowDown")
-        target = (current + 1) % points.length;
-      else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
-        target = (current - 1 + points.length) % points.length;
-      else if (event.key === "Home") target = 0;
-      else if (event.key === "End") target = points.length - 1;
-      else if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        this.handlePointEvent("click", s, p, event);
-        return;
-      } else if (
-        event.key === "ContextMenu" ||
-        (event.key === "F10" && event.shiftKey)
-      ) {
-        this.handlePointEvent("contextMenu", s, p, event);
-        return;
-      } else return;
+  /** Tab comes back to this point. */
+  private makeTabStop(binding: PointBinding): void {
+    if (!binding.focusable) return;
+    for (const entry of this.accessiblePoints)
+      entry.el.setAttribute("tabindex", entry === binding ? "0" : "-1");
+  }
 
+  private pointKey(binding: PointBinding, event: KeyboardEvent): void {
+    if (!binding.focusable) return;
+    const points = this.accessiblePoints.filter((entry) => entry.el.isConnected);
+    const current = points.indexOf(binding);
+    if (current < 0) return;
+    let target = current;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown")
+      target = (current + 1) % points.length;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp")
+      target = (current - 1 + points.length) % points.length;
+    else if (event.key === "Home") target = 0;
+    else if (event.key === "End") target = points.length - 1;
+    else if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      for (const entry of points) entry.el.setAttribute("tabindex", "-1");
-      points[target].el.setAttribute("tabindex", "0");
-      points[target].el.focus();
-    });
+      this.handlePointEvent("click", binding.series, binding.point, event);
+      return;
+    } else if (
+      event.key === "ContextMenu" ||
+      (event.key === "F10" && event.shiftKey)
+    ) {
+      this.handlePointEvent("contextMenu", binding.series, binding.point, event);
+      return;
+    } else return;
+
+    event.preventDefault();
+    this.makeTabStop(points[target]);
+    points[target].el.focus();
   }
 
   /** Human-readable fallback for standard and specialised point shapes. */
@@ -5833,69 +5863,60 @@ export class FacetViz {
    * the piece so the whole width sits inside it, and its scale grows it out
    * from the circle's centre so it stays between its neighbours' edges.
    */
-  private applyHover(el: SVGElement, s: BaseSeries, center?: { x: number; y: number }, p?: Point): void {
+  private highlight(binding: PointBinding): void {
+    const { el, series: s, center } = binding;
     const hover = s.options.states?.hover;
     if (hover?.enabled === false) return;
     const scale = hover?.scale ?? 0;
-    const brightness = hover?.brightness ?? 0.08;
     const border = hover?.borderWidth ?? 0;
     const style = el.style as CSSStyleDeclaration & { transformBox: string };
-    const still = prefersReducedMotion();
-    if (!still) style.transition = "filter 0.12s ease";
-    let outline: SVGElement[] = [];
-    const transform = (st: CSSStyleDeclaration & { transformBox: string }) => {
-      if (center) {
-        st.transformBox = "view-box";
-        st.transformOrigin = "0 0";
-        st.transform = `translate(${center.x}px, ${center.y}px) scale(${scale}) translate(${-center.x}px, ${-center.y}px)`;
+    if (!prefersReducedMotion())
+      style.transition = scale ? "transform 0.12s ease, filter 0.12s ease" : "filter 0.12s ease";
+    style.filter = `brightness(${1 + (hover?.brightness ?? 0.08)})`;
+    if (border && !hidden(el)) {
+      const fill = el.getAttribute("fill");
+      const own = fill && !fill.startsWith("url(") ? fill : s.color;
+      const color = hover?.borderColor ?? `color-mix(in srgb, ${own} 60%, black)`;
+      if (center && el.parentNode) {
+        const grow = scale
+          ? `translate(${center.x} ${center.y}) scale(${scale}) translate(${-center.x} ${-center.y})`
+          : undefined;
+        binding.outline?.forEach((o) => o.remove());
+        binding.outline = this.hoverOutline(el, color, border, grow);
       } else {
-        st.transformBox = "fill-box";
-        st.transformOrigin = "center";
-        st.transform = `scale(${scale})`;
+        style.stroke = color;
+        style.strokeWidth = String(border);
       }
-    };
-    const on = () => {
-      style.filter = `brightness(${1 + brightness})`;
-      if (border && !hidden(el)) {
-        const fill = el.getAttribute("fill");
-        const own = fill && !fill.startsWith("url(") ? fill : s.color;
-        const color = hover?.borderColor ?? `color-mix(in srgb, ${own} 60%, black)`;
-        if (center && el.parentNode) {
-          const grow = scale
-            ? `translate(${center.x} ${center.y}) scale(${scale}) translate(${-center.x} ${-center.y})`
-            : undefined;
-          outline = this.hoverOutline(el, color, border, grow);
-        }
-        else {
-          style.stroke = color;
-          style.strokeWidth = String(border);
-        }
-      }
-      if (scale) {
-        if (!still) style.transition = "transform 0.12s ease, filter 0.12s ease";
-        transform(style);
-      }
-    };
-    const off = () => {
-      style.filter = "";
-      style.stroke = "";
-      style.strokeWidth = "";
-      if (scale) style.transform = "";
-      outline.forEach((o) => o.remove());
-      outline = [];
-    };
-    // Every series' mark at this x lights up with it (chart.hoverTogether).
-    const together = !!this.options.chart?.hoverTogether && p?.x != null && !center && s.capabilities().cartesian;
-    let group: { on: () => void; off: () => void }[] = [{ on, off }];
-    if (together) {
-      const key = String(p!.x);
-      const list = this.hoverByX.get(key) ?? [];
-      list.push({ on, off });
-      this.hoverByX.set(key, list);
-      group = list;
     }
-    el.addEventListener("mouseenter", () => group.forEach((g) => g.on()));
-    el.addEventListener("mouseleave", () => group.forEach((g) => g.off()));
+    if (!scale) return;
+    if (center) {
+      style.transformBox = "view-box";
+      style.transformOrigin = "0 0";
+      style.transform = `translate(${center.x}px, ${center.y}px) scale(${scale}) translate(${-center.x}px, ${-center.y}px)`;
+    } else {
+      style.transformBox = "fill-box";
+      style.transformOrigin = "center";
+      style.transform = `scale(${scale})`;
+    }
+  }
+
+  private unhighlight(binding: PointBinding): void {
+    const hover = binding.series.options.states?.hover;
+    if (hover?.enabled === false) return;
+    const { style } = binding.el;
+    style.filter = "";
+    style.stroke = "";
+    style.strokeWidth = "";
+    if (hover?.scale) style.transform = "";
+    binding.outline?.forEach((o) => o.remove());
+    binding.outline = undefined;
+  }
+
+  /** The marks that light up with this one: every series' at its x with
+   * `chart.hoverTogether`, otherwise only itself. */
+  private hoveredWith(binding: PointBinding): PointBinding[] {
+    const together = this.hoverByX.get(String(binding.point.x));
+    return together?.includes(binding) ? together : [binding];
   }
 
   /** A hovered circle piece's border: a copy of its shape, unfilled, laid

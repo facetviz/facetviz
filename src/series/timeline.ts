@@ -43,10 +43,7 @@ export class TimelineSeries extends BaseSeries {
         renderer.text(String(desc), x, ty + (above ? -13 : 13), { 'text-anchor': 'middle', ...FONTS.axisLabel }, g);
       }
 
-      ctx.registerHover(marker, p);
-      marker.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      marker.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      marker.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(marker, p);
     });
   }
 }

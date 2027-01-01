@@ -44,10 +44,7 @@ export class ErrorBarSeries extends BaseSeries {
         line({ x1: c - cap, y1: vLo, x2: c + cap, y2: vLo });
         line({ x1: c - cap, y1: vHi, x2: c + cap, y2: vHi });
       }
-      ctx.registerHover(el, p);
-      el.addEventListener('click', (e: Event) => ctx.onPointEvent('click', p, e));
-      el.addEventListener('mouseover', (e: Event) => ctx.onPointEvent('mouseOver', p, e));
-      el.addEventListener('mouseout', (e: Event) => ctx.onPointEvent('mouseOut', p, e));
+      ctx.bindPoint(el, p);
     }
   }
 }
