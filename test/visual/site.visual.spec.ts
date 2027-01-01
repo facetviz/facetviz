@@ -27,6 +27,18 @@ for (const name of ['index', 'features', 'examples', 'api', 'theme', 'canvas', '
   });
 }
 
+test('website: the page without a build step draws when copied', async ({ page }) => {
+  await page.goto('/docs/index.html');
+  const copied = await page.locator('#no-build ~ pre code').first().innerText();
+  // The library as it is now, in place of the CDN's.
+  await page.route('https://cdn.jsdelivr.net/npm/facetviz@*/+esm', (route) => route.fulfill({
+    contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: "export * from 'http://127.0.0.1:4173/src/index.ts';",
+  }));
+  await page.route('**/copied.html', (route) => route.fulfill({ contentType: 'text/html', body: copied }));
+  await page.goto('/copied.html');
+  await expect(page.locator('#chart svg.facet-root')).toContainText('Hello FacetViz');
+});
+
 test('website: the page links are in the menu, and charts follow the theme button', async ({ page }) => {
   await page.goto('/docs/index.html');
   await page.getByRole('button', { name: 'Menu' }).click();

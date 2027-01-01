@@ -4,7 +4,9 @@
 //    docs/llms.txt, comes from the `@default` tag at its declaration
 //    (test/documented-defaults.test.ts checks that the tags are true);
 //  - the list of chart types in docs/llms.txt comes from `BuiltInChartType`,
-//    and docs/API.md has to describe every one of them.
+//    and docs/API.md has to describe every one of them;
+//  - the version the page without a build step loads, in docs/index.html, comes
+//    from package.json.
 //
 //   npm run docs:generate   write the docs
 //   npm run test:docs       fail when they are out of date
@@ -201,8 +203,23 @@ function llmsDefaults(text) {
   }).join('\n');
 }
 
+/** The CDN address in the guide: this minor version, which takes its patches. */
+function cdnVersion(text) {
+  const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const address = /(cdn\.jsdelivr\.net\/npm\/facetviz@)[\w.-]+(?=\/\+esm)/g;
+  if (!address.test(text)) problems.push('docs/index.html: the page without a build step is gone');
+  // `@1.0` does not find a pre-release: the guide stays on the last release.
+  if (version.includes('-')) return text;
+  const minor = version.split('.').slice(0, 2).join('.');
+  return text
+    .replace(address, (_, start) => start + minor)
+    .replace(/<code>@\d+\.\d+<\/code>/g, `<code>@${minor}</code>`)
+    .replace(/<code>@\d+\.\d+\.\d+<\/code>/g, `<code>@${minor}.0</code>`);
+}
+
 sync('docs/API.md', (text) => apiChartTypes(apiTables(text)));
 sync('docs/llms.txt', (text) => llmsDefaults(llmsChartTypes(text)));
+sync('docs/index.html', cdnVersion);
 
 if (problems.length) {
   console.error(['[docs] The docs and the source disagree:', '', ...problems, '', 'Run `npm run docs:generate` and commit what it writes; what it cannot write, change by hand.'].join('\n'));
