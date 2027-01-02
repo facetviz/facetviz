@@ -130,10 +130,35 @@ test('website: the complete snippets of the feature guide draw what is shown abo
       target.remove();
       return text;
     }, (await page.locator(`#${id} pre code`).textContent())!);
-    const words = (text: string | null) => text!.replace(/\[data-fv-chart[^}]*\}|@media[^}]*\}+/g, '').replace(/\s+/g, ' ');
+    const words = (text: string | null) => text!.replace(/@media[^}]*\}+/g, '').replace(/\s+/g, ' ');
     expect(words(drawn), id).toBe(words(await shown.evaluate((el) => el.textContent)));
   }
   // German, and the button that opens the data.
   await expect(page.locator('#locale .feature-chart')).toContainText('März');
   await expect(page.locator('#data-table').getByRole('button', { name: 'Show data as a table' })).toBeAttached();
+});
+
+test('the keyboard focus ring shows in each chart in its own colour, and in a shadow root', async ({ page }) => {
+  await page.goto('/docs/screen-reader.html');
+  const rings = await page.evaluate(async () => {
+    const { FacetViz } = await import(/* @vite-ignore */ '/src/index.ts' as string);
+    const make = (theme: string, shadow = false) => {
+      const host = document.body.appendChild(document.createElement('div'));
+      const el = shadow ? host.attachShadow({ mode: 'open' }).appendChild(document.createElement('div')) : host;
+      new FacetViz(el, { chart: { type: 'column', width: 300, height: 200, animation: false }, theme, xAxis: { categories: ['a', 'b'] }, series: [{ name: 'S', data: [1, 2] }, { name: 'T', data: [2, 1] }] });
+      const ring = (name: string, property: 'filter' | 'outlineStyle') => {
+        const mark = el.querySelector<SVGElement>(name)!;
+        mark.focus();
+        return getComputedStyle(mark)[property];
+      };
+      return [ring('.facet-a11y-point', 'filter'), ring('.facet-legend-item', 'outlineStyle')];
+    };
+    return [make('light'), make('dark'), make('light', true)];
+  });
+  for (const [filter, outline] of rings) {
+    expect(filter).toMatch(/drop-shadow\(rgb/);
+    expect(outline).toBe('solid');
+  }
+  expect(rings[1][0]).not.toBe(rings[0][0]);
+  expect(rings[2][0]).toBe(rings[0][0]);
 });

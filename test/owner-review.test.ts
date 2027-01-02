@@ -120,16 +120,30 @@ describe("owner review: High fixes", () => {
     dark.destroy();
   });
 
-  it("each chart's focus-ring rule reaches only its own chart", () => {
-    const a = container(), b = container();
-    new FacetViz(a, { chart: chart("column"), theme: "dark", xAxis: { categories: ["x"] }, series: [{ data: [1] }] } as never);
-    new FacetViz(b, { chart: chart("column"), xAxis: { categories: ["x"] }, series: [{ data: [1] }] } as never);
-    const ids = [a, b].map((el) => el.querySelector("svg")!.getAttribute("data-fv-chart"));
-    expect(ids[0]).not.toBe(ids[1]);
-    for (const [i, el] of [a, b].entries()) {
-      const css = el.querySelector("style")!.textContent ?? "";
-      expect(css).toContain(`[data-fv-chart="${ids[i]}"] .facet-a11y-point:focus-visible`);
-      expect(css).not.toMatch(/(^|})\.facet-a11y-point/);
-    }
+  it("the focus ring's rules are in the page once, from the first focus on, each chart with its own colour", () => {
+    document.head.querySelector("style[data-facet-focus]")?.remove();
+    const a = container(), b = container(), host = container();
+    const shadow = host.attachShadow({ mode: "open" });
+    const inShadow = document.createElement("div");
+    shadow.append(inShadow);
+    const options = { chart: { ...chart("column"), width: 600, height: 400 }, xAxis: { categories: ["x"] }, series: [{ data: [1] }] };
+    const dark = new FacetViz(a, { ...options, theme: "dark" } as never);
+    new FacetViz(b, options as never);
+    new FacetViz(inShadow, options as never);
+    const rules = () => [document, shadow].map((scope) => scope.querySelectorAll("style").length);
+    const before = document.head.querySelectorAll("style").length;
+    // Drawing adds no style element: one makes the browser work out the whole page's styles again.
+    expect(rules()).toEqual([before, 0]);
+    for (const el of [a, b, a]) el.querySelector<SVGElement>(".facet-a11y-point")!.focus();
+    expect(rules()).toEqual([before + 1, 0]);
+    expect(document.head.querySelector("style[data-facet-focus]")!.textContent).toContain(".facet-a11y-point:focus-visible");
+    inShadow.querySelector<SVGElement>(".facet-a11y-point")!.focus();
+    expect(rules()).toEqual([before + 1, 1]);
+    const ring = (el: Element) => el.querySelector("svg")!.style.getPropertyValue("--facet-focus");
+    expect(ring(a)).toBeTruthy();
+    expect(ring(a)).not.toBe(ring(b));
+    // An exported SVG has them along, in its own colour.
+    expect(dark.getSVG()).toContain(".facet-a11y-point:focus-visible");
+    expect(dark.getSVG()).toContain(`--facet-focus: ${ring(a)}`);
   });
 });

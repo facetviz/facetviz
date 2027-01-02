@@ -65,10 +65,10 @@ import { renderAnnotations } from "./annotations.js";
 import { renderChartTexts, resolveChartTextStyle } from "./chart-text.js";
 import type { Point } from "./point.js";
 import { axisLabelOffset } from "./layouts/shared.js";
+import { addFocusRules } from "./focus-ring.js";
 
 
-/** Numbers each chart's root (data-fv-chart) so its own <style> rules
- * reach it alone. */
+/** Numbers each chart's root (data-fv-chart), for ids of its own. */
 let chartInstanceId = 0;
 /** Events after which a chart may draw outside its render (see useTheme). */
 const THEME_EVENTS = [
@@ -610,6 +610,7 @@ export class FacetViz {
       // every handler below it.
       const use = () => this.useTheme();
       for (const type of THEME_EVENTS) this.renderer.root.addEventListener(type, use, true);
+      this.renderer.root.addEventListener("focusin", () => addFocusRules(this.renderer.root));
       // Chrome makes an SVG element that listens for focus a Tab stop of its own.
       this.renderer.root.setAttribute("tabindex", "-1");
       this.listenToPoints();
@@ -890,12 +891,7 @@ export class FacetViz {
     root.setAttribute("aria-roledescription", word("chart"));
     root.setAttribute("aria-label", label);
 
-    const style = this.renderer.create("style", {}, root);
-    // An inline SVG's <style> applies to the whole page: the rules are
-    // scoped to this chart's root so each chart keeps its own focus colour.
-    const scope = `[data-fv-chart="${root.getAttribute("data-fv-chart")}"]`;
-    const ring = cssColor(this.theme.axis.labelColor);
-    style.textContent = `${scope} .facet-a11y-point:focus,${scope} .facet-legend-item:focus{outline:none}${scope} .facet-legend-item:focus-visible{outline:2px solid ${ring};outline-offset:2px}${scope} .facet-a11y-point:focus-visible{filter:drop-shadow(0 0 2px ${ring}) drop-shadow(0 0 2px ${ring})}`;
+    root.style.setProperty("--facet-focus", cssColor(this.theme.axis.labelColor));
   }
 
   /** The data as a table, where the points can't be reached: on canvas. */
