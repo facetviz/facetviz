@@ -21,7 +21,9 @@ release.
 Before 1.0, a minor bump (0.5 → 0.6) could carry breaking changes too. Pin
 `~0.6.0` to stay on 0.6.
 
-## Unreleased
+## 1.0.0-rc.3 — 2027-01-02
+
+The third release candidate. No breaking change.
 
 ### Fixed
 
