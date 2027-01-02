@@ -1,4 +1,5 @@
 /** SVG and PNG export helpers for {@link FacetViz}. */
+import { FOCUS_RULES } from "./focus-ring.js";
 import { Renderer } from "./renderer.js";
 
 export function serializeSVG(
@@ -34,6 +35,12 @@ export function serializeSVG(
       // Tainted canvases cannot be read; retain the original markup fallback.
     }
   });
+  // The page's rules don't come along.
+  if (clone.getAttribute("role") === "figure") {
+    const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent = FOCUS_RULES;
+    clone.append(style);
+  }
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", String(width));
   clone.setAttribute("height", String(height));

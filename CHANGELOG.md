@@ -21,6 +21,16 @@ release.
 Before 1.0, a minor bump (0.5 → 0.6) could carry breaking changes too. Pin
 `~0.6.0` to stay on 0.6.
 
+## Unreleased
+
+### Fixed
+
+- Many small charts on a large page, such as a table with a chart in each row,
+  are drawn faster: about four times in a test on an app's page, in WebKit on
+  Linux. Each chart added a `<style>` element for its focus ring, and each one
+  made the browser work out the whole page's styles again. The rules are now in
+  the page once for all charts, from the first time one gets the focus (#140).
+
 ## 1.0.0-rc.2 — 2027-01-01
 
 The second release candidate. No breaking change. The [migration
